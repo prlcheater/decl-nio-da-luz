@@ -24,10 +24,10 @@ const SEASONS = [
   },
 ] as const
 
-// Timeline sequencial da Home, ancorada nos 3.3s de animação do título:
-// título (0s) -> botões (2.9s) -> conteúdo abaixo do hero (3.7s, quando os botões terminam de aparecer)
-const BUTTONS_START_MS = 2900
-const BUTTONS_FADE_S = 0.8
+// Timeline sequencial da Home, ancorada na animação do título (~1.65s):
+// título (0s) -> botões (1.45s) -> conteúdo abaixo do hero (~1.85s, quando os botões terminam de aparecer)
+const BUTTONS_START_MS = 1450
+const BUTTONS_FADE_S = 0.4
 const CONTENT_UNLOCK_MS = BUTTONS_START_MS + BUTTONS_FADE_S * 1000
 
 function Hero({ onContentUnlock }: { onContentUnlock: () => void }) {
@@ -50,8 +50,8 @@ function Hero({ onContentUnlock }: { onContentUnlock: () => void }) {
           text="DECLÍNIO DA LUZ"
           tag="h1"
           className="font-title font-bold text-5xl md:text-7xl tracking-wide"
-          delay={70}
-          duration={3.3}
+          delay={18}
+          duration={1.65}
           ease="power4.out"
           splitType="chars"
           clip={false}
@@ -163,7 +163,7 @@ export default function Home() {
 
           <Reveal
             active={contentUnlocked}
-            delay={120}
+            delay={60}
             className="mx-auto mt-10 grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-2"
           >
             {SEASONS.map((season) => (
@@ -268,7 +268,7 @@ export default function Home() {
 
           <RoadmapGrid active={contentUnlocked} />
 
-          <Reveal active={contentUnlocked} delay={200} className="text-center">
+          <Reveal active={contentUnlocked} delay={100} className="text-center">
             <Link
               to="/livro"
               className="mt-[46px] inline-flex items-center gap-2 font-body text-base text-neutral-300 hover:text-white transition-colors duration-300"

@@ -10,8 +10,8 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'text-white' : 'text-neutral-400 hover:text-white'
   }`
 
-// Entra em fade depois que o título da página já está bem avançado na sua animação (~2.2s).
-const MENU_REVEAL_MS = 2200
+// Entra em fade depois que o título da página já está bem avançado na sua animação (~1.1s).
+const MENU_REVEAL_MS = 1100
 
 export default function Navbar() {
   const { session, profile, loading } = useAuth()
@@ -27,7 +27,7 @@ export default function Navbar() {
   return (
     <nav
       className="sticky top-0 z-50 grid grid-cols-2 items-center gap-x-3 gap-y-1 px-4 py-2 md:grid-cols-[1fr_auto_1fr] md:gap-4 sm:px-6 border-b border-neutral-800/60 bg-base/70 backdrop-blur-md"
-      style={{ opacity: visible || pathname.startsWith('/player') ? 1 : 0, transition: 'opacity 0.8s cubic-bezier(0.16,1,0.3,1)' }}
+      style={{ opacity: visible || pathname.startsWith('/player') ? 1 : 0, transition: 'opacity 0.4s cubic-bezier(0.16,1,0.3,1)' }}
     >
       <svg width="0" height="0" className="absolute" aria-hidden>
         <defs>
