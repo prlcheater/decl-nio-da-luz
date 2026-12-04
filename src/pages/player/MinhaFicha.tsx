@@ -73,6 +73,7 @@ const TABS = [
   { id: 'dados', label: 'Dados' },
   { id: 'pericias', label: 'Perícias' },
   { id: 'equipamento', label: 'Equipamento' },
+  { id: 'lore', label: 'Lore' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -104,6 +105,7 @@ type CharacterRow = {
   ep_current: number
   credits: number
   cifras: number
+  lore: string | null
   attack: number
   resistance: number
   agility: number
@@ -464,7 +466,7 @@ export default function MinhaFicha() {
       <Reveal trigger="mount" delay={130} className="mt-5">
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="w-full min-w-0">
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-neutral-700 bg-neutral-900/80 p-1 sm:grid-cols-5">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-neutral-700 bg-neutral-900/80 p-1 sm:grid-cols-6">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -600,6 +602,9 @@ export default function MinhaFicha() {
             </div>
           </div>
         )}
+        {activeTab === 'lore' && (
+          <LoreTab character={character} canEdit={canAct} onSave={(v) => persist({ lore: v })} />
+        )}
       </Reveal>
 
       {canEdit && (
@@ -607,6 +612,46 @@ export default function MinhaFicha() {
           <DeleteFichaButton onDelete={handleDeleteFicha} />
         </Reveal>
       )}
+    </div>
+  )
+}
+
+function LoreTab({ character, canEdit, onSave }: { character: CharacterRow; canEdit: boolean; onSave: (value: string) => void }) {
+  const [draft, setDraft] = useState(character.lore ?? '')
+  const dirty = draft !== (character.lore ?? '')
+
+  useEffect(() => {
+    setDraft(character.lore ?? '')
+  }, [character.id, character.lore])
+
+  return (
+    <div className="mt-4">
+      <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+        <textarea
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          disabled={!canEdit}
+          rows={16}
+          spellCheck={false}
+          placeholder="Escreva a historia do seu personagem..."
+          className="w-full resize-y rounded-lg border border-neutral-800 bg-neutral-950/80 px-4 py-3 font-body text-base leading-relaxed text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-500 focus:outline-none disabled:opacity-70"
+        />
+        {canEdit ? (
+          <div className="mt-3 flex items-center justify-end gap-3">
+            {dirty && <span className="font-body text-xs text-neutral-500">Alteracoes nao salvas</span>}
+            <button
+              type="button"
+              onClick={() => onSave(draft)}
+              disabled={!dirty}
+              className="rounded-lg bg-white px-4 py-2 font-body text-sm font-semibold text-neutral-950 transition-colors duration-300 hover:bg-neutral-200 disabled:opacity-40"
+            >
+              Salvar lore
+            </button>
+          </div>
+        ) : (
+          <p className="mt-2 font-body text-xs text-neutral-600">Somente o dono da ficha ou o mestre editam a lore.</p>
+        )}
+      </div>
     </div>
   )
 }
