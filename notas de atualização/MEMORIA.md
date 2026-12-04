@@ -33,6 +33,7 @@ Estética: **RPG futurista**, escuro, luminoso e animado (componentes React Bits
 | Arquivo | Papel |
 |---|---|
 | `src/lib/diceEngine.ts` | Motor puro de dados e dano (sem React/Supabase) |
+| `src/lib/items.ts` | Qualidades de item (Regular/Raro/Mítico/Exótico) e bônus por atributo |
 | `src/lib/gameData.ts` | Elementos, classes e roadmap do Expresso Astral (conteúdo fixo) |
 | `src/pages/player/Vtt.tsx` | Mesa de combate (VTT): mapa, tokens, turnos e ações |
 | `src/pages/player/MinhaFicha.tsx` | Ficha (~1.300 linhas) |
@@ -77,7 +78,8 @@ Conteúdo narrativo completo vem do manual de Paulo. Novas ideias não estabelec
 | Criar Ficha | Só o mestre; cria login + ficha juntos |
 | Inimigos | Cadastro por tier (Comum, Elite, Boss) com traços, habilidades e elemento |
 | Combate | Iniciativa, turnos, alvos, energia, recarga, mitigação e números flutuantes em tempo real |
-| Upload de item | Não implementado (itens têm nome e raridade, sem imagem) |
+| Upload de item | Não implementado (o item tem nome, qualidade e atributos afetados; sem imagem) |
+| Lore | Texto livre por ficha, editável pelo dono e pelo mestre (aba "Lore") |
 | Mapa de batalha | Não implementado |
 | Testes / lint | `npm run lint` e `npm test` (Vitest) funcionam; cobertura inicial do motor `diceEngine` |
 
@@ -90,9 +92,9 @@ Conteúdo narrativo completo vem do manual de Paulo. Novas ideias não estabelec
 
 ### Ficha
 
-Identidade (nome, título, retrato "Vulto" com recorte), nível com barra de XP visual, ícones de elemento e classe, Créditos e Cifras, PV e PE (máximo por fórmula, atual ajustável), traços (Ataque, Resistência, Agilidade, Intelecto, Carisma), habilidades (tier Comum/Especial/Suprema, efeito Dano/Cura/Escudo, botão de usar), dados (testes por dificuldade, rolagem livre `2d20kh1+3`, histórico), perícias passivas, equipamento (Armadura, Item de Classe, Arma), Bolsa.
+Abas: Status, Habilidades, Dados, Perícias, Equipamento e Lore. Identidade (nome, título, retrato "Vulto" com recorte), nível com barra de XP visual, ícones de elemento e classe, Créditos e Cifras, PV e PE (máximo por fórmula, atual ajustável), traços (Ataque, Resistência, Agilidade, Intelecto, Carisma), habilidades (tier Comum/Especial/Suprema, efeito Dano/Cura/Escudo, botão de usar), dados (testes por dificuldade e histórico), perícias passivas, equipamento (Vestimenta, Item de Classe, Arma), Bolsa e **Lore** (texto livre).
 
-Raridades: **Regular** (cinza), **Raro** (azul médio), **Lendário** (roxo), **Exótico** (dourado).
+Qualidades de item: **Regular** (cinza, sem bônus), **Raro** (azul, +1), **Mítico** (roxo, +2), **Exótico** (dourado, +4). Ao criar o item o mestre escolhe a qualidade e **quais atributos** ele afeta (Ataque, Resistência, Agilidade, Intelecto, Carisma — ou "Tudo"); o degrau da qualidade soma em cada atributo marcado, e nada marcado significa item sem efeito. Os bônus entram nos traços efetivos da ficha (os testes de Status já rolam com eles).
 
 ### Visual
 
@@ -162,12 +164,11 @@ Observação: muitos dados somados ficam estáveis. 100d2+3 tem média 153 e des
 **Segurança**
 - Cadastro aberto via chave anon (vira no máximo `player`). Fechar exige Edge Function.
 - PIN de 4 dígitos (10.000 combinações); sufixo da senha é público.
-- Rolagem livre não limita a quantidade de dados (pode travar a página).
 
 **Desempenho e qualidade**
 - Retrato salvo como data URL em `portrait_url`, trafegando em toda consulta.
 - Qualquer mudança em `characters`/`enemy_instances` recarrega tudo no combate para todos.
-- Bundle JS único de ~1,3 MB; Home espera ~3,7 s para liberar as revelações.
+- Bundle JS único de ~1,3 MB; Home espera ~1,9 s para liberar as revelações (as animações foram aceleradas em 2x na Beta 1.7).
 - `npm audit`: 8 vulnerabilidades (4 moderadas, 4 altas) na última checagem.
 
 ---
@@ -299,3 +300,7 @@ Testes da ficha reprojetados: Favoravel +2, Regular 0, Dificil -4, Severa -8 (o 
 ### 14/11/2026 — Beta 1.6: autor = ficha, overlay 3s, acessibilidade e otimizacoes
 
 (1) O autor do dado passa a ser a FICHA (personagem/NPC/inimigo), nao o login de quem rolou; o mestre pode rolar em qualquer ficha. (2) O overlay do resultado some 3s apos a animacao (era 5s) e ganhou sombra atras do numero. (3) Acessibilidade: escala +1px nos degraus menores (xs 15px, sm 17px) e piso de 12px nos textos arbitrarios (11 arquivos, 36 trocas). (4) Central de Dados com filtro por ORIGEM (Jogadores/NPCs/Inimigos) e por ficha; o painel de Teste de Status virou componente reutilizavel (`DadosPanel`) e tambem aparece na ficha de inimigo. (5) Otimizacoes: cache de imagens dos retratos e `loading=lazy`/`decoding=async`. (6) Versao 1.6.0. Novo patch `12_beta-1.6-dados-origem.sql` (character_name, source, enemy_id).
+
+### 04/12/2026 — Beta 1.7: higiene, Home 2x, Lore e Itens por qualidade
+
+(1) **Higiene**: a rolagem livre saiu da interface e do motor (`rollFreeText`, `parseDiceNotation`, `FREE_ROLL_MAX_*` e o `regenPerTurn` sem uso) — os testes por dificuldade continuam. Os avisos de sistema saíram das telas (resumo de dano no criador de habilidade, "disponivel no combate assim que salva", resumo de habilidade nas fichas e o texto do status de habilidade); o que sobra é o aviso de rascunho. As menções a "últimos 2 dias"/"48h" na Central de Dados viraram "rolagens ao vivo". (2) **Home**: as animações do hero, do título e da navbar caíram para metade do tempo (revelação do título 1,65s, botões em 1,45s, menu em 1,1s). (3) **Lore**: nova aba na ficha com texto livre, salva pelo dono ou pelo mestre; o patch `13_beta-1.7-lore.sql` cria a coluna `characters.lore` e libera esse campo no trigger de proteção. (4) **Itens**: o formulário virou qualidade + atributos afetados (Regular 0, Raro +1, Mítico +2, Exótico +4), com "Tudo" para marcar todos e "nada marcado = item sem efeito"; o item guarda `items.definition` (`{quality, traits}`) e os bônus somam nos traços efetivos da ficha (`src/lib/items.ts`), então os testes de Status já rolam com o total. O slot "Armadura" virou "Vestimenta" (mesmo id `armadura`). O patch `14_beta-1.7-itens.sql` cria `definition`, migra as categorias antigas (comum/epico/lendario) e troca a lista permitida. (5) Versão 1.7.0.
