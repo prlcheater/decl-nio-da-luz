@@ -10,7 +10,7 @@ const MENU_ITEMS = [
   { to: '/player/mestre/npcs', label: 'Personagens do Mundo', desc: 'NPCs com ficha completa, sem login próprio.', icon: Users },
   { to: '/player/mestre/elementalistas', label: 'Elementalistas', desc: 'Ver, criar e gerenciar as fichas dos jogadores.', icon: Sparkles },
   { to: '/player/mestre/inimigos', label: 'Inimigos', desc: 'Cadastrar inimigos e instâncias de combate.', icon: Skull },
-  { to: '/player/mestre/dados', label: 'Central de Dados', desc: 'Rolagens recentes da mesa (2 dias).', icon: Dices },
+  { to: '/player/mestre/dados', label: 'Central de Dados', desc: 'Rolagens recentes da mesa.', icon: Dices },
   { to: '/player/vtt', label: 'Mesa de combate', desc: 'Mapa, tokens e acao por turnos no tabuleiro.', icon: Swords },
   // O combate legado foi aposentado; a Mesa de combate (VTT) o substitui.
 ]

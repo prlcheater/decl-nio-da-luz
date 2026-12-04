@@ -78,7 +78,7 @@ export default function AbilityBuilder({ onAdd }: { onAdd: (value: AbilityInput)
       </fieldset>)}
       <button type="button" disabled={effects.length >= 8 || saving} onClick={() => setEffects(previous => [...previous, defaultEffect(effects[0].kind === 'movimento' ? 'movimento' : 'debuff')])} className="min-h-11 rounded border border-neutral-600 px-3 disabled:opacity-50">Adicionar efeito</button>
       <p className="break-words text-sm text-neutral-300">{abilitySummary(ability)}</p>
-      <p className="text-sm text-amber-200">{ready ? 'Disponível no combate assim que salva. Elemento sem aplicação é apenas identificação.' : 'Rascunho: não pode ser usado até que seus efeitos sejam implementados.'}</p>
+      {!ready && <p className="text-sm text-amber-200">Rascunho: não pode ser usado até que seus efeitos sejam implementados.</p>}
       {effects.some(e => e.kind === 'escudo') && <p className="text-sm text-neutral-400">Escudo cria uma barreira separada do PV: absorve dano depois da mitigação até acabar ou o combate terminar.</p>}
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
       <div className="flex flex-wrap gap-3">

@@ -82,7 +82,7 @@ export default function CentralDados() {
       <Reveal trigger="mount" className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-title font-bold text-2xl">Central de Dados</h1>
-          <p className="mt-1 font-body text-sm text-neutral-400">Rolagens dos últimos 2 dias, ao vivo.</p>
+          <p className="mt-1 font-body text-sm text-neutral-400">Rolagens ao vivo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={source} onChange={(e) => setSource(e.target.value as 'todos' | 'player' | 'npc' | 'enemy')} className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 font-body text-sm text-neutral-200">
@@ -101,7 +101,7 @@ export default function CentralDados() {
       </Reveal>
 
       <div className="mt-6 flex flex-col gap-2">
-        {shown.length === 0 && <p className="font-body text-sm text-neutral-500">Nenhuma rolagem nas últimas 48h.</p>}
+        {shown.length === 0 && <p className="font-body text-sm text-neutral-500">Nenhuma rolagem por aqui.</p>}
         {shown.map((r) => {
           const ch = r.character_id ? characters[r.character_id] : null
           const diff = r.difficulty ? DIFFICULTIES.find((d) => d.id === r.difficulty) : null

@@ -1,7 +1,7 @@
 import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
 import { saveAbility } from '@/lib/saveAbility'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
-import { abilityEffects, abilityScaler, abilitySummary, EFFECTS, isAbilityReady, type AbilityDefinition } from '@/lib/abilityDefinition'
+import { abilityEffects, abilityScaler, EFFECTS, isAbilityReady, type AbilityDefinition } from '@/lib/abilityDefinition'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -707,7 +707,6 @@ function AbilityCard({
         <CategoryTag id={tier.id} label={tier.label} color={tier.color} />
         <CategoryTag id={efeitoMeta.id} label={row.abilities.definition ? EFFECTS[row.abilities.definition.effects[0]?.kind] ?? 'Rascunho' : efeitoMeta.label} color={efeitoMeta.color} />
       </div>
-      <p className="mt-2 text-sm text-neutral-300">{abilitySummary(row.abilities)}</p>
       <AbilityCombatStatus abilityId={row.ability_id} ability={row.abilities} canEdit={canEdit} onChanged={onChanged} />
       <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">{row.abilities.description}</p>
 

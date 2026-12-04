@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   ABILITY_TIER_CONFIG,
-  FREE_ROLL_MAX_DICE,
   MAX_LEVEL,
   calculateDamage,
   calculateEpMax,
@@ -11,12 +10,10 @@ import {
   damageSeverity,
   energyCost,
   isAbilityAvailable,
-  parseDiceNotation,
   poolSizeForStatus,
   resetRandomSource,
   resolveTest,
   rollDie,
-  rollFreeText,
   rollPool,
   roundsUntilAvailable,
   setRandomSource,
@@ -94,19 +91,6 @@ describe('resolveTest', () => {
   })
 })
 
-describe('notação livre de dados', () => {
-  it('interpreta contagem, lados, keep-highest e modificador', () => {
-    expect(parseDiceNotation('2d20kh1+3')).toEqual({ count: 2, sides: 20, keepHighest: 1, modifier: 3 })
-    expect(parseDiceNotation('1d6')).toEqual({ count: 1, sides: 6, keepHighest: null, modifier: 0 })
-    expect(parseDiceNotation('3d8-2')).toEqual({ count: 3, sides: 8, keepHighest: null, modifier: -2 })
-  })
-
-  it('rejeita entradas inválidas', () => {
-    expect(parseDiceNotation('abc')).toBeNull()
-    expect(parseDiceNotation('d20')).toBeNull()
-    expect(parseDiceNotation('2x20')).toBeNull()
-  })
-})
 
 describe('dano de habilidade', () => {
   beforeEach(() => setRandomSource(alwaysMax))
@@ -185,23 +169,3 @@ describe('severidade do dano flutuante', () => {
   })
 })
 
-describe('rolagem livre', () => {
-  afterEach(() => resetRandomSource())
-
-  it('limita a quantidade de dados para não travar a página', () => {
-    setRandomSource(alwaysMax)
-    expect(FREE_ROLL_MAX_DICE).toBe(200)
-    expect(rollFreeText('300d6')).toBeNull()
-    expect(rollFreeText('2d2000')).toBeNull()
-    expect(rollFreeText('0d6')).toBeNull()
-    expect(rollFreeText('abc')).toBeNull()
-  })
-
-  it('soma o keep-highest e o modificador', () => {
-    setRandomSource(alwaysMax)
-    const r = rollFreeText('3d6kh2+1')
-    expect(r?.kept).toEqual([6, 6])
-    expect(r?.sum).toBe(12)
-    expect(r?.total).toBe(13)
-  })
-})

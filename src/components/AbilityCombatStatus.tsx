@@ -26,9 +26,6 @@ export default function AbilityCombatStatus({ abilityId, ability, canEdit, onCha
 
   return (
     <div className="mt-2 text-sm">
-      <p className="text-amber-200">
-        {supported ? 'Rascunho revisável — o motor já suporta estes efeitos.' : 'Rascunho — efeitos ainda indisponíveis no combate.'}
-      </p>
       {supported && canEdit && (
         <button onClick={enable} disabled={saving} className="mt-2 min-h-11 rounded border border-amber-300/60 px-3 text-amber-100 disabled:opacity-50">
           {saving ? 'Habilitando…' : 'Revisei — habilitar no combate'}

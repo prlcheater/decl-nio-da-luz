@@ -74,36 +74,6 @@ export function resolveTest({ status, difficulty }: { status: number; difficulty
   }
 }
 
-export type ParsedRoll = { count: number; sides: number; keepHighest: number | null; modifier: number }
-
-// Parser de notação livre tipo "2d20kh1+3" (mesma sintaxe de um parser tipo Rollem).
-export function parseDiceNotation(input: string): ParsedRoll | null {
-  const match = /^(\d+)d(\d+)(?:kh(\d+))?([+-]\d+)?$/i.exec(input.trim())
-  if (!match) return null
-  const [, count, sides, kh, mod] = match
-  return {
-    count: Number(count),
-    sides: Number(sides),
-    keepHighest: kh ? Number(kh) : null,
-    modifier: mod ? Number(mod) : 0,
-  }
-}
-
-export type FreeRollResult = { rolls: number[]; kept: number[]; sum: number; modifier: number; total: number }
-
-// Limites da rolagem livre: evitam travar o navegador com pools absurdos.
-export const FREE_ROLL_MAX_DICE = 200
-export const FREE_ROLL_MAX_SIDES = 1000
-
-export function rollFreeText(input: string): FreeRollResult | null {
-  const parsed = parseDiceNotation(input)
-  if (!parsed) return null
-  if (parsed.count < 1 || parsed.count > FREE_ROLL_MAX_DICE || parsed.sides < 2 || parsed.sides > FREE_ROLL_MAX_SIDES) return null
-  const rolls = rollPool(parsed.count, parsed.sides)
-  const kept = parsed.keepHighest ? [...rolls].sort((a, b) => b - a).slice(0, parsed.keepHighest) : rolls
-  const sum = kept.reduce((a, b) => a + b, 0)
-  return { rolls, kept, sum, modifier: parsed.modifier, total: sum + parsed.modifier }
-}
 
 export type AbilityTier = 'comum' | 'especial' | 'suprema'
 export type TipoEfeito = 'dano' | 'cura' | 'escudo'
@@ -175,9 +145,6 @@ export function calculateEpMax({ intellect, level }: { intellect: number; level:
   return 300 + intellect * 100 + level * 8
 }
 
-export function regenPerTurn(epMax: number): number {
-  return Math.round(epMax * 0.15)
-}
 
 // floor(nível/5) * 2 — pontos de status acumulados disponíveis pra distribuir.
 export function statPointsAvailable(level: number): number {

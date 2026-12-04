@@ -2,7 +2,7 @@ import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
 import { saveAbility } from '@/lib/saveAbility'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
 import DadosPanel from '@/components/DadosPanel'
-import { abilitySummary, EFFECTS, type AbilityDefinition } from '@/lib/abilityDefinition'
+import { EFFECTS, type AbilityDefinition } from '@/lib/abilityDefinition'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -397,7 +397,6 @@ export default function FichaInimigo() {
                   <Badge label={tierMeta.label} color={tierMeta.color} />
                   <Badge label={a.abilities.definition ? EFFECTS[a.abilities.definition.effects[0]?.kind] ?? 'Rascunho' : efeitoMeta.label} color={efeitoMeta.color} />
                 </div>
-                <p className="mt-2 text-sm text-neutral-300">{abilitySummary(a.abilities)}</p>
                 <AbilityCombatStatus abilityId={a.ability_id} ability={a.abilities} canEdit onChanged={load} />
                 {a.abilities.description && (
                   <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">{a.abilities.description}</p>
