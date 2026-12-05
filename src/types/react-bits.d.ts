@@ -18,10 +18,10 @@ declare module '@/components/TextType' {
   export default TextType
 }
 
-declare module '@/components/PixelBlast' {
+declare module '@/components/Topography' {
   import type { ComponentType } from 'react'
-  const PixelBlast: ComponentType<Record<string, unknown>>
-  export default PixelBlast
+  const Topography: ComponentType<Record<string, unknown>>
+  export default Topography
 }
 
 declare module '@/components/GradientText' {

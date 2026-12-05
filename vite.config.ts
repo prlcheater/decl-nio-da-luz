@@ -20,7 +20,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          three: ['three', 'postprocessing'],
           gsap: ['gsap', '@gsap/react'],
           motion: ['motion'],
           supabase: ['@supabase/supabase-js'],
