@@ -40,7 +40,6 @@ import {
   calculateHpMax,
   calculateDamage,
   energyCost,
-  statPointsAvailable,
   type AbilityTier,
   type DamageResult,
   type TipoEfeito,
@@ -272,9 +271,6 @@ export default function MinhaFicha() {
   const canAct = isMestre || session?.user.id === character.user_id
   const hpMax = calculateHpMax({ resistance: character.resistance, level: character.level })
   const epMax = calculateEpMax({ intellect: character.intellect, level: character.level })
-  const pontosDisponiveis =
-    statPointsAvailable(character.level) -
-    (character.attack + character.resistance + character.agility + character.intellect + character.charisma)
 
   const equipmentBonuses = totalBonuses(equipment)
   const equipmentBonusText = describeTraitBonuses(equipmentBonuses)
@@ -483,11 +479,6 @@ export default function MinhaFicha() {
               ))}
             </div>
           </div>
-          {canEdit && activeTab === 'status' && (
-            <span className="shrink-0 font-body text-xs text-neutral-500">
-              Pontos disponíveis: <span className={pontosDisponiveis < 0 ? 'text-red-400' : 'text-neutral-300'}>{pontosDisponiveis}</span>
-            </span>
-          )}
         </div>
 
         {activeTab === 'status' && (
@@ -956,7 +947,7 @@ function ItemFields({
     <div className="flex flex-col gap-2">
       <select value={quality} onChange={(e) => onQuality(e.target.value as ItemQualityId)} className={`${inputClass} py-1.5 text-xs`}>
         {ITEM_QUALITIES.map((q) => (
-          <option key={q.id} value={q.id}>{q.label}{q.step > 0 ? ` (+${q.step})` : ' (sem bônus)'}</option>
+          <option key={q.id} value={q.id}>{q.label}</option>
         ))}
       </select>
       <div>

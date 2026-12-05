@@ -100,6 +100,5 @@ export function describeBonuses(raw: unknown, category?: string | null): string 
 }
 
 export function describeQuality(id: string | null | undefined): string {
-  const meta = qualityMeta(id)
-  return meta.step > 0 ? `${meta.label} (+${meta.step})` : meta.label
+  return qualityMeta(id).label
 }

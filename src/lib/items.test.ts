@@ -12,7 +12,7 @@ describe('itens: qualidade', () => {
   it('qualidade desconhecida cai em regular', () => {
     expect(qualityStep('inexistente')).toBe(0)
     expect(describeQuality('inexistente')).toBe('Regular')
-    expect(describeQuality('exotico')).toBe('Exótico (+4)')
+    expect(describeQuality('exotico')).toBe('Exótico')
   })
 
   it('converte as categorias antigas para as qualidades novas', () => {
