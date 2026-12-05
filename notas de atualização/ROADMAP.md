@@ -4,7 +4,9 @@
 
 **Concluído até a 1.8** (histórico completo em [MEMORIA.md](MEMORIA.md)): 1.2 fundação e confiabilidade · 1.3 catálogo de condições (pronto, ainda desligado) · 1.4 VTT (mapa, tokens, turnos e leque de habilidades) · 1.5 Central de Dados e overlay de rolagem · 1.6 acessibilidade e autoria por ficha · 1.7 higiene, Home 2x, aba Lore e itens por qualidade · 1.8 **fundo Topography** (sai o Three.js do projeto) e limpeza de tela.
 
-**Próximo passo:** ligar os **estados ao combate** (Fase 4 abaixo) — habilidades com efeito que dura turnos (veneno, queimadura, congelado, regeneração...), com tick automático no turno do alvo e expiração. Patch reservado: `15_beta-1.9-condicoes.sql`. Depois, os pagamentos das **reações** (Fase 5).
+**Feito na 1.9:** catálogo com **31 condições**, aba condicional por elemento no criador de habilidade e no item, arma com elemento (marca no golpe), % do dano contínuo escalando pela qualidade/tier e o patch `15_beta-1.9-condicoes.sql` (aplicação em `combat_use_ability` + tick no início/fim do turno do alvo em `combat_next_turn`).
+
+**Próximo passo:** aplicar o patch `15` no Supabase e testar em mesa. Depois, o motor ganha o que o catálogo já descreve mas ainda não executa: **fragilidade** (+10% de dano recebido), **enfraquecimento** (−2 causado), **brasa/maldição** (impedem cura), **julgamento** (fura barreira), **drenagem** (devolve metade), a **detonação** (consumir acúmulos de uma vez) e os estados de controle (**congelado/espasmo/petrificação** impedindo a ação). Fase 5 (reações) em seguida.
 
 Publicação: cada beta entra por branch de teste, commitada por rodada; só depois vai à `main` (deploy automático na Vercel). Patches SQL novos são aplicados manualmente no Supabase, na numeração indicada em `supabase/00_LEIA-ME.md`.
 
