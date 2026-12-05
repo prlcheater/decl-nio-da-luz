@@ -1,12 +1,10 @@
 # Roadmap — Declínio da Luz
 
-## Prioridade atual — Beta 1.2 → 1.4 (rumo ao VTT)
+## Prioridade atual — Beta 1.9 (estados com duração)
 
-Beta 1.1 está concluída em código: criador estruturado, buffs/debuffs/barreira, execução confiável no servidor, marcas elementais e as primeiras reações. O próximo ciclo é:
+**Concluído até a 1.8** (histórico completo em [MEMORIA.md](MEMORIA.md)): 1.2 fundação e confiabilidade · 1.3 catálogo de condições (pronto, ainda desligado) · 1.4 VTT (mapa, tokens, turnos e leque de habilidades) · 1.5 Central de Dados e overlay de rolagem · 1.6 acessibilidade e autoria por ficha · 1.7 higiene, Home 2x, aba Lore e itens por qualidade · 1.8 **fundo Topography** (sai o Three.js do projeto) e limpeza de tela.
 
-- **Beta 1.2 — Fundação e confiabilidade (sem regra nova):** limpeza de artefatos, scripts SQL numerados, lint + Vitest, RNG injetável, code splitting, versionamento visível ("Beta" azul) e extração de hooks/componentes do combate e da ficha. Sem SQL novo.
-- **Beta 1.3 — Regras legíveis e estados:** catálogo tipado central (tiers, custos e fórmulas numa fonte só), estados/condições com duração e expiração, e modo simples com "ver cálculo". SQL `08_beta-1.3-estados.sql`.
-- **Beta 1.4 — VTT leve e interativo:** mapa com grid, tokens arrastáveis e camada de desenho, sincronizados por Realtime, reaproveitando `battle_participants`, os RPCs de combate, `reactions.ts` e `diceEngine.ts`. SQL `09_beta-1.4-vtt.sql`.
+**Próximo passo:** ligar os **estados ao combate** (Fase 4 abaixo) — habilidades com efeito que dura turnos (veneno, queimadura, congelado, regeneração...), com tick automático no turno do alvo e expiração. Patch reservado: `15_beta-1.9-condicoes.sql`. Depois, os pagamentos das **reações** (Fase 5).
 
 Publicação: cada beta entra por branch de teste, commitada por rodada; só depois vai à `main` (deploy automático na Vercel). Patches SQL novos são aplicados manualmente no Supabase, na numeração indicada em `supabase/00_LEIA-ME.md`.
 
@@ -84,19 +82,49 @@ Objetivo: o jogador entende o que fez e por quê.
 - [ ] Home: frase de entrada clara, guia "como entrar na campanha", encurtar a espera de 3,7 s em visitas recorrentes.
 - [ ] Retratos no Supabase Storage com compressão (sai do data URL).
 
-## Fase 4 — Estados (buffs/debuffs)
+## Fase 4 — Estados com duração (o desenho da Beta 1.9)
 
-- [ ] Modelo de efeito: definição, origem, alvo, intensidade, acúmulos, duração, gatilho, expiração, regra de reaplicação.
-- [ ] Valores efetivos calculados sobre atributos base preservados.
-- [ ] Primeiro lote pequeno **(Paulo)**: ex. Barreira, Queimadura, Resfriamento → Congelamento, Condutividade.
+Objetivo: uma habilidade pode deixar um efeito **no tempo** — não só o golpe do instante. É o que transforma "bater mais forte" em escolha ("aplico veneno agora e detono depois?").
+
+### O que já existe (não começar do zero)
+
+- `src/lib/conditions.ts` — catálogo **pronto e testado, ainda desligado**: queimadura (5% do PV máx, início do turno, 3 acúmulos), veneno (4%, fim do turno, 4 acúmulos), corrosão (Resistência −2), lentidão (Agilidade −2), foco (Intelecto +2) e regeneração (5% de cura, início do turno), com `tick`, `maxStacks`, `beneficial` e `description`.
+- `battle_effects` (SQL) já guarda `amount`, `remaining_turns`, `skip_next_tick`, `label`, `element`, `source_participant_id` e `ability_id`, com **slot único** por (alvo, kind, attribute, element).
+- `combat_next_turn` (SQL) **já decrementa e expira por turno do alvo** e devolve a lista de expirados.
+- A reação *Congelamento* já insere um debuff `{Agilidade −3, 1 turno, rótulo 'Congelado'}` — é o **molde** de uma condição.
+- `AbilityDefinition` já tem `duration` (1–20 turnos do alvo) para buff/debuff/controle/preparação, e o portão `COMBAT_SUPPORTED_KINDS` limita o que o motor aceita.
+
+### O que falta (o trabalho da fase)
+
+- [ ] Novo `kind: 'condicao'` em `battle_effects` + colunas `condition_id` e `stacks`; ajustar as constraints e o índice único; liberar `condicao` no `combat_ability_supported`.
+- [ ] Efeito novo na habilidade (`kind: 'condicao'` com `conditionId`, `stacks` e `duration`), no criador (`AbilityBuilder`) e no portão do combate.
+- [ ] `combat_use_ability`: aplica/renova a condição (renova a duração e soma acúmulos até o `maxStacks`).
+- [ ] `combat_next_turn`: aplica o **tick** no início/fim do turno do alvo (dano/cura) **passando pelo `combat_apply_damage`** — logo, respeitando mitigação, barreira e reações — e logando o resultado.
+- [ ] VTT: chip da condição no token (nome + acúmulos + turnos), número flutuante do tick e linha no log.
+- [ ] Ordem de resolução fixada e coberta por teste (`tests/combat-sql.mjs`).
+- [ ] Valores efetivos calculados sobre os atributos base preservados (o traço guardado nunca muda por causa de estado).
+
+### Decisões pendentes **(Paulo)**
+
+1. Duração por **turnos do alvo** (recomendado — é o que o código já faz e o log de expiração já existe) ou por **rodadas**?
+2. Tick por **% do PV máximo** (recomendado: 5% queimadura, 4% veneno) ou **valor fixo por acúmulo**?
+3. O tick **passa por mitigação/barreira** (recomendado) ou ignora escudo?
+4. O tick pode **nocautear** (PV 0)? Hoje ninguém marca derrotado no combate.
+5. **Primeiro lote** (recomendado): Queimadura, Veneno, Congelado, Molhado e Regeneração.
+6. Reaplicar **renova a duração e acumula** até o máximo (recomendado) ou só renova?
+
+### Depois (terceira parte do desenho)
+
+- [ ] **Detonação**: consumir a condição para pagar o dano acumulado (ex.: veneno = 4% × acúmulos). Cria o ciclo "aplicar → acumular → detonar".
 - [ ] Ícone + nome + duração na UI (não só cor).
-- [ ] Ordem de resolução fixada e testada.
 
 ## Fase 5 — Reações elementais
 
 - [ ] Catálogo de receitas: gatilho (estado + elemento + comportamento), consumo, prioridade, efeito, limite.
 - [ ] Primeiro lote **(Paulo)**: Molhado + Élix (Condução), Molhado + Glácis (gelo), Resfriado + Ignis (choque térmico).
 - [ ] Máximo de uma reação derivada por resolução; sem ciclos.
+- [ ] Depende da Fase 4: **Molhado** e **Resfriado** precisam existir como condição para a reação ter gatilho (a reação consome o estado e paga o efeito).
+- [x] Já implementado (Beta 1.1, fases 4-5), com valores provisórios: Vaporização, Derretimento, Congelamento, Condução, Alastramento e Germinação.
 
 ## Fase 6 — Modo de combos
 
@@ -150,7 +178,7 @@ Versões a confirmar na instalação. Preferir poucas dependências; cada uma re
 | Livro | `react-markdown` + `remark-gfm` | Renderizar capítulos | Capítulos guardados como Markdown no banco |
 | Arena | `konva` + `react-konva` | Canvas com tokens e desenho | Alternativa mais pesada: `pixi.js` |
 
-Já instaladas e suficientes: `motion` e `gsap` (animação de números e resultados), `lucide-react` (ícones de estados), `three` (fundo).
+Já instaladas e suficientes: `motion` e `gsap` (animação de números e resultados) e `lucide-react` (ícones de estados). O fundo do site é o **Topography** (React Bits): 2 arquivos, WebGL puro, sem dependências — com ele, `three` e `postprocessing` saíram do projeto na Beta 1.8 (o chunk de ~506 kB deixou de existir).
 
 ---
 

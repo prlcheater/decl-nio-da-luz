@@ -80,7 +80,7 @@ Conteúdo narrativo completo vem do manual de Paulo. Novas ideias não estabelec
 | Combate | Iniciativa, turnos, alvos, energia, recarga, mitigação e números flutuantes em tempo real |
 | Upload de item | Não implementado (o item tem nome, qualidade e atributos afetados; sem imagem) |
 | Lore | Texto livre por ficha, editável pelo dono e pelo mestre (aba "Lore") |
-| Mapa de batalha | Não implementado |
+| Mapa de batalha | Pronto (VTT, 1.4): upload 16:9 no Storage, tokens arrastáveis e camada de desenho |
 | Testes / lint | `npm run lint` e `npm test` (Vitest) funcionam; cobertura inicial do motor `diceEngine` |
 
 ### Login e contas
@@ -98,7 +98,7 @@ Qualidades de item: **Regular** (cinza, sem bônus), **Raro** (azul, +1), **Mít
 
 ### Visual
 
-Partículas Three.js no fundo, scroll suave (desligado com "reduzir movimento"), cards com borda que brilha no cursor, textos com gradiente animado, revelação letra a letra, seções com fade no scroll.
+Fundo de curvas de nível em 3D (React Bits **Topography**, WebGL puro, na cor `#b497cf`) que sobe sob o cursor e pulsa no clique, scroll suave (desligado com "reduzir movimento"), cards com borda que brilha no cursor, textos com gradiente animado, revelação letra a letra, seções com fade no scroll.
 
 ---
 
@@ -168,7 +168,7 @@ Observação: muitos dados somados ficam estáveis. 100d2+3 tem média 153 e des
 **Desempenho e qualidade**
 - Retrato salvo como data URL em `portrait_url`, trafegando em toda consulta.
 - Qualquer mudança em `characters`/`enemy_instances` recarrega tudo no combate para todos.
-- Bundle JS único de ~1,3 MB; Home espera ~1,9 s para liberar as revelações (as animações foram aceleradas em 2x na Beta 1.7).
+- Bundle sem o chunk Three.js: a Beta 1.8 trocou o fundo pelo Topography e removeu `three`/`postprocessing` (eram ~506 kB; o maior arquivo passou a ser o `index`, com ~354 kB). A Home espera ~1,9 s para liberar as revelações (animações aceleradas em 2x na Beta 1.7).
 - `npm audit`: 8 vulnerabilidades (4 moderadas, 4 altas) na última checagem.
 
 ---
@@ -304,3 +304,7 @@ Testes da ficha reprojetados: Favoravel +2, Regular 0, Dificil -4, Severa -8 (o 
 ### 04/12/2026 — Beta 1.7: higiene, Home 2x, Lore e Itens por qualidade
 
 (1) **Higiene**: a rolagem livre saiu da interface e do motor (`rollFreeText`, `parseDiceNotation`, `FREE_ROLL_MAX_*` e o `regenPerTurn` sem uso) — os testes por dificuldade continuam. Os avisos de sistema saíram das telas (resumo de dano no criador de habilidade, "disponivel no combate assim que salva", resumo de habilidade nas fichas e o texto do status de habilidade); o que sobra é o aviso de rascunho. As menções a "últimos 2 dias"/"48h" na Central de Dados viraram "rolagens ao vivo". (2) **Home**: as animações do hero, do título e da navbar caíram para metade do tempo (revelação do título 1,65s, botões em 1,45s, menu em 1,1s). (3) **Lore**: nova aba na ficha com texto livre, salva pelo dono ou pelo mestre; o patch `13_beta-1.7-lore.sql` cria a coluna `characters.lore` e libera esse campo no trigger de proteção. (4) **Itens**: o formulário virou qualidade + atributos afetados (Regular 0, Raro +1, Mítico +2, Exótico +4), com "Tudo" para marcar todos e "nada marcado = item sem efeito"; o item guarda `items.definition` (`{quality, traits}`) e os bônus somam nos traços efetivos da ficha (`src/lib/items.ts`), então os testes de Status já rolam com o total. O slot "Armadura" virou "Vestimenta" (mesmo id `armadura`). O patch `14_beta-1.7-itens.sql` cria `definition`, migra as categorias antigas (comum/epico/lendario) e troca a lista permitida. (5) Versão 1.7.0.
+
+### 04/12/2026 — Beta 1.8: fundo Topography, limpeza de tela e o desenho dos estados
+
+(1) **Fundo:** o site passou a usar o **Topography** (React Bits, `@react-bits/Topography-JS-CSS`: 2 arquivos, WebGL puro, zero dependências novas) no lugar do PixelBlast, mantendo o roxo `#b497cf` e o canvas transparente sobre o `#101010`. Com isso `three` e `postprocessing` saíram do projeto e o chunk de ~506 kB deixou de existir no build (o maior arquivo passou a ser o `index`, com ~354 kB); a entrada `three` do `manualChunks` do `vite.config.ts` e a declaração de módulo do PixelBlast foram removidas. (2) **Limpeza de tela:** saiu o "Pontos disponíveis" da ficha (a regra `floor(nível/5) × 2` continua no motor e nos testes — só não aparece mais) e saíram os parênteses "(+1)/(+2)/(+4)/(sem bônus)" do seletor de qualidade do item; os bônus em si (`+2 Ataque` no card e o `+2` ao lado do atributo) continuam. (3) **Estados com duração:** a ideia ficou especificada no [ROADMAP](ROADMAP.md) (Fase 4), com o patch reservado `15_beta-1.9-condicoes.sql` — modelo da condição, tick no turno do alvo, acúmulos, reaplicação e as decisões que dependem do Paulo. (4) Versão **1.8.0**.
