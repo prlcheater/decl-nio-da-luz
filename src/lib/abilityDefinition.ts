@@ -1,4 +1,5 @@
 import { EFEITO_STATUS_ESCALADOR, type TipoEfeito } from './diceEngine'
+import { CONDITION_IDS, type ConditionId } from './conditions'
 
 export const ATTRIBUTES = { attack: 'Ataque', resistance: 'Resistência', agility: 'Agilidade', intellect: 'Intelecto', charisma: 'Carisma' } as const
 export type Attribute = keyof typeof ATTRIBUTES
@@ -17,7 +18,10 @@ export type Effect = {
   duration: number | null
   state: typeof STATES[number] | null
 }
-export type AbilityDefinition = { version: 1; effects: Effect[] }
+// `condicoes` = danos contínuos que a habilidade pode marcar no alvo (Beta 1.9).
+// As listas disponíveis vêm do catálogo (`conditions.ts`): padrões sempre, mais
+// as do elemento escolhido no formulário.
+export type AbilityDefinition = { version: 1; effects: Effect[]; condicoes?: ConditionId[] }
 export type AbilityConfig = { definition?: AbilityDefinition | null; tipo_efeito: string; combat_enabled?: boolean | null }
 export function defaultEffect(kind: EffectKind = 'dano'): Effect {
   return {
@@ -54,6 +58,10 @@ export function validateDefinition(value: unknown): string | null {
     } else if (e.state !== null) return 'Condição incompatível.'
   }
   if (d.effects[0].kind === 'movimento' && d.effects.some(e => e.target !== 'self')) return 'Movimentação só permite efeitos pessoais.'
+  if (d.condicoes !== undefined) {
+    if (!Array.isArray(d.condicoes) || d.condicoes.length > 3) return 'Informe no máximo 3 danos contínuos.'
+    for (const id of d.condicoes) if (!CONDITION_IDS.includes(id)) return 'Dano contínuo inválido.'
+  }
   return null
 }
 // Efeitos que o motor do servidor resolve (fases 2 e 3). Espelha combat_ability_supported no SQL.

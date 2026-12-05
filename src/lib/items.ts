@@ -1,3 +1,5 @@
+import { CONDITION_IDS, type ConditionId } from './conditions'
+
 // Itens (Beta 1.7): a qualidade define o degrau de bônus e os "atributos
 // afetados" dizem em quais atributos o item soma. Nada marcado = item sem efeito.
 //
@@ -23,7 +25,9 @@ export const ITEM_TRAITS = [
 ] as const
 
 export type ItemTraitId = (typeof ITEM_TRAITS)[number]['id']
-export type ItemDefinition = { quality: ItemQualityId; traits: ItemTraitId[] }
+// `element` (Beta 1.9) define quais danos contínuos a arma pode marcar — os
+// padrões valem sempre; `condicoes` guarda os escolhidos pelo mestre.
+export type ItemDefinition = { quality: ItemQualityId; traits: ItemTraitId[]; element: string | null; condicoes: ConditionId[] }
 export type ItemBonuses = Record<ItemTraitId, number>
 
 // Categorias de antes da 1.7 (itens já salvos no banco).
@@ -55,12 +59,28 @@ export function normalizeTraits(value: unknown): ItemTraitId[] {
   return ALL_TRAIT_IDS.filter((id) => value.includes(id))
 }
 
+/** Condições de dano contínuo salvas no item, filtradas pelo catálogo. */
+export function normalizeConditions(value: unknown): ConditionId[] {
+  if (!Array.isArray(value)) return []
+  return CONDITION_IDS.filter((id) => value.includes(id))
+}
+
+/** Elemento da arma (Beta 1.9): null = arma sem elemento (só padrões). */
+export function normalizeElement(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value : null
+}
+
 // Lê o que está salvo em items.definition. Item antigo (sem definição) cai na
-// qualidade convertida da categoria e sem atributos afetados.
+// qualidade convertida da categoria, sem atributos, sem elemento e sem condições.
 export function parseItemDefinition(raw: unknown, category?: string | null): ItemDefinition {
   const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const quality = normalizeQuality(typeof source.quality === 'string' ? source.quality : category ?? null)
-  return { quality, traits: normalizeTraits(source.traits) }
+  return {
+    quality,
+    traits: normalizeTraits(source.traits),
+    element: normalizeElement(source.element),
+    condicoes: normalizeConditions(source.condicoes),
+  }
 }
 
 export function emptyItemBonuses(): ItemBonuses {
