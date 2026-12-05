@@ -24,6 +24,12 @@ declare module '@/components/Topography' {
   export default Topography
 }
 
+declare module '@/components/GlassSurface' {
+  import type { ComponentType } from 'react'
+  const GlassSurface: ComponentType<Record<string, unknown>>
+  export default GlassSurface
+}
+
 declare module '@/components/GradientText' {
   import type { ComponentType } from 'react'
   const GradientText: ComponentType<Record<string, unknown>>
