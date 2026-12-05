@@ -3,14 +3,13 @@
 -- ============================================================
 -- Aplicar depois de 14. Pode rodar mais de uma vez.
 --
--- Uma condicao (queimadura, veneno, sangramento, molhado...) fica no alvo por
--- alguns turnos e paga no turno dele: fatia do PV maximo + valor fixo,
--- multiplicado pelos acumulos. Os numeros vem do catalogo do app
--- (src/lib/conditions.ts) e sao gravados na definicao da habilidade/arma, entao
--- o servidor nao duplica regra: ele apenas aplica o que foi definido.
+-- Uma condicao fica no alvo por alguns turnos e paga no turno dele. Os numeros
+-- vivem na tabela-catalogo combat_conditions (fonte unica do servidor) e o
+-- bonus do tier da habilidade soma no % do dano (Comum +0, Especial +1,
+-- Suprema +2). O app manda so os ids escolhidos na definicao.
 --
--- Testar antes de usar em mesa: os testes de SQL (tests/combat-sql.mjs) rodam
--- contra um Postgres local (DATABASE_URL).
+-- Testar antes de usar em mesa: tests/combat-sql.mjs roda contra um Postgres
+-- local (DATABASE_URL).
 
 begin;
 
@@ -27,7 +26,6 @@ alter table public.battle_effects drop constraint if exists battle_effects_kind_
 alter table public.battle_effects add constraint battle_effects_kind_ok
   check (kind in ('buff','debuff','barreira','marca','condicao'));
 
--- Coerencia: so condicao carrega condition_id; tick restrito ao catalogo.
 alter table public.battle_effects drop constraint if exists battle_effects_condition_fields;
 alter table public.battle_effects add constraint battle_effects_condition_fields
   check ((kind = 'condicao') = (condition_id is not null));
@@ -36,15 +34,71 @@ alter table public.battle_effects drop constraint if exists battle_effects_tick_
 alter table public.battle_effects add constraint battle_effects_tick_ok
   check (tick is null or tick in ('inicio_turno','fim_turno','nenhum'));
 
--- Slot unico tambem por condicao: reaplicar renova a duracao e soma acumulos.
+-- Slot unico tambem por condicao (os upserts antigos ganham a 5a coluna).
 drop index if exists public.battle_effects_slot;
 create unique index battle_effects_slot
   on public.battle_effects (target_participant_id, kind, attribute, coalesce(element, ''), coalesce(condition_id, ''));
 
+
+-- ---------- 1.b Catalogo do servidor (fonte unica do combate) ----------
+create table if not exists public.combat_conditions (
+  id text primary key,
+  name text not null,
+  kind text not null check (kind in ('dano_periodico','debuff','buff','estado')),
+  pct_hp numeric(6,4),
+  flat int,
+  turns int not null default 3,
+  max_stacks int not null default 1,
+  tick text not null default 'nenhum' check (tick in ('inicio_turno','fim_turno','nenhum')),
+  attribute text,
+  amount int,
+  flags jsonb not null default '{}'::jsonb
+);
+
+alter table public.combat_conditions enable row level security;
+drop policy if exists combat_conditions_read on public.combat_conditions;
+create policy combat_conditions_read on public.combat_conditions for select to authenticated using (true);
+
+insert into public.combat_conditions (id, name, kind, pct_hp, flat, turns, max_stacks, tick, attribute, amount, flags) values
+  ('lentidao','Lentidao','debuff',null,null,3,3,'nenhum','agility',-2,'{}'::jsonb),
+  ('veneno','Envenenamento','dano_periodico',0.0400,null,4,4,'fim_turno',null,null,'{}'::jsonb),
+  ('sangramento','Sangramento','dano_periodico',0.0200,1,3,5,'fim_turno',null,null,'{}'::jsonb),
+  ('corrosao','Corrosao','debuff',null,null,3,3,'nenhum','resistance',-2,'{}'::jsonb),
+  ('fragilidade','Fragilidade','debuff',null,null,2,2,'nenhum',null,null,'{"incomingDamagePct":0.1}'::jsonb),
+  ('enfraquecimento','Enfraquecimento','debuff',null,null,3,3,'nenhum',null,null,'{"outgoingDamageAmount":2}'::jsonb),
+  ('regeneracao','Regeneracao','buff',0.0500,null,3,2,'inicio_turno',null,null,'{"beneficial":true}'::jsonb),
+  ('foco','Foco','buff',null,null,2,2,'nenhum','intellect',2,'{"beneficial":true}'::jsonb),
+  ('queimadura','Queimadura','dano_periodico',0.0500,null,3,3,'inicio_turno',null,null,'{}'::jsonb),
+  ('crepitacao','Crepitacao','dano_periodico',0.0200,null,3,1,'inicio_turno',null,null,'{"escalating":true}'::jsonb),
+  ('brasa','Brasa','dano_periodico',0.0200,null,2,1,'inicio_turno',null,null,'{"blocksHeal":true}'::jsonb),
+  ('molhado','Molhado','estado',null,null,2,1,'nenhum',null,null,'{}'::jsonb),
+  ('afogamento','Afogamento','dano_periodico',0.0300,null,2,1,'fim_turno',null,null,'{}'::jsonb),
+  ('congelado','Congelado','estado',null,null,1,1,'nenhum',null,null,'{}'::jsonb),
+  ('hipotermia','Hipotermia','dano_periodico',0.0300,null,3,2,'fim_turno','agility',-2,'{}'::jsonb),
+  ('geada','Geada','debuff',null,null,3,3,'nenhum','agility',-1,'{}'::jsonb),
+  ('germinacao','Germinacao','dano_periodico',0.0200,null,4,3,'fim_turno',null,null,'{"escalating":true}'::jsonb),
+  ('esporos','Esporos','dano_periodico',0.0100,null,3,2,'fim_turno','intellect',-1,'{}'::jsonb),
+  ('eletrocucao','Eletrocucao','dano_periodico',0.0300,null,2,3,'fim_turno',null,null,'{}'::jsonb),
+  ('espasmo','Espasmo','estado',null,null,1,1,'nenhum',null,null,'{}'::jsonb),
+  ('sobrecarga','Sobrecarga','estado',null,null,2,1,'nenhum',null,null,'{}'::jsonb),
+  ('desorientacao','Desorientacao','debuff',null,null,2,2,'nenhum','agility',-2,'{}'::jsonb),
+  ('vendaval','Vendaval','debuff',null,null,1,1,'nenhum','agility',-2,'{}'::jsonb),
+  ('esmagamento','Esmagamento','dano_periodico',0.0200,null,3,3,'fim_turno','resistance',-2,'{}'::jsonb),
+  ('gravidade','Gravidade','debuff',null,null,2,1,'nenhum','agility',-4,'{}'::jsonb),
+  ('petrificacao','Petrificacao','estado',null,null,1,1,'nenhum',null,null,'{}'::jsonb),
+  ('drenagem','Drenagem','dano_periodico',0.0300,null,2,2,'fim_turno',null,null,'{"leeches":true}'::jsonb),
+  ('maldicao','Maldicao','dano_periodico',0.0200,null,3,2,'fim_turno',null,null,'{"blocksHeal":true}'::jsonb),
+  ('corrosao_sombria','Corrosao sombria','debuff',null,null,3,2,'nenhum','resistance',-3,'{}'::jsonb),
+  ('julgamento','Julgamento','dano_periodico',0.0400,null,2,1,'fim_turno',null,null,'{"ignoresBarrier":true}'::jsonb),
+  ('purificacao','Purificacao','estado',null,null,1,1,'nenhum',null,null,'{"beneficial":true}'::jsonb)
+on conflict (id) do update set
+  name = excluded.name, kind = excluded.kind, pct_hp = excluded.pct_hp, flat = excluded.flat,
+  turns = excluded.turns, max_stacks = excluded.max_stacks, tick = excluded.tick,
+  attribute = excluded.attribute, amount = excluded.amount, flags = excluded.flags;
+
 -- ---------- 2. Tick de uma condicao no turno de quem sofre ----------
--- Chamada por combat_next_turn (fim do turno de quem encerra e inicio do turno
--- de quem comeca). Dano passa por combat_apply_damage: respeita mitigacao,
--- barreira e reacoes. Condicao benefica cura em vez de ferir.
+-- Chamada por combat_next_turn. Dano passa por combat_apply_damage: respeita
+-- mitigacao, barreira e reacoes. Condicao benefica cura em vez de ferir.
 create or replace function public.combat_condition_tick(p_battle_id uuid, p_participant uuid, p_tick text)
 returns jsonb
 language plpgsql
@@ -56,8 +110,8 @@ declare
   v_base jsonb;
   v_hp_max int;
   v_raw int;
-  v_done jsonb := '[]'::jsonb;
   v_heal int;
+  v_done jsonb := '[]'::jsonb;
 begin
   if p_participant is null then return v_done; end if;
   v_base := public.combat_participant_base(p_participant);
@@ -66,10 +120,8 @@ begin
 
   for v_cond in
     select * from battle_effects
-     where battle_session_id = p_battle_id
-       and kind = 'condicao'
-       and target_participant_id = p_participant
-       and coalesce(tick, '') = p_tick
+     where battle_session_id = p_battle_id and kind = 'condicao'
+       and target_participant_id = p_participant and coalesce(tick, '') = p_tick
      order by id
      for update
   loop
@@ -82,15 +134,14 @@ begin
     if coalesce((v_cond.flags ->> 'beneficial')::boolean, false) then
       v_heal := greatest(0, least(v_hp_max, (v_base ->> 'hp')::int + v_raw) - (v_base ->> 'hp')::int);
       if v_heal > 0 then
-        if v_base ->> 'kind' = 'character' then
+        if (v_base ->> 'kind') = 'character' then
           update characters set hp_current = least(500 + resistance * 150 + level * 10, hp_current + v_heal)
            where id = (v_base ->> 'ref')::uuid;
         else
           update enemy_instances set hp_current = least(v_hp_max, hp_current + v_heal)
            where id = (v_base ->> 'ref')::uuid;
         end if;
-        v_done := v_done || jsonb_build_object('condition', v_cond.condition_id, 'target', p_participant,
-          'healed', v_heal, 'stacks', v_cond.stacks);
+        v_done := v_done || jsonb_build_object('condition', v_cond.condition_id, 'target', p_participant, 'healed', v_heal);
       end if;
     elsif v_raw > 0 then
       v_done := v_done || (public.combat_apply_damage(p_participant, v_raw)
@@ -144,6 +195,7 @@ declare
   v_reacted uuid[] := '{}';
   v_secondary jsonb;
   v_sec record;
+  v_condrow record;
   v_out jsonb := '[]'::jsonb;
   v_result jsonb;
 begin
@@ -270,7 +322,7 @@ begin
       elsif e->>'kind' = 'escudo' then
         insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id, kind, attribute, amount)
           values (v_battle.id, v_recipient, p_actor_participant_id, p_ability_id, 'barreira', '', greatest(1, v_raw))
-          on conflict (target_participant_id, kind, attribute, (coalesce(element, ''))) do update
+          on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
             set amount = greatest(battle_effects.amount, excluded.amount),
                 source_participant_id = case when excluded.amount > battle_effects.amount then excluded.source_participant_id else battle_effects.source_participant_id end,
                 ability_id = case when excluded.amount > battle_effects.amount then excluded.ability_id else battle_effects.ability_id end,
@@ -282,7 +334,7 @@ begin
         insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id, kind, attribute, amount, remaining_turns, skip_next_tick)
           values (v_battle.id, v_recipient, p_actor_participant_id, p_ability_id, e->>'kind', e->>'attribute', (e->>'amount')::int, (e->>'duration')::int,
                   v_recipient = p_actor_participant_id)
-          on conflict (target_participant_id, kind, attribute, (coalesce(element, ''))) do update
+          on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
             set amount = greatest(battle_effects.amount, excluded.amount),
                 remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns),
                 skip_next_tick = battle_effects.skip_next_tick or excluded.skip_next_tick,
@@ -296,7 +348,7 @@ begin
       if v_reaction = 'congelamento' then
         insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id, kind, attribute, amount, remaining_turns, label)
           values (v_battle.id, v_recipient, p_actor_participant_id, p_ability_id, 'debuff', 'agility', 3, 1, 'Congelado')
-          on conflict (target_participant_id, kind, attribute, (coalesce(element, ''))) do update
+          on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
             set amount = greatest(battle_effects.amount, excluded.amount),
                 remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns),
                 label = 'Congelado', updated_at = now();
@@ -335,7 +387,7 @@ begin
         insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id, kind, attribute, amount, remaining_turns, skip_next_tick, element)
           values (v_battle.id, v_recipient, p_actor_participant_id, p_ability_id, 'marca', '', 1, (e->>'duration')::int,
                   v_recipient = p_actor_participant_id, e->>'element')
-          on conflict (target_participant_id, kind, attribute, (coalesce(element, ''))) do update
+          on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
             set remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns),
                 skip_next_tick = battle_effects.skip_next_tick or excluded.skip_next_tick,
                 source_participant_id = excluded.source_participant_id, ability_id = excluded.ability_id, updated_at = now();
@@ -345,38 +397,42 @@ begin
       v_out := v_out || v_item;
     end loop;
 
-    -- Beta 1.9: condicoes de dano continuo escolhidas na habilidade.
-    -- Reaplicar renova a duracao e soma acumulos ate o maximo do catalogo.
+    -- Beta 1.9: condicoes escolhidas na habilidade (catalogo do servidor).
+    -- Reaplicar renova a duracao e soma acumulos ate o maximo.
+    v_pct := case v_tier when 'suprema' then 0.02 when 'sintetica' then 0.01 when 'especial' then 0.01 else 0 end;
     for v_condrow in
-      select value as c from jsonb_array_elements(coalesce(v_ability.definition -> 'condicoes', '[]'::jsonb))
+      select cc.* from public.combat_conditions cc
+       where cc.id in (select jsonb_array_elements_text(coalesce(v_ability.definition -> 'condicoes', '[]'::jsonb)))
     loop
-      if coalesce(v_condrow.c ->> 'id', '') <> '' then
+      if coalesce(v_condrow.attribute, '') <> '' then
+        insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id,
+                                   kind, attribute, amount, remaining_turns, skip_next_tick)
+          values (v_battle.id, coalesce(p_target_participant_id, v_ally, p_actor_participant_id),
+                  p_actor_participant_id, p_ability_id,
+                  case when coalesce(v_condrow.amount, 0) >= 0 then 'buff' else 'debuff' end,
+                  v_condrow.attribute, coalesce(v_condrow.amount, 0), v_condrow.turns, false)
+          on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
+            set amount = greatest(battle_effects.amount, excluded.amount),
+                remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns),
+                updated_at = now();
+      else
         insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id,
                                    kind, attribute, amount, remaining_turns, skip_next_tick,
                                    condition_id, stacks, pct_hp, per_turn_flat, tick, flags)
-          values (v_battle.id,
-                  coalesce(p_target_participant_id, p_ally_participant_id, p_actor_participant_id),
-                  p_actor_participant_id, p_ability_id,
-                  'condicao', '', 0,
-                  greatest(1, coalesce((v_condrow.c ->> 'turns')::int, 3)),
-                  false,
-                  v_condrow.c ->> 'id',
-                  greatest(1, coalesce((v_condrow.c ->> 'stacks')::int, 1)),
-                  coalesce((v_condrow.c ->> 'pctHp')::numeric, 0),
-                  coalesce((v_condrow.c ->> 'flat')::int, 0),
-                  coalesce(v_condrow.c ->> 'tick', 'fim_turno'),
-                  coalesce(v_condrow.c -> 'flags', '{}'::jsonb))
+          values (v_battle.id, coalesce(p_target_participant_id, v_ally, p_actor_participant_id),
+                  p_actor_participant_id, p_ability_id, 'condicao', '', 0, v_condrow.turns, false,
+                  v_condrow.id, v_condrow.max_stacks,
+                  case when v_condrow.kind = 'dano_periodico'
+                       then coalesce(v_condrow.pct_hp, 0) + v_pct else coalesce(v_condrow.pct_hp, 0) end,
+                  coalesce(v_condrow.flat, 0), v_condrow.tick, v_condrow.flags)
           on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
-            set stacks = least(battle_effects.stacks + excluded.stacks,
-                               greatest(1, coalesce((v_condrow.c ->> 'maxStacks')::int, 5))),
+            set stacks = least(battle_effects.stacks + excluded.stacks, greatest(1, v_condrow.max_stacks)),
                 remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns),
                 pct_hp = excluded.pct_hp, per_turn_flat = excluded.per_turn_flat,
                 tick = excluded.tick, flags = excluded.flags, updated_at = now();
-        v_out := v_out || jsonb_build_object('kind', 'condicao',
-          'condition', v_condrow.c ->> 'id',
-          'target', coalesce(p_target_participant_id, p_ally_participant_id, p_actor_participant_id),
-          'turns', (v_condrow.c ->> 'turns')::int);
       end if;
+      v_out := v_out || jsonb_build_object('kind', 'condicao', 'condition', v_condrow.id,
+        'target', coalesce(p_target_participant_id, v_ally, p_actor_participant_id), 'turns', v_condrow.turns);
     end loop;
 
     insert into battle_ability_cooldowns(battle_session_id, participant_id, ability_id, last_used_round)
