@@ -1,0 +1,78 @@
+-- ============================================================
+-- Declínio da Luz — conferência da instalação (só leitura)
+-- ============================================================
+-- Cole no SQL Editor do Supabase e rode. Devolve uma tabela OK/FALTA
+-- para as betas 1.6, 1.7 e 1.9. Não altera nada.
+
+with checks (ord, item, ok) as (
+  select 1, '1.7 · coluna characters.lore',
+         exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'characters' and column_name = 'lore')
+  union all
+  select 2, '1.7 · coluna items.definition',
+         exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'items' and column_name = 'definition')
+  union all
+  select 3, '1.7 · check items.category (regular/raro/mitico/exotico)',
+         exists (select 1 from pg_constraint
+                  where conname = 'items_category_check' and pg_get_constraintdef(oid) like '%exotico%')
+  union all
+  select 4, '1.7 · trigger libera lore para o dono',
+         exists (select 1 from pg_proc
+                  where proname = 'protect_character_fields' and pg_get_functiondef(oid) like '%''lore''%')
+  union all
+  select 5, '1.6 · dice_rolls.character_name',
+         exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'dice_rolls' and column_name = 'character_name')
+  union all
+  select 6, '1.6 · dice_rolls.source',
+         exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'dice_rolls' and column_name = 'source')
+  union all
+  select 7, '1.9 · coluna battle_effects.condition_id',
+         exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'battle_effects' and column_name = 'condition_id')
+  union all
+  select 8, '1.9 · colunas pct_hp / per_turn_flat / tick / flags / applied_ticks',
+         (select count(*) from information_schema.columns
+           where table_schema = 'public' and table_name = 'battle_effects'
+             and column_name in ('pct_hp','per_turn_flat','tick','flags','applied_ticks')) = 5
+  union all
+  select 9, '1.9 · check battle_effects_kind_ok aceita condicao',
+         exists (select 1 from pg_constraint
+                  where conname = 'battle_effects_kind_ok' and pg_get_constraintdef(oid) like '%condicao%')
+  union all
+  select 10, '1.9 · índice único por condição (5 colunas)',
+         exists (select 1 from pg_indexes
+                  where schemaname = 'public' and indexname = 'battle_effects_slot'
+                    and indexdef like '%condition_id%')
+  union all
+  select 11, '1.9 · tabela combat_conditions',
+         exists (select 1 from information_schema.tables
+                  where table_schema = 'public' and table_name = 'combat_conditions')
+  union all
+  select 12, '1.9 · catálogo com as 31 condições',
+         (select count(*) from public.combat_conditions) = 31
+  union all
+  select 13, '1.9 · função combat_condition_tick',
+         exists (select 1 from pg_proc where proname = 'combat_condition_tick')
+  union all
+  select 14, '1.9 · combat_use_ability aplica condições',
+         exists (select 1 from pg_proc
+                  where proname = 'combat_use_ability' and pg_get_functiondef(oid) like '%combat_conditions%')
+  union all
+  select 15, '1.9 · combat_next_turn devolve os ticks (patch 16)',
+         exists (select 1 from pg_proc
+                  where proname = 'combat_next_turn' and pg_get_functiondef(oid) like '%v_ticks%')
+)
+select lpad(ord::text, 2, '0') as "#",
+       item,
+       case when ok then 'OK' else 'FALTA' end as status
+  from checks
+ order by ord;
+
+-- Amostra do catálogo (confira a olho): os danos contínuos por turno.
+select id, kind, pct_hp, flat, turns, max_stacks, tick, attribute, amount
+  from public.combat_conditions
+ where kind = 'dano_periodico'
+ order by pct_hp desc nulls last, id;

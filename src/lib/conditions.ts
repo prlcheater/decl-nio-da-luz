@@ -185,18 +185,35 @@ export function conditionTickHeal(condition: ConditionEntry, hpMax: number, stac
   return Math.max(0, Math.round(condition.perTurnPctHp * stacks * hpMax))
 }
 
-/** Padrões (sem elemento): valem para qualquer elemento ou arma. */
-export function standardConditions(): ConditionEntry[] {
-  return CONDITION_IDS.map((id) => CONDITIONS[id]).filter((c) => c.element === null)
+// Listas pré-agrupadas uma vez no carregamento do módulo: os formulários pedem
+// por elemento/tick a cada render, então nada de varrer o catálogo toda vez.
+const ALL_CONDITIONS: ConditionEntry[] = CONDITION_IDS.map((id) => CONDITIONS[id])
+const STANDARD_CONDITIONS: ConditionEntry[] = ALL_CONDITIONS.filter((c) => c.element === null)
+const BY_ELEMENT = new Map<string, ConditionEntry[]>()
+const BY_TICK = new Map<ConditionTick, ConditionEntry[]>()
+for (const entry of ALL_CONDITIONS) {
+  if (entry.element !== null) {
+    const list = BY_ELEMENT.get(entry.element) ?? []
+    list.push(entry)
+    BY_ELEMENT.set(entry.element, list)
+  }
+  const tickList = BY_TICK.get(entry.tick) ?? []
+  tickList.push(entry)
+  BY_TICK.set(entry.tick, tickList)
 }
 
-/** Condições do elemento pedido — a aba condicional do formulário. */
+/** Padrões (sem elemento): valem para qualquer elemento ou arma. Lista estável. */
+export function standardConditions(): ConditionEntry[] {
+  return STANDARD_CONDITIONS
+}
+
+/** Condições do elemento pedido — busca O(1) na lista pré-agrupada. */
 export function conditionsForElement(element: string | null | undefined): ConditionEntry[] {
   if (!element) return []
-  return CONDITION_IDS.map((id) => CONDITIONS[id]).filter((c) => c.element === element)
+  return BY_ELEMENT.get(element) ?? []
 }
 
-/** Agrupa condições por momento de aplicação (início/fim do turno do alvo). */
+/** Condições que pagam num momento do turno do alvo. */
 export function conditionsByTick(tick: ConditionTick): ConditionEntry[] {
-  return CONDITION_IDS.map((id) => CONDITIONS[id]).filter((c) => c.tick === tick)
+  return BY_TICK.get(tick) ?? []
 }

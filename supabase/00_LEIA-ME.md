@@ -21,6 +21,8 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 13 | `13_beta-1.7-lore.sql` | Lore da ficha (coluna nova + dono pode editar) | Reaplicável |
 | 14 | `14_beta-1.7-itens.sql` | Itens: qualidade (degrau de bônus) + atributos afetados | Reaplicável |
 | 15 | `15_beta-1.9-condicoes.sql` | Condições de dano contínuo no combate (tick no turno do alvo) | Reaplicável |
+| 16 | `16_beta-1.9-tick-vtt.sql` | O turno devolve os ticks (números flutuantes do dano contínuo no VTT) | Reaplicável |
+| — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo
 

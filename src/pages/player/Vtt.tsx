@@ -325,6 +325,25 @@ export default function Vtt() {
     setTimeout(() => setToasts((prev) => prev.filter((t) => !ids.has(t.id))), 4200)
   }
 
+  // Números flutuantes do dano contínuo: o tick das condições paga no início/fim
+  // do turno do alvo e volta em `ticks` (patch 16).
+  function pushTickToasts(result: { ticks?: { target?: string; target_name?: string; hp_loss?: number; hp_max?: number; healed?: number }[] } | null) {
+    const list: DmgToast[] = []
+    for (const tick of result?.ticks ?? []) {
+      if ((tick.hp_loss ?? 0) > 0) {
+        const hpMax = tick.hp_max ?? (tick.target ? targets.get(tick.target)?.hpMax : undefined) ?? 1
+        const sev = damageSeverity({ amount: tick.hp_loss ?? 0, hpMax })
+        list.push({ id: crypto.randomUUID(), targetId: tick.target ?? '', amount: tick.hp_loss ?? 0, color: sev.color, label: tick.target_name ?? '' })
+      } else if ((tick.healed ?? 0) > 0) {
+        list.push({ id: crypto.randomUUID(), targetId: tick.target ?? '', amount: tick.healed ?? 0, color: '#22c55e', label: tick.target_name ?? '' })
+      }
+    }
+    if (!list.length) return
+    setToasts((prev) => [...prev, ...list])
+    const ids = new Set(list.map((l) => l.id))
+    setTimeout(() => setToasts((prev) => prev.filter((t) => !ids.has(t.id))), 4200)
+  }
+
   async function useAbility(ability: AbilityRow, pontoVital: boolean) {
     if (!currentParticipant || !selectedId || busy) return
     setBusy(true)
@@ -350,8 +369,9 @@ export default function Vtt() {
     if (!battle || busy) return
     setBusy(true)
     try {
-      const { error } = await supabase.rpc('combat_next_turn', { p_battle_id: battle.id, p_expected_index: battle.current_turn_index })
+      const { data, error } = await supabase.rpc('combat_next_turn', { p_battle_id: battle.id, p_expected_index: battle.current_turn_index })
       if (error) setNotice('Nao foi possivel passar o turno: ' + error.message)
+      else pushTickToasts(data)
       setSelectedId(null)
       setReloadKey((k) => k + 1)
     } finally { setBusy(false) }
