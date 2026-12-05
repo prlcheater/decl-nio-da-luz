@@ -4,6 +4,9 @@
 
 :root {
   color-scheme: dark;
+  /* Filtro sobre o fundo animado (Topography): um preto bem fraco para os
+     elementos de cima ganharem contraste. Calibre aqui (0 = fundo puro). */
+  --fundo-veu: 0.26;
 }
 
 body {
@@ -31,6 +34,27 @@ h6 {
   z-index: -1;
   background-color: #101010;
   overflow: hidden;
+}
+
+/* Filtro plano sobre as curvas de nível: sem borda e sem transition, é um preto
+   fraco em tela inteira — não existe "onde começa e onde termina". */
+.site-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(0, 0, 0, var(--fundo-veu, 0.26));
+}
+
+/* Sombra moderada no texto solto sobre o fundo (2 camadas: borda dissolvida). */
+body {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72), 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
+/* Dentro dos cards a superfície sólida já resolve a leitura: a sombra só sujaria. */
+.border-glow-card,
+.border-glow-card * {
+  text-shadow: none;
 }
 
 @keyframes fade-in-up {

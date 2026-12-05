@@ -26,7 +26,7 @@ export default function Navbar() {
 
   return (
     <nav
-      className="sticky top-0 z-50 grid grid-cols-2 items-center gap-x-3 gap-y-1 px-4 py-2 md:grid-cols-[1fr_auto_1fr] md:gap-4 sm:px-6 border-b border-neutral-800/60 bg-base/70 backdrop-blur-md"
+      className="sticky top-0 z-50 grid grid-cols-2 items-center gap-x-3 gap-y-1 px-4 py-2 md:grid-cols-[1fr_auto_1fr] md:gap-4 sm:px-6 border-b border-neutral-800/60 bg-base/85 backdrop-blur-lg"
       style={{ opacity: visible || pathname.startsWith('/player') ? 1 : 0, transition: 'opacity 0.4s cubic-bezier(0.16,1,0.3,1)' }}
     >
       <svg width="0" height="0" className="absolute" aria-hidden>

@@ -11,7 +11,7 @@ type GlowCardProps = {
 export default function GlowCard({ children, className = '', contentClassName = 'p-4' }: GlowCardProps) {
   return (
     <BorderGlow
-      backgroundColor="#121016"
+      backgroundColor="#171717"
       borderRadius={14}
       glowRadius={26}
       glowColor="271 60 72"

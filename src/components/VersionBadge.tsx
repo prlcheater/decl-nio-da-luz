@@ -14,7 +14,7 @@ export default function VersionBadge({ className = '', compact = false }: { clas
 
   return (
     <BorderGlow
-      backgroundColor="#0b1220"
+      backgroundColor="#171717"
       borderRadius={14}
       glowRadius={compact ? 18 : 26}
       glowColor="212 85 62"
