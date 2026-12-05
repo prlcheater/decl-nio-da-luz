@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   ABILITY_TIER_CONFIG,
+  BASE_STAT_POINTS,
   MAX_LEVEL,
   calculateDamage,
   calculateEpMax,
@@ -143,10 +144,13 @@ describe('recursos e progressão', () => {
     expect(ABILITY_TIER_CONFIG.comum.custoEnergiaPct).toBe(0.1)
   })
 
-  it('pontos de status = floor(nível/5) × 2', () => {
-    expect(statPointsAvailable(4)).toBe(0)
-    expect(statPointsAvailable(5)).toBe(2)
-    expect(statPointsAvailable(25)).toBe(10)
+  it('pontos de status = 5 iniciais + floor(nível/5) × 2', () => {
+    expect(BASE_STAT_POINTS).toBe(5)
+    expect(statPointsAvailable(1)).toBe(5)
+    expect(statPointsAvailable(4)).toBe(5)
+    expect(statPointsAvailable(5)).toBe(7)
+    expect(statPointsAvailable(25)).toBe(15)
+    expect(statPointsAvailable(125)).toBe(55)
   })
 })
 

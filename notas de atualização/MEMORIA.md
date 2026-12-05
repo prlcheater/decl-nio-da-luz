@@ -105,7 +105,7 @@ Fundo de curvas de nível em 3D (React Bits **Topography**, WebGL puro, na cor `
 ## 4. Regras oficiais (confirmadas)
 
 - Uma ficha ativa por jogador (garantido pelo banco); ficha antiga é arquivada, não apagada.
-- Nível máximo **125**. Máximo de **10** pontos base por traço.
+- Nível máximo **125**. Máximo de **10** pontos base por traço. Todo elementalista começa com **5 pontos de status** (nível 1 incluso) e ganha **+2 a cada 5 níveis** — no nível máximo sobram 5 pontos, porque o teto de 10 por traço foi mantido (decisão do Paulo, 04/12/2026).
 - Elementos e classes são listas fixas (`07_seed.sql`).
 - PV/PE atuais: jogador e mestre editam. Máximos saem de fórmula; só o mestre altera nível e traços.
 - **Sistema Cardinal** (Cifras evoluem habilidades): só o campo existe; regras a definir.

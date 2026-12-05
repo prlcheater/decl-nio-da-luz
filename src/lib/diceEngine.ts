@@ -146,9 +146,12 @@ export function calculateEpMax({ intellect, level }: { intellect: number; level:
 }
 
 
-// floor(nível/5) * 2 — pontos de status acumulados disponíveis pra distribuir.
+// Todo elementalista começa com 5 pontos de status (nível 1 incluso) e ganha
+// +2 a cada 5 níveis. O teto de 10 pontos por traço continua valendo, então no
+// nível máximo sobram 5 pontos (decisão do Paulo, 04/12/2026).
+export const BASE_STAT_POINTS = 5
 export function statPointsAvailable(level: number): number {
-  return Math.floor(level / 5) * 2
+  return BASE_STAT_POINTS + Math.floor(level / 5) * 2
 }
 
 export type EnemyTier = 'comum' | 'elite' | 'boss'
