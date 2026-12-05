@@ -3,6 +3,28 @@ import { Plus } from 'lucide-react'
 import GlowCard from './GlowCard'
 import { ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, validateDefinition, isCombatSupported, abilitySummary, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
 import type { AbilityTier } from '@/lib/diceEngine'
+import { CONDITIONS, conditionsForElement, dotBonusForTier, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
+
+/** Linha de uma condição no formulário: nome, efeito por turno e caixa de seleção. */
+function ConditionOption({ entry, bonus, checked, onToggle }: {
+  entry: ConditionEntry
+  bonus: number
+  checked: boolean
+  onToggle: () => void
+}) {
+  const perTurn = entry.perTurnPctHp != null
+    ? `${Math.round((entry.perTurnPctHp + bonus) * 100)}% do PV por turno`
+    : entry.attribute && entry.perTurnAmount
+      ? `${ATTRIBUTES[entry.attribute]} ${entry.perTurnAmount > 0 ? '+' : ''}${entry.perTurnAmount}`
+      : 'estado'
+  return (
+    <label className="flex min-h-11 items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={onToggle} />
+      <span className="text-neutral-100">{entry.name}</span>
+      <span className="text-neutral-400">{perTurn} · {entry.turns} turno(s)</span>
+    </label>
+  )
+}
 
 export type AbilityInput = { name: string; description: string; tier: AbilityTier; level: number; definition: AbilityDefinition }
 const input = 'w-full min-w-0 min-h-11 rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-base text-neutral-100'
@@ -13,9 +35,12 @@ export default function AbilityBuilder({ onAdd }: { onAdd: (value: AbilityInput)
   const [tier, setTier] = useState<AbilityTier>('comum')
   const [level, setLevel] = useState(1)
   const [effects, setEffects] = useState<Effect[]>([defaultEffect()])
+  const [condicoes, setCondicoes] = useState<ConditionId[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const definition: AbilityDefinition = { version: 1, effects }
+  const element = effects[0]?.element ?? null
+  const dotBonus = dotBonusForTier(tier)
+  const definition: AbilityDefinition = { version: 1, effects, condicoes }
   const ability = { definition, tipo_efeito: effects[0].kind }
   const ready = isCombatSupported(definition)
   function update(index: number, patch: Partial<Effect>) {
@@ -41,7 +66,7 @@ export default function AbilityBuilder({ onAdd }: { onAdd: (value: AbilityInput)
     setError(null)
     try {
       await onAdd({ name: name.trim(), description: description.trim(), tier, level, definition })
-      setName(''); setDescription(''); setTier('comum'); setLevel(1); setEffects([defaultEffect()]); setOpen(false)
+      setName(''); setDescription(''); setTier('comum'); setLevel(1); setEffects([defaultEffect()]); setCondicoes([]); setOpen(false)
     } catch (cause) {
       setError((cause as { message?: string })?.message ?? 'Não foi possível salvar. Seus campos foram preservados.')
     } finally { setSaving(false) }
@@ -77,6 +102,27 @@ export default function AbilityBuilder({ onAdd }: { onAdd: (value: AbilityInput)
         {index > 0 && <button type="button" className="mt-2 min-h-11 text-red-300" onClick={() => setEffects(previous => previous.filter((_,i) => i !== index))}>Remover efeito {index}</button>}
       </fieldset>)}
       <button type="button" disabled={effects.length >= 8 || saving} onClick={() => setEffects(previous => [...previous, defaultEffect(effects[0].kind === 'movimento' ? 'movimento' : 'debuff')])} className="min-h-11 rounded border border-neutral-600 px-3 disabled:opacity-50">Adicionar efeito</button>
+      <fieldset className="min-w-0 rounded border border-neutral-700 p-3">
+        <legend className="px-2">Danos contínuos</legend>
+        <p className="text-sm text-neutral-400">O alvo sofre o efeito por alguns turnos depois do golpe. O tier soma no % do dano. Marque até 3.</p>
+        <div className="mt-2 flex flex-col gap-0.5">
+          <p className="text-sm uppercase tracking-wide text-neutral-500">Padrões (qualquer elemento)</p>
+          {standardConditions().map((c) => (
+            <ConditionOption key={c.id} entry={c} bonus={dotBonus} checked={condicoes.includes(c.id)} onToggle={() => setCondicoes((previous) => previous.includes(c.id) ? previous.filter((id) => id !== c.id) : previous.length >= 3 ? previous : [...previous, c.id])} />
+          ))}
+        </div>
+        {element ? (
+          <div className="mt-3 flex flex-col gap-0.5">
+            <p className="text-sm uppercase tracking-wide text-neutral-500">{element}</p>
+            {conditionsForElement(element).map((c) => (
+              <ConditionOption key={c.id} entry={c} bonus={dotBonus} checked={condicoes.includes(c.id)} onToggle={() => setCondicoes((previous) => previous.includes(c.id) ? previous.filter((id) => id !== c.id) : previous.length >= 3 ? previous : [...previous, c.id])} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-neutral-500">Escolha um elemento em um dos efeitos para ver as condições exclusivas dele.</p>
+        )}
+        {condicoes.length > 0 && <p className="mt-2 text-sm text-neutral-300">Selecionadas: {condicoes.map((id) => CONDITIONS[id].name).join(', ')}</p>}
+      </fieldset>
       <p className="break-words text-sm text-neutral-300">{abilitySummary(ability)}</p>
       {!ready && <p className="text-sm text-amber-200">Rascunho: não pode ser usado até que seus efeitos sejam implementados.</p>}
       {effects.some(e => e.kind === 'escudo') && <p className="text-sm text-neutral-400">Escudo cria uma barreira separada do PV: absorve dano depois da mitigação até acabar ou o combate terminar.</p>}
