@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import GlowCard from './GlowCard'
 import { ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, validateDefinition, isCombatSupported, abilitySummary, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
 import type { AbilityTier } from '@/lib/diceEngine'
-import { CONDITIONS, conditionsForElement, dotBonusForTier, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
+import { CONDITIONS, conditionsForElement, dotBonusForTier, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
 
 /** Linha de uma condição no formulário: nome, efeito por turno e caixa de seleção. */
 function ConditionOption({ entry, bonus, checked, onToggle }: {
@@ -36,11 +36,13 @@ export default function AbilityBuilder({ onAdd }: { onAdd: (value: AbilityInput)
   const [level, setLevel] = useState(1)
   const [effects, setEffects] = useState<Effect[]>([defaultEffect()])
   const [condicoes, setCondicoes] = useState<ConditionId[]>([])
+  const [particulas, setParticulas] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const element = effects[0]?.element ?? null
+  const particle = particleForElement(element)
   const dotBonus = dotBonusForTier(tier)
-  const definition: AbilityDefinition = { version: 1, effects, condicoes }
+  const definition: AbilityDefinition = { version: 1, effects, condicoes, particulas }
   const ability = { definition, tipo_efeito: effects[0].kind }
   const ready = isCombatSupported(definition)
   function update(index: number, patch: Partial<Effect>) {
@@ -66,7 +68,7 @@ export default function AbilityBuilder({ onAdd }: { onAdd: (value: AbilityInput)
     setError(null)
     try {
       await onAdd({ name: name.trim(), description: description.trim(), tier, level, definition })
-      setName(''); setDescription(''); setTier('comum'); setLevel(1); setEffects([defaultEffect()]); setCondicoes([]); setOpen(false)
+      setName(''); setDescription(''); setTier('comum'); setLevel(1); setEffects([defaultEffect()]); setCondicoes([]); setParticulas(false); setOpen(false)
     } catch (cause) {
       setError((cause as { message?: string })?.message ?? 'Não foi possível salvar. Seus campos foram preservados.')
     } finally { setSaving(false) }
@@ -122,6 +124,24 @@ export default function AbilityBuilder({ onAdd }: { onAdd: (value: AbilityInput)
           <p className="mt-3 text-sm text-neutral-500">Escolha um elemento em um dos efeitos para ver as condições exclusivas dele.</p>
         )}
         {condicoes.length > 0 && <p className="mt-2 text-sm text-neutral-300">Selecionadas: {condicoes.map((id) => CONDITIONS[id].name).join(', ')}</p>}
+      </fieldset>
+
+      <fieldset className="min-w-0 rounded border border-neutral-700 p-3">
+        <legend className="px-2">Partículas</legend>
+        {particle ? (
+          <>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-neutral-300">
+              <input type="checkbox" checked={particulas} onChange={(e) => setParticulas(e.target.checked)} />
+              Aplicar <span className="text-neutral-100">{particle.name}</span> no alvo
+            </label>
+            <p className="text-sm text-neutral-400">
+              A quantidade o sistema define: <span className="text-neutral-200">{particleStep(tier)} por uso</span> (tier {tier}).
+              Duram 3 turnos do alvo, renovando a cada aplicação, e acumulam sem teto — arma e habilidades somam na mesma pilha.
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-neutral-500">Escolha um elemento em um dos efeitos para poder aplicar as partículas dele.</p>
+        )}
       </fieldset>
       <p className="break-words text-sm text-neutral-300">{abilitySummary(ability)}</p>
       {!ready && <p className="text-sm text-amber-200">Rascunho: não pode ser usado até que seus efeitos sejam implementados.</p>}

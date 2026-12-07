@@ -27,7 +27,9 @@ export const ITEM_TRAITS = [
 export type ItemTraitId = (typeof ITEM_TRAITS)[number]['id']
 // `element` (Beta 1.9) define quais danos contínuos a arma pode marcar — os
 // padrões valem sempre; `condicoes` guarda os escolhidos pelo mestre.
-export type ItemDefinition = { quality: ItemQualityId; traits: ItemTraitId[]; element: string | null; condicoes: ConditionId[] }
+// `element` (2.1) abre as Partículas: a arma só aplica se tiver elemento, e
+// `particulas` diz se ela aplica as do seu elemento. O estouro é do VTT.
+export type ItemDefinition = { quality: ItemQualityId; traits: ItemTraitId[]; element: string | null; condicoes: ConditionId[]; particulas: boolean }
 export type ItemBonuses = Record<ItemTraitId, number>
 
 // Categorias de antes da 1.7 (itens já salvos no banco).
@@ -80,6 +82,7 @@ export function parseItemDefinition(raw: unknown, category?: string | null): Ite
     traits: normalizeTraits(source.traits),
     element: normalizeElement(source.element),
     condicoes: normalizeConditions(source.condicoes),
+    particulas: source.particulas === true,
   }
 }
 

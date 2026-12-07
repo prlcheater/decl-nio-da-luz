@@ -11,6 +11,19 @@ import VttActionPanel from '@/components/vtt/VttActionPanel'
 import type { AbilityRow, ActionResult, BattleRow, CharacterData, CooldownRow, EffectRow, EnemyInstanceData, ParticipantRow, Target } from '@/lib/combatTypes'
 
 const ALLY_RING = { color: '#38bdf8', glow: '#0ea5e9' }
+// Nome e gradiente de cada elemento (mesma paleta do site) — usados no contador
+// de partículas do token e nos botões "Executar partículas" do leque.
+const ELEMENT_INFO: Record<string, { name: string; colors: [string, string] }> = {
+  elix: { name: 'Élix', colors: ['#8B5CF6', '#6D28D9'] },
+  gaia: { name: 'Gaia', colors: ['#22C55E', '#BEF264'] },
+  galeo: { name: 'Galeo', colors: ['#06B6D4', '#67E8F9'] },
+  glacis: { name: 'Glácis', colors: ['#7DD3FC', '#F0F9FF'] },
+  granite: { name: 'Granite', colors: ['#E3C88A', '#B08D57'] },
+  ignis: { name: 'Ignis', colors: ['#E34234', '#FF3B30'] },
+  marine: { name: 'Marine', colors: ['#3B82F6', '#1E3A8A'] },
+  umbra: { name: 'Umbra', colors: ['#C0C0C0', '#71717A'] },
+  aura: { name: 'Aura', colors: ['#D4AF37', '#F5E1A4'] },
+}
 const ENEMY_RING: Record<string, { color: string; glow: string }> = {
   comum: { color: '#fca5a5', glow: '#f87171' },
   elite: { color: '#ef4444', glow: '#dc2626' },
@@ -72,7 +85,7 @@ function HudPortrait({ url, name }: { url: string | null; name: string }) {
     : <span className="flex h-full w-full items-center justify-center text-[12px] text-neutral-400">{name.slice(0, 2).toUpperCase()}</span>
 }
 
-function VttToken({ x, y, r, imageUrl, ringColor, glow, hpPct, isCurrent, isSelected, markCount, draggable, onSelect, onMove }: {
+function VttToken({ x, y, r, imageUrl, ringColor, glow, hpPct, isCurrent, isSelected, markCount, particleCount, particleColor, draggable, onSelect, onMove }: {
   x: number
   y: number
   r: number
@@ -83,6 +96,8 @@ function VttToken({ x, y, r, imageUrl, ringColor, glow, hpPct, isCurrent, isSele
   isCurrent: boolean
   isSelected: boolean
   markCount: number
+  particleCount: number
+  particleColor: string
   draggable: boolean
   onSelect: () => void
   onMove: (x: number, y: number) => void
@@ -107,6 +122,12 @@ function VttToken({ x, y, r, imageUrl, ringColor, glow, hpPct, isCurrent, isSele
       {Array.from({ length: markCount }).map((_v, mi) => (
         <Circle key={mi} x={-r + 3 + mi * 9} y={-r - 7} radius={3.5} fill="#22d3ee" stroke="#0a0a0a" strokeWidth={1} />
       ))}
+      {particleCount > 0 && (
+        <Group x={r * 0.7} y={-r * 0.8} listening={false}>
+          <Circle radius={11} fill="#0a0a0a" stroke={particleColor} strokeWidth={1.4} opacity={0.95} />
+          <KonvaText text={String(particleCount)} x={-11} y={-6} width={22} align="center" fill="#f5f3ff" fontSize={12} fontStyle="bold" />
+        </Group>
+      )}
     </Group>
   )
 }
@@ -264,7 +285,7 @@ export default function Vtt() {
   useEffect(() => {
     if (!battle) { setEffects([]); return }
     let active = true
-    supabase.from('battle_effects').select('id, target_participant_id, kind, attribute, amount, remaining_turns, element, label, source_participant_id, updated_at').eq('battle_session_id', battle.id)
+    supabase.from('battle_effects').select('id, target_participant_id, kind, attribute, amount, remaining_turns, element, label, source_participant_id, condition_id, stacks, updated_at').eq('battle_session_id', battle.id)
       .then(({ data }) => { if (active) setEffects((data as EffectRow[]) ?? []) })
     return () => { active = false }
   }, [battle, reloadKey])
@@ -320,6 +341,24 @@ export default function Vtt() {
     await supabase.rpc('vtt_move_token', { p_token_id: token.id, p_x: x, p_y: y })
   }
 
+  // Partículas acumuladas no alvo selecionado — alimenta o "Executar partículas".
+  const selectedParticles = useMemo(() => {
+    if (!selectedId) return []
+    const byElement = new Map<string, number>()
+    for (const e of effects) {
+      if (e.kind !== 'condicao' || !(e.condition_id ?? '').startsWith('particula_')) continue
+      if (e.target_participant_id !== selectedId) continue
+      const slug = (e.condition_id ?? '').replace('particula_', '')
+      byElement.set(slug, (byElement.get(slug) ?? 0) + Math.max(1, e.stacks ?? 1))
+    }
+    return [...byElement.entries()].map(([slug, count]) => ({
+      element: slug,
+      name: ELEMENT_INFO[slug]?.name ?? slug,
+      count,
+      colors: ELEMENT_INFO[slug]?.colors ?? (['#8b5cf6', '#6d28d9'] as [string, string]),
+    }))
+  }, [effects, selectedId])
+
   function onTokenClick(participantId: string) {
     if (!canAct) { setNotice('Aguarde o seu turno.'); return }
     setNotice(null)
@@ -360,7 +399,8 @@ export default function Vtt() {
     setTimeout(() => setToasts((prev) => prev.filter((t) => !ids.has(t.id))), 4200)
   }
 
-  async function useAbility(ability: AbilityRow, pontoVital: boolean) {
+  // `ability === null` = ataque básico (0 PE, dano de habilidade Comum).
+  async function useAbility(ability: AbilityRow | null, pontoVital: boolean, estourar: string | null) {
     if (!currentParticipant || !selectedId || busy) return
     setBusy(true)
     setNotice(null)
@@ -369,10 +409,11 @@ export default function Vtt() {
       const { data, error } = await supabase.rpc('combat_use_ability', {
         p_action_id: actionId,
         p_actor_participant_id: currentParticipant.id,
-        p_ability_id: ability.ability_id,
+        p_ability_id: ability ? ability.ability_id : null,
         p_target_participant_id: selectedId,
         p_ally_target_participant_id: null,
         p_ponto_vital: pontoVital,
+        p_estourar: estourar,
       })
       if (error) { setNotice('Ação nao realizada: ' + error.message); return }
       pushToasts(data as ActionResult)
@@ -508,6 +549,10 @@ export default function Vtt() {
               const r = Math.max(12, mapRect.w * BASE_TOKEN_RADIUS * tierMult)
               const hpPct = target && target.hpMax > 0 ? Math.max(0, Math.min(1, target.hpCurrent / target.hpMax)) : 0
               const markCount = effects.filter((e) => e.kind === 'marca' && e.target_participant_id === t.participant_id).length
+              // Partículas (acúmulos do 2.1): contador só com o número, como pedido.
+              const particleRows = effects.filter((e) => e.kind === 'condicao' && (e.condition_id ?? '').startsWith('particula_') && e.target_participant_id === t.participant_id)
+              const particleCount = particleRows.reduce((sum, e) => sum + Math.max(1, e.stacks ?? 1), 0)
+              const particleColor = ELEMENT_INFO[(particleRows[0]?.condition_id ?? '').replace('particula_', '')]?.colors[0] ?? '#8b5cf6'
               return (
                 <VttToken
                   key={t.id}
@@ -521,6 +566,8 @@ export default function Vtt() {
                   isCurrent={!!currentParticipant && currentParticipant.id === t.participant_id}
                   isSelected={selectedId === t.participant_id}
                   markCount={markCount}
+                  particleCount={particleCount}
+                  particleColor={particleColor}
                   draggable={canMove(t.participant_id)}
                   onSelect={() => onTokenClick(t.participant_id)}
                   onMove={(nx, ny) => moveToken(t, (nx - mapRect.x) / Math.max(1, mapRect.w), (ny - mapRect.y) / Math.max(1, mapRect.h))}
@@ -637,6 +684,7 @@ export default function Vtt() {
             cooldowns={cooldowns}
             currentRound={battle.round_number}
             busy={busy}
+            particles={selectedParticles}
             onUse={useAbility}
             onClose={() => setSelectedId(null)}
           />

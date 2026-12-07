@@ -3,6 +3,9 @@ import { ABILITY_ELEMENTS } from './abilityDefinition'
 import {
   CONDITIONS,
   CONDITION_IDS,
+  allParticles,
+  burstDamage,
+  burstPerParticle,
   conditionDamagePct,
   conditionTickDamage,
   conditionTickHeal,
@@ -11,6 +14,8 @@ import {
   conditionsForElement,
   dotBonusForQuality,
   dotBonusForTier,
+  particleForElement,
+  particleStep,
   standardConditions,
 } from './conditions'
 
@@ -97,5 +102,44 @@ describe('condições: dano contínuo e escalonamento da fonte', () => {
   it('condição que não é dano periódico não tira PV', () => {
     expect(conditionTickDamage(CONDITIONS.lentidao, 1000)).toBe(0)
     expect(conditionTickDamage(CONDITIONS.molhado, 1000)).toBe(0)
+  })
+})
+
+describe('partículas: aplicação e estouro', () => {
+  it('a quantidade aplicada sobe com a fonte (tier da habilidade / qualidade da arma)', () => {
+    expect(particleStep('comum')).toBe(1)
+    expect(particleStep('base')).toBe(1)
+    expect(particleStep('regular')).toBe(1)
+    expect(particleStep('especial')).toBe(2)
+    expect(particleStep('sintetica')).toBe(2)
+    expect(particleStep('suprema')).toBe(3)
+    expect(particleStep('mitico')).toBe(3)
+    expect(particleStep('exotico')).toBe(4)
+    expect(particleStep(null)).toBe(1)
+  })
+
+  it('cada elemento tem uma partícula, e ela não tira PV por turno', () => {
+    expect(allParticles().length).toBe(9)
+    for (const p of allParticles()) {
+      expect(p.element).not.toBeNull()
+      expect(p.perTurnPctHp).toBeNull()
+      expect(conditionTickDamage(p, 1000)).toBe(0)
+    }
+    expect(particleForElement('Aura')?.id).toBe('particula_aura')
+    expect(particleForElement(null)).toBeNull()
+  })
+
+  it('partículas não aparecem nas listas de efeitos no tempo', () => {
+    const ids = [...standardConditions(), ...conditionsForElement('Ignis')].map((c) => c.id)
+    expect(ids.some((id) => id.startsWith('particula_'))).toBe(false)
+  })
+
+  it('o estouro vale por partícula, conforme o tier da habilidade usada', () => {
+    expect(burstPerParticle('comum')).toEqual({ pct: 0.015, flat: 10 })
+    expect(burstPerParticle('sintetica')).toEqual({ pct: 0.02, flat: 15 })
+    expect(burstPerParticle('suprema')).toEqual({ pct: 0.03, flat: 20 })
+    expect(burstDamage('comum', 5, 1000)).toBe(125)
+    expect(burstDamage('suprema', 8, 1000)).toBe(400)
+    expect(burstDamage('suprema', 0, 1000)).toBe(0)
   })
 })

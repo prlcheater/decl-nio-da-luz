@@ -36,8 +36,11 @@ export type ConditionId =
   | 'drenagem' | 'maldicao' | 'corrosao_sombria'
   // Aura (restrito)
   | 'julgamento' | 'purificacao'
+  // partículas (acúmulos que não fazem dano por turno — viram estouro)
+  | 'particula_elix' | 'particula_gaia' | 'particula_galeo' | 'particula_glacis' | 'particula_granite'
+  | 'particula_ignis' | 'particula_marine' | 'particula_umbra' | 'particula_aura'
 
-export type ConditionKind = 'dano_periodico' | 'debuff' | 'buff' | 'estado'
+export type ConditionKind = 'dano_periodico' | 'debuff' | 'buff' | 'estado' | 'particula'
 export type ConditionTick = 'inicio_turno' | 'fim_turno' | 'nenhum'
 export type ConditionAttribute = 'attack' | 'resistance' | 'agility' | 'intellect' | 'charisma'
 
@@ -128,6 +131,19 @@ export const CONDITIONS: Record<ConditionId, ConditionEntry> = {
   // ---------- Aura (restrito) ----------
   julgamento: { id: 'julgamento', name: 'Julgamento', kind: 'dano_periodico', element: 'Aura', attribute: null, perTurnPctHp: 0.04, perTurnAmount: null, tick: 'fim_turno', turns: 2, maxStacks: 1, beneficial: false, ignoresBarrier: true, description: 'Dano que fura a barreira: vai direto no PV.' },
   purificacao: { id: 'purificacao', name: 'Purificação', kind: 'estado', element: 'Aura', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 1, maxStacks: 1, beneficial: true, description: 'Remove uma condição negativa do aliado.' },
+
+  // ---------- partículas (acúmulos): sem dano por turno, validade 3 turnos ----------
+  // Sem teto de acúmulos (maxStacks alto). Quem aplica é arma (com elemento) ou
+  // habilidade; o estouro é uma opção do leque de ações no VTT.
+  particula_elix: { id: 'particula_elix', name: 'Partículas de Élix', kind: 'particula', element: 'Élix', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Acúmulos elétricos que podem ser executados num golpe.' },
+  particula_gaia: { id: 'particula_gaia', name: 'Partículas de Gaia', kind: 'particula', element: 'Gaia', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Acúmulos naturais que podem ser executados num golpe.' },
+  particula_galeo: { id: 'particula_galeo', name: 'Partículas de Galeo', kind: 'particula', element: 'Galeo', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Acúmulos de vento que podem ser executados num golpe.' },
+  particula_glacis: { id: 'particula_glacis', name: 'Partículas de Glácis', kind: 'particula', element: 'Glácis', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Cristais acumulados que podem ser executados num golpe.' },
+  particula_granite: { id: 'particula_granite', name: 'Partículas de Granite', kind: 'particula', element: 'Granite', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Fragmentos de terra que podem ser executados num golpe.' },
+  particula_ignis: { id: 'particula_ignis', name: 'Partículas de Ignis', kind: 'particula', element: 'Ignis', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Fuligem acumulada que pode ser executada num golpe.' },
+  particula_marine: { id: 'particula_marine', name: 'Partículas de Marine', kind: 'particula', element: 'Marine', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Gotas acumuladas que podem ser executadas num golpe.' },
+  particula_umbra: { id: 'particula_umbra', name: 'Partículas de Umbra', kind: 'particula', element: 'Umbra', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Camadas de sombra que podem ser executadas num golpe.' },
+  particula_aura: { id: 'particula_aura', name: 'Partículas de Aura', kind: 'particula', element: 'Aura', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 99, beneficial: false, description: 'Luz concentrada que pode ser executada num golpe.' },
 }
 
 export const CONDITION_IDS = Object.keys(CONDITIONS) as ConditionId[]
@@ -187,11 +203,15 @@ export function conditionTickHeal(condition: ConditionEntry, hpMax: number, stac
 
 // Listas pré-agrupadas uma vez no carregamento do módulo: os formulários pedem
 // por elemento/tick a cada render, então nada de varrer o catálogo toda vez.
+// As partículas ficam FORA destas listas — elas têm espaço próprio no formulário
+// (um simples "aplica / não aplica" + o estouro no leque de ações do VTT).
 const ALL_CONDITIONS: ConditionEntry[] = CONDITION_IDS.map((id) => CONDITIONS[id])
-const STANDARD_CONDITIONS: ConditionEntry[] = ALL_CONDITIONS.filter((c) => c.element === null)
+const CONDITION_ENTRIES: ConditionEntry[] = ALL_CONDITIONS.filter((c) => c.kind !== 'particula')
+const PARTICLES: ConditionEntry[] = ALL_CONDITIONS.filter((c) => c.kind === 'particula')
+const STANDARD_CONDITIONS: ConditionEntry[] = CONDITION_ENTRIES.filter((c) => c.element === null)
 const BY_ELEMENT = new Map<string, ConditionEntry[]>()
 const BY_TICK = new Map<ConditionTick, ConditionEntry[]>()
-for (const entry of ALL_CONDITIONS) {
+for (const entry of CONDITION_ENTRIES) {
   if (entry.element !== null) {
     const list = BY_ELEMENT.get(entry.element) ?? []
     list.push(entry)
@@ -200,6 +220,53 @@ for (const entry of ALL_CONDITIONS) {
   const tickList = BY_TICK.get(entry.tick) ?? []
   tickList.push(entry)
   BY_TICK.set(entry.tick, tickList)
+}
+
+// ---------- partículas: aplicação e estouro ----------
+// Quantas partículas a fonte aplica por acerto (valor fixo por fonte; nada de
+// campo no formulário). Habilidade usa comum/especial/suprema; arma usa a
+// qualidade; o banco chama o tier de base/sintetica.
+const PARTICLE_STEP: Record<string, number> = {
+  comum: 1, base: 1, regular: 1,
+  especial: 2, sintetica: 2, raro: 2,
+  suprema: 3, mitico: 3,
+  exotico: 4,
+}
+export function particleStep(source: string | null | undefined): number {
+  return PARTICLE_STEP[(source ?? 'comum')] ?? 1
+}
+
+// Estouro: quanto cada partícula vale, pelo tier da habilidade usada.
+const BURST_BY_TIER = {
+  comum: { pct: 0.015, flat: 10 },
+  especial: { pct: 0.02, flat: 15 },
+  suprema: { pct: 0.03, flat: 20 },
+}
+function normalizeTier(tier: string | null | undefined): keyof typeof BURST_BY_TIER {
+  if (tier === 'suprema') return 'suprema'
+  if (tier === 'especial' || tier === 'sintetica') return 'especial'
+  return 'comum'
+}
+export function burstPerParticle(tier: string | null | undefined): { pct: number; flat: number } {
+  return BURST_BY_TIER[normalizeTier(tier)]
+}
+
+/** Dano extra de estourar `particles` partículas num alvo com `hpMax` de PV. */
+export function burstDamage(tier: string | null | undefined, particles: number, hpMax: number): number {
+  if (particles <= 0) return 0
+  const { pct, flat } = burstPerParticle(tier)
+  return Math.round(particles * (pct * hpMax + flat))
+}
+
+/** A partícula do elemento (uma por elemento no catálogo). */
+export function particleForElement(element: string | null | undefined): ConditionEntry | null {
+  if (!element) return null
+  return PARTICLES.find((c) => c.element === element) ?? null
+}
+
+/** Todas as partículas, para listagens (ex.: Codex). */
+export function allParticles(): ConditionEntry[] {
+  return PARTICLES
 }
 
 /** Padrões (sem elemento): valem para qualquer elemento ou arma. Lista estável. */

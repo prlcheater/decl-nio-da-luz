@@ -17,13 +17,17 @@ export type BattleRow = {
 export type EffectRow = {
   id: string
   target_participant_id: string
-  kind: 'buff' | 'debuff' | 'barreira' | 'marca'
+  kind: 'buff' | 'debuff' | 'barreira' | 'marca' | 'condicao'
   attribute: Attribute | ''
   amount: number
   remaining_turns: number | null
   element: string | null
   label: string | null
   source_participant_id: string | null
+  /** Condição (ou partícula) aplicada — só nas linhas de kind = 'condicao'. */
+  condition_id?: string | null
+  /** Acúmulos (dano contínuo e partículas acumulam em pilha). */
+  stacks?: number | null
   updated_at: string
 }
 

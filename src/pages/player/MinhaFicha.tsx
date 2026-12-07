@@ -1,7 +1,7 @@
 import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
 import { saveAbility } from '@/lib/saveAbility'
 import { describeBonuses, describeTraitBonuses, ITEM_QUALITIES, ITEM_TRAITS, qualityMeta, totalBonuses, type ItemQualityId, type ItemTraitId } from '@/lib/items'
-import { conditionsForElement, dotBonusForQuality, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
+import { conditionsForElement, dotBonusForQuality, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
 import { ABILITY_ELEMENTS, ATTRIBUTES, abilityEffects, abilityScaler, EFFECTS, isAbilityReady, type AbilityDefinition } from '@/lib/abilityDefinition'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
@@ -343,8 +343,8 @@ export default function MinhaFicha() {
     setSkills((prev) => prev.filter((s) => s.skill_id !== skillId))
   }
 
-  async function addEquipment(slot: EquipmentRow['slot'], name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[]) {
-    const { data: item } = await supabase.from('items').insert({ name, category: quality, slot, definition: { quality, traits, element, condicoes } }).select('id').single()
+  async function addEquipment(slot: EquipmentRow['slot'], name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[], particulas: boolean) {
+    const { data: item } = await supabase.from('items').insert({ name, category: quality, slot, definition: { quality, traits, element, condicoes, particulas } }).select('id').single()
     if (!item) return
     await supabase.from('character_equipment').insert({ character_id: character!.id, item_id: item.id, slot, quantity: 1 })
     loadCharacter()
@@ -586,7 +586,7 @@ export default function MinhaFicha() {
                     icon={slotMeta.icon}
                     item={row?.items ?? null}
                     canEdit={canEdit}
-                    onAdd={(name, quality, traits, element, condicoes) => addEquipment(slotMeta.id, name, quality, traits, element, condicoes)}
+                    onAdd={(name, quality, traits, element, condicoes, particulas) => addEquipment(slotMeta.id, name, quality, traits, element, condicoes, particulas)}
                     onRemove={() => row && removeEquipment(row.id)}
                   />
                 )
@@ -597,7 +597,7 @@ export default function MinhaFicha() {
               <InventorySection
                 items={equipment.filter((e) => e.slot === 'bolsa')}
                 canEdit={canEdit}
-                onAdd={(name, quality, traits, element, condicoes) => addEquipment('bolsa', name, quality, traits, element, condicoes)}
+                onAdd={(name, quality, traits, element, condicoes, particulas) => addEquipment('bolsa', name, quality, traits, element, condicoes, particulas)}
                 onRemove={removeEquipment}
               />
             </div>
@@ -943,19 +943,23 @@ function ItemFields({
   traits,
   element,
   condicoes,
+  particulas,
   onQuality,
   onTraits,
   onElement,
   onCondicoes,
+  onParticulas,
 }: {
   quality: ItemQualityId
   traits: ItemTraitId[]
   element: string | null
   condicoes: ConditionId[]
+  particulas: boolean
   onQuality: (value: ItemQualityId) => void
   onTraits: (value: ItemTraitId[]) => void
   onElement: (value: string | null) => void
   onCondicoes: (value: ConditionId[]) => void
+  onParticulas: (value: boolean) => void
 }) {
   const allSelected = traits.length === ITEM_TRAITS.length
   const dotBonus = dotBonusForQuality(quality)
@@ -1022,6 +1026,18 @@ function ItemFields({
         </div>
         <p className="mt-1 font-body text-[12px] text-neutral-600">Até 2 por arma. Sem elemento, só os padrões.</p>
       </div>
+      {element && (
+        <div>
+          <p className="font-body text-[12px] uppercase tracking-wide text-neutral-500">Partículas</p>
+          <label className="mt-1 flex items-start gap-2 font-body text-[12px] text-neutral-300">
+            <input type="checkbox" checked={particulas} onChange={(e) => onParticulas(e.target.checked)} className="mt-0.5" />
+            <span>
+              Aplica <span className="text-neutral-100">{particleForElement(element)?.name}</span> em cada habilidade de ataque
+              <span className="block text-neutral-500">Quantidade pela qualidade: {particleStep(quality)} por ataque.</span>
+            </span>
+          </label>
+        </div>
+      )}
     </div>
   )
 }
@@ -1038,7 +1054,7 @@ function EquipmentSlotCard({
   icon: typeof Shirt
   item: { name: string; category: string; definition?: unknown } | null
   canEdit: boolean
-  onAdd: (name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[]) => void
+  onAdd: (name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[], particulas: boolean) => void
   onRemove: () => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -1047,15 +1063,16 @@ function EquipmentSlotCard({
   const [traits, setTraits] = useState<ItemTraitId[]>([])
   const [element, setElement] = useState<string | null>(null)
   const [condicoes, setCondicoes] = useState<ConditionId[]>([])
+  const [particulas, setParticulas] = useState(false)
 
   function confirm() {
     if (!name.trim()) return
-    onAdd(name.trim(), quality, traits, element, condicoes)
+    onAdd(name.trim(), quality, traits, element, condicoes, particulas)
     setName('')
     setQuality('regular')
     setTraits([])
     setElement(null)
-    setCondicoes([])
+    setCondicoes([]); setParticulas(false)
     setEditing(false)
   }
 
@@ -1069,7 +1086,7 @@ function EquipmentSlotCard({
 
       {editing ? (
         <div className="mt-3 flex flex-col gap-2 text-left">
-          <ItemFields quality={quality} traits={traits} element={element} condicoes={condicoes} onQuality={setQuality} onTraits={setTraits} onElement={setElement} onCondicoes={setCondicoes} />
+          <ItemFields quality={quality} traits={traits} element={element} condicoes={condicoes} particulas={particulas} onQuality={setQuality} onTraits={setTraits} onElement={setElement} onCondicoes={setCondicoes} onParticulas={setParticulas} />
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do item" className={`${inputClass} py-1.5 text-xs`} />
           <div className="flex gap-2">
             <button onClick={confirm} className="flex-1 rounded bg-white py-1.5 font-body text-xs font-semibold text-neutral-950">Salvar</button>
@@ -1107,7 +1124,7 @@ function InventorySection({
 }: {
   items: EquipmentRow[]
   canEdit: boolean
-  onAdd: (name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[]) => void
+  onAdd: (name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[], particulas: boolean) => void
   onRemove: (rowId: string) => void
 }) {
   const [adding, setAdding] = useState(false)
@@ -1116,15 +1133,16 @@ function InventorySection({
   const [traits, setTraits] = useState<ItemTraitId[]>([])
   const [element, setElement] = useState<string | null>(null)
   const [condicoes, setCondicoes] = useState<ConditionId[]>([])
+  const [particulas, setParticulas] = useState(false)
 
   function submit() {
     if (!name.trim()) return
-    onAdd(name.trim(), quality, traits, element, condicoes)
+    onAdd(name.trim(), quality, traits, element, condicoes, particulas)
     setName('')
     setQuality('regular')
     setTraits([])
     setElement(null)
-    setCondicoes([])
+    setCondicoes([]); setParticulas(false)
     setAdding(false)
   }
 
@@ -1141,7 +1159,7 @@ function InventorySection({
 
       {adding && (
         <div className="mt-3 flex flex-col gap-3 rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
-          <ItemFields quality={quality} traits={traits} element={element} condicoes={condicoes} onQuality={setQuality} onTraits={setTraits} onElement={setElement} onCondicoes={setCondicoes} />
+          <ItemFields quality={quality} traits={traits} element={element} condicoes={condicoes} particulas={particulas} onQuality={setQuality} onTraits={setTraits} onElement={setElement} onCondicoes={setCondicoes} onParticulas={setParticulas} />
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do item" className={`${inputClass} flex-1`} />
             <button onClick={submit} className="rounded bg-white px-3 py-2 font-body text-xs font-semibold text-neutral-950">Adicionar</button>

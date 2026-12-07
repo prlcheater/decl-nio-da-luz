@@ -21,7 +21,9 @@ export type Effect = {
 // `condicoes` = danos contínuos que a habilidade pode marcar no alvo (Beta 1.9).
 // As listas disponíveis vêm do catálogo (`conditions.ts`): padrões sempre, mais
 // as do elemento escolhido no formulário.
-export type AbilityDefinition = { version: 1; effects: Effect[]; condicoes?: ConditionId[] }
+// `particulas` (2.1) = a habilidade aplica as Partículas do seu elemento no alvo.
+// A quantidade vem do tier; o estouro é uma opção do leque de ações no VTT.
+export type AbilityDefinition = { version: 1; effects: Effect[]; condicoes?: ConditionId[]; particulas?: boolean }
 export type AbilityConfig = { definition?: AbilityDefinition | null; tipo_efeito: string; combat_enabled?: boolean | null }
 export function defaultEffect(kind: EffectKind = 'dano'): Effect {
   return {
