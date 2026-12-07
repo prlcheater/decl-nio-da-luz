@@ -2,7 +2,7 @@
 -- Declínio da Luz — conferência da instalação (só leitura)
 -- ============================================================
 -- Cole no SQL Editor do Supabase e rode. Devolve uma tabela OK/FALTA
--- para as betas 1.6, 1.7 e 1.9. Não altera nada.
+-- para as betas 1.6, 1.7, 1.9 e 2.1. Não altera nada.
 
 with checks (ord, item, ok) as (
   select 1, '1.7 · coluna characters.lore',
@@ -52,7 +52,7 @@ with checks (ord, item, ok) as (
                   where table_schema = 'public' and table_name = 'combat_conditions')
   union all
   select 12, '1.9 · catálogo com as 31 condições',
-         (select count(*) from public.combat_conditions) = 31
+         (select count(*) from public.combat_conditions where kind <> 'particula') = 31
   union all
   select 13, '1.9 · função combat_condition_tick',
          exists (select 1 from pg_proc where proname = 'combat_condition_tick')
@@ -64,6 +64,24 @@ with checks (ord, item, ok) as (
   select 15, '1.9 · combat_next_turn devolve os ticks (patch 16)',
          exists (select 1 from pg_proc
                   where proname = 'combat_next_turn' and pg_get_functiondef(oid) like '%v_ticks%')
+  union all
+  select 16, '2.1 · catálogo com as 9 partículas',
+         (select count(*) from public.combat_conditions where kind = 'particula') = 9
+  union all
+  select 17, '2.1 · check combat_conditions_kind_check aceita particula',
+         exists (select 1 from pg_constraint
+                  where conname = 'combat_conditions_kind_check' and pg_get_constraintdef(oid) like '%particula%')
+  union all
+  select 18, '2.1 · funções combat_particles_add / combat_particles_burst',
+         (select count(*) from pg_proc
+           where proname in ('combat_particles_add','combat_particles_burst')) = 2
+  union all
+  select 19, '2.1 · combat_use_ability recebe p_estourar (partículas)',
+         exists (select 1 from pg_proc
+                  where proname = 'combat_use_ability' and pg_get_functiondef(oid) like '%p_estourar%')
+  union all
+  select 20, '2.1 · função combat_basic_attack',
+         exists (select 1 from pg_proc where proname = 'combat_basic_attack')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,
@@ -76,3 +94,9 @@ select id, kind, pct_hp, flat, turns, max_stacks, tick, attribute, amount
   from public.combat_conditions
  where kind = 'dano_periodico'
  order by pct_hp desc nulls last, id;
+
+-- Amostra do catálogo (confira a olho): as partículas (2.1 — sem dano por turno).
+select id, kind, turns, max_stacks, tick, flags
+  from public.combat_conditions
+ where kind = 'particula'
+ order by id;

@@ -1,12 +1,14 @@
 # Roadmap — Declínio da Luz
 
-## Prioridade atual — Beta 1.9 (estados com duração)
+## Prioridade atual — Beta 2.1 (partículas) e o motor dos estados
 
 **Concluído até a 1.8** (histórico completo em [MEMORIA.md](MEMORIA.md)): 1.2 fundação e confiabilidade · 1.3 catálogo de condições (pronto, ainda desligado) · 1.4 VTT (mapa, tokens, turnos e leque de habilidades) · 1.5 Central de Dados e overlay de rolagem · 1.6 acessibilidade e autoria por ficha · 1.7 higiene, Home 2x, aba Lore e itens por qualidade · 1.8 **fundo Topography** (sai o Three.js do projeto) e limpeza de tela.
 
 **Feito na 1.9:** catálogo com **31 condições**, aba condicional por elemento no criador de habilidade e no item, arma com elemento (marca no golpe), % do dano contínuo escalando pela qualidade/tier e o patch `15_beta-1.9-condicoes.sql` (aplicação em `combat_use_ability` + tick no início/fim do turno do alvo em `combat_next_turn`).
 
-**Próximo passo:** aplicar o patch `15` no Supabase e testar em mesa. Depois, o motor ganha o que o catálogo já descreve mas ainda não executa: **fragilidade** (+10% de dano recebido), **enfraquecimento** (−2 causado), **brasa/maldição** (impedem cura), **julgamento** (fura barreira), **drenagem** (devolve metade), a **detonação** (consumir acúmulos de uma vez) e os estados de controle (**congelado/espasmo/petrificação** impedindo a ação). Fase 5 (reações) em seguida.
+**Feito na 2.1 (partículas):** Home com ícones em gradiente e o Aura restrito explicado (cadeado + "i"); VTT sem a instrução e sem o botão de pré-visualização, sem o fundo Topography, com a seta roxa do turno e os controles de traço junto do HUD aliado; **tela cheia para o jogador** (a página é o palco, sem rodada/turno, mapa "contido" sem cortar); e as **Partículas** — aplicadas por arma (só com elemento, marcada) e por habilidade, "Executar Partículas de {elemento}" no leque, **ataque básico** de 0 PE e contador no token. Patch `17_beta-2.1-particulas.sql`.
+
+**Próximo passo:** aplicar os patches `16` e `17` no Supabase e testar em mesa (números flutuantes do dano contínuo e partículas). Depois, o motor ganha o que o catálogo já descreve mas ainda não executa: **fragilidade** (+10% de dano recebido), **enfraquecimento** (−2 causado), **brasa/maldição** (impedem cura), **julgamento** (fura barreira), **drenagem** (devolve metade), a **detonação** (consumir acúmulos de uma vez) e os estados de controle (**congelado/espasmo/petrificação** impedindo a ação). Fase 5 (reações) em seguida.
 
 Publicação: cada beta entra por branch de teste, commitada por rodada; só depois vai à `main` (deploy automático na Vercel). Patches SQL novos são aplicados manualmente no Supabase, na numeração indicada em `supabase/00_LEIA-ME.md`.
 
