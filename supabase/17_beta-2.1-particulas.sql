@@ -13,6 +13,11 @@
 
 begin;
 
+-- ---------- 0. o 'kind' do catalogo agora aceita 'particula' ----------
+alter table public.combat_conditions drop constraint if exists combat_conditions_kind_check;
+alter table public.combat_conditions add constraint combat_conditions_kind_check
+  check (kind in ('dano_periodico','debuff','buff','estado','particula'));
+
 -- ---------- 1. catalogo do servidor: as 9 particulas ----------
 insert into public.combat_conditions (id, name, kind, pct_hp, flat, turns, max_stacks, tick, attribute, amount, flags) values
   ('particula_elix','Particulas de Elix','particula',null,null,3,99,'nenhum',null,null,'{}'::jsonb),

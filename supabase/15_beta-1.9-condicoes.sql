@@ -44,7 +44,7 @@ create unique index battle_effects_slot
 create table if not exists public.combat_conditions (
   id text primary key,
   name text not null,
-  kind text not null check (kind in ('dano_periodico','debuff','buff','estado')),
+  kind text not null check (kind in ('dano_periodico','debuff','buff','estado','particula')),
   pct_hp numeric(6,4),
   flat int,
   turns int not null default 3,
