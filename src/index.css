@@ -140,4 +140,14 @@ body {
   text-shadow: none;
 }
 
+/* Indicador de turno do VTT: seta roxa com balanço suave (leve, sem Konva). */
+@keyframes vtt-turn-bob {
+  0%, 100% { transform: translate(-50%, -46px); opacity: 0.85; }
+  50% { transform: translate(-50%, -57px); opacity: 1; }
+}
+.vtt-turn-marker {
+  transform: translate(-50%, -46px);
+  animation: vtt-turn-bob 1.6s ease-in-out infinite;
+}
+
 @media (max-width: 639px) { .character-sheet .border-glow-card, .combat-page .border-glow-card { --glow-padding: 12px !important; } }

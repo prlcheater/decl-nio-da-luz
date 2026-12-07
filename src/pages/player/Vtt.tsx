@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Info, Maximize, Minimize } from 'lucide-react'
+import { ChevronDown, Maximize, Minimize } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Circle, Group, Image as KonvaImage, Layer, Ring, Stage, Text as KonvaText } from 'react-konva'
 import { useAuth } from '@/lib/AuthContext'
@@ -102,7 +102,7 @@ function VttToken({ x, y, r, imageUrl, ringColor, glow, hpPct, isCurrent, isSele
       )}
       <Circle radius={r} stroke={ringColor} strokeWidth={1.5} shadowColor={glow} shadowBlur={10} shadowOpacity={0.9} shadowForStrokeEnabled />
       <Ring innerRadius={r + 0.75} outerRadius={r + 2.25} stroke={ringColor} strokeWidth={1.5} rotation={-90} angle={hpPct * 360} opacity={0.9} />
-      {isCurrent && <Ring innerRadius={r + 3.5} outerRadius={r + 5} stroke="#fde047" strokeWidth={1.5} opacity={0.95} />}
+      {isCurrent && <Ring innerRadius={r + 3.5} outerRadius={r + 5} stroke="#8b5cf6" strokeWidth={1.5} opacity={0.45} />}
       {isSelected && <Ring innerRadius={r + 3.5} outerRadius={r + 5} stroke="#ffffff" strokeWidth={1.5} opacity={0.95} />}
       {Array.from({ length: markCount }).map((_v, mi) => (
         <Circle key={mi} x={-r + 3 + mi * 9} y={-r - 7} radius={3.5} fill="#22d3ee" stroke="#0a0a0a" strokeWidth={1} />
@@ -132,14 +132,30 @@ export default function Vtt() {
     if (reloadTimer.current) clearTimeout(reloadTimer.current)
     reloadTimer.current = setTimeout(() => setReloadKey((k) => k + 1), 200)
   }, [])
-  const [preview, setPreview] = useState(false)
   const [isFull, setIsFull] = useState(false)
   const { ref: containerRef, size } = useElementSize<HTMLDivElement>()
   // Fallback garante que o Stage nunca nasce 0x0 (evita o erro de drawImage).
   const stageW = size.width > 0 ? size.width : 1280
   const stageH = size.height > 0 ? size.height : 720
+  // O mapa (16:9) é desenhado "contido" no palco: sobra preto nas laterais em
+  // tela cheia, sem cortar e sem distorcer. Tokens e números usam este retângulo.
+  const mapRect = useMemo(() => {
+    const ar = 16 / 9
+    if (stageW / Math.max(1, stageH) > ar) {
+      const h = stageH
+      const w = h * ar
+      return { x: (stageW - w) / 2, y: 0, w, h }
+    }
+    const w = stageW
+    const h = w / ar
+    return { x: 0, y: (stageH - h) / 2, w, h }
+  }, [stageW, stageH])
   const mapImage = useLoadedImage(map?.image_url ?? null)
-  const masterView = isMestre && !preview
+  // A visão do jogador é sempre tela cheia (a página toda é o palco, sem rodada
+  // e sem turno contados); o mestre usa a visão de palco, a menos que entre em
+  // tela cheia pelo botão/F11.
+  const masterView = isMestre
+  const fullBleed = !masterView || isFull
   useEffect(() => {
     const onChange = () => setIsFull(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', onChange)
@@ -429,60 +445,59 @@ export default function Vtt() {
   if (isMestre && !map) {
     return <VttSetup mode="map" battleId={battle.id} onDone={onDone} />
   }  return (
-    <div className={((!masterView || isFull) ? 'w-full' : 'mx-auto max-w-7xl') + ' flex min-h-screen flex-col justify-center' + (isFull ? ' p-1' : ' px-2 py-3 sm:px-4')}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className={'font-title font-bold text-xl ' + (isFull ? 'hidden' : '')}>Mesa de combate</h1>
-          <p className="font-body text-xs text-neutral-400">Rodada {battle.round_number} · Turno de {currentParticipant ? currentParticipant.name : '-'}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {canAct && (
-            <button onClick={nextTurn} disabled={busy} className="rounded bg-white px-3 py-1.5 font-body text-xs font-semibold text-neutral-950 disabled:opacity-50">
-              {masterView ? 'Proximo turno' : 'Encerrar meu turno'}
-            </button>
-          )}
-          {masterView && (
+    <div className={fullBleed ? 'relative flex min-h-screen w-full flex-col justify-center p-1' : 'mx-auto flex min-h-screen max-w-7xl flex-col justify-center px-2 py-3 sm:px-4'}>
+      {masterView ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className={'font-title font-bold text-xl ' + (isFull ? 'hidden' : '')}>Mesa de combate</h1>
+            <p className="font-body text-xs text-neutral-400">Rodada {battle.round_number} · Turno de {currentParticipant ? currentParticipant.name : '-'}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            {canAct && (
+              <button onClick={nextTurn} disabled={busy} className="rounded bg-white px-3 py-1.5 font-body text-xs font-semibold text-neutral-950 disabled:opacity-50">
+                Proximo turno
+              </button>
+            )}
             <button onClick={endBattle} disabled={busy} className="rounded border border-red-500/60 px-3 py-1.5 font-body text-xs text-red-300 transition-colors hover:text-white disabled:opacity-50">Encerrar combate</button>
-          )}
-          {isMestre && (
-            <button onClick={() => setPreview((v) => !v)} className="rounded border border-sky-500/60 px-3 py-1.5 font-body text-xs text-sky-300 transition-colors hover:text-white">
-              {preview ? 'Sair da visualizacao' : 'Testar visualizacao'}
+            <button onClick={toggleFullscreen} title="Tela cheia (F11)" className="flex items-center gap-1 rounded border border-neutral-700 px-2 py-1.5 font-body text-xs text-neutral-300 hover:text-white">
+              {isFull ? <Minimize size={14} /> : <Maximize size={14} />}
             </button>
-          )}
-          <button onClick={toggleFullscreen} title="Voce pode jogar em tela cheia" className="flex items-center gap-1 rounded border border-neutral-700 px-2 py-1.5 font-body text-xs text-neutral-300 hover:text-white">
-            {isFull ? <Minimize size={14} /> : <Maximize size={14} />}
-            <Info size={13} className="text-neutral-500" />
-          </button>
-          <Link to="/player" className="font-body text-xs text-neutral-500 hover:text-white">Voltar</Link>
+            <Link to="/player" className="font-body text-xs text-neutral-500 hover:text-white">Voltar</Link>
+          </div>
         </div>
-      </div>
-
-      <div className={'mb-3 flex flex-wrap items-center gap-2 ' + (isFull ? 'hidden' : '')}>
-        {sorted.map((p, i) => (
-          <span key={p.id} className={'rounded-full border px-2 py-0.5 font-body text-[12px] ' + (i === turnIndex ? 'border-amber-300 text-amber-200' : 'border-neutral-700 text-neutral-400')}>
-            {i + 1}. {p.name}
-          </span>
-        ))}
-      </div>
-
-      {canAct && currentParticipant && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="font-body text-[12px] text-neutral-500">Testar traço:</span>
-          {(['attack', 'resistance', 'agility', 'intellect', 'charisma'] as const).map((k) => (
-            <button key={k} onClick={() => rollTrait(TRAIT_LABEL[k], actorTrait(k))} className="rounded border border-neutral-700 px-2 py-0.5 font-body text-[12px] text-neutral-300 hover:border-neutral-500">
-              {TRAIT_LABEL[k]}
+      ) : (
+        <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-neutral-700/70 bg-neutral-950/75 px-2 py-1 backdrop-blur">
+            {canAct && (
+              <button onClick={nextTurn} disabled={busy} className="rounded-full bg-white px-3 py-1 font-body text-xs font-semibold text-neutral-950 disabled:opacity-50">
+                Encerrar meu turno
+              </button>
+            )}
+            <button onClick={toggleFullscreen} title="Tela cheia (F11)" className="flex items-center gap-1 rounded-full px-2 py-1 font-body text-xs text-neutral-300 hover:text-white">
+              {isFull ? <Minimize size={14} /> : <Maximize size={14} />}
             </button>
+            <Link to="/player" className="rounded-full px-2 py-1 font-body text-xs text-neutral-400 hover:text-white">Voltar</Link>
+          </div>
+        </div>
+      )}
+
+      {masterView && (
+        <div className={'mb-3 flex flex-wrap items-center gap-2 ' + (isFull ? 'hidden' : '')}>
+          {sorted.map((p, i) => (
+            <span key={p.id} className={'rounded-full border px-2 py-0.5 font-body text-[12px] ' + (i === turnIndex ? 'border-violet-400 text-violet-300' : 'border-neutral-700 text-neutral-400')}>
+              {i + 1}. {p.name}
+            </span>
           ))}
         </div>
       )}
 
       {notice && <p role="status" className="mb-2 font-body text-sm text-amber-200">{notice}</p>}
 
-      <div ref={containerRef} className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950">
+      <div ref={containerRef} className={'relative w-full overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950 ' + (fullBleed ? 'h-[calc(100vh-1rem)]' : 'aspect-[16/9]')}>
                 <Stage width={stageW} height={stageH}>
           <Layer>
             {mapImage
-              ? <KonvaImage image={mapImage} width={stageW} height={stageH} />
+              ? <KonvaImage image={mapImage} x={mapRect.x} y={mapRect.y} width={mapRect.w} height={mapRect.h} />
               : <KonvaText text="Sem mapa - o mestre ainda nao enviou uma imagem." x={16} y={16} fill="#737373" fontSize={14} />}
                                     {tokens.map((t) => {
               const target = targets.get(t.participant_id) ?? null
@@ -490,14 +505,14 @@ export default function Vtt() {
               const inst = participant && participant.enemy_instance_id ? instancesById[participant.enemy_instance_id] : null
               const tierMult = inst ? (TIER_TOKEN_MULT[inst.enemies.tier] || 1) : 1
               const ring = inst ? (ENEMY_RING[inst.enemies.tier] || ENEMY_RING.comum) : ALLY_RING
-              const r = Math.max(12, stageW * BASE_TOKEN_RADIUS * tierMult)
+              const r = Math.max(12, mapRect.w * BASE_TOKEN_RADIUS * tierMult)
               const hpPct = target && target.hpMax > 0 ? Math.max(0, Math.min(1, target.hpCurrent / target.hpMax)) : 0
               const markCount = effects.filter((e) => e.kind === 'marca' && e.target_participant_id === t.participant_id).length
               return (
                 <VttToken
                   key={t.id}
-                  x={t.x * stageW}
-                  y={t.y * stageH}
+                  x={mapRect.x + t.x * mapRect.w}
+                  y={mapRect.y + t.y * mapRect.h}
                   r={r}
                   imageUrl={target ? target.portraitUrl : null}
                   ringColor={ring.color}
@@ -508,7 +523,7 @@ export default function Vtt() {
                   markCount={markCount}
                   draggable={canMove(t.participant_id)}
                   onSelect={() => onTokenClick(t.participant_id)}
-                  onMove={(nx, ny) => moveToken(t, nx / Math.max(1, stageW), ny / Math.max(1, stageH))}
+                  onMove={(nx, ny) => moveToken(t, (nx - mapRect.x) / Math.max(1, mapRect.w), (ny - mapRect.y) / Math.max(1, mapRect.h))}
                 />
               )
             })}
@@ -519,11 +534,26 @@ export default function Vtt() {
           const tk = tokens.find((x) => x.participant_id === t.targetId)
           if (!tk) return null
           return (
-            <div key={t.id} className="pointer-events-none absolute z-40 font-title text-3xl font-bold" style={{ left: tk.x * stageW, top: tk.y * stageH - 24, color: t.color, transform: 'translate(-50%, -50%)', textShadow: '0 0 10px #000' }}>
+            <div key={t.id} className="pointer-events-none absolute z-40 font-title text-3xl font-bold" style={{ left: mapRect.x + tk.x * mapRect.w, top: mapRect.y + tk.y * mapRect.h - 24, color: t.color, transform: 'translate(-50%, -50%)', textShadow: '0 0 10px #000' }}>
               {t.amount}
             </div>
           )
         })}
+
+        {/* Indicador de turno: seta roxa sobre quem age (no lugar do anel amarelo). */}
+        {currentParticipant && (() => {
+          const tk = tokens.find((x) => x.participant_id === currentParticipant.id)
+          if (!tk) return null
+          return (
+            <div
+              className="vtt-turn-marker pointer-events-none absolute z-30"
+              style={{ left: mapRect.x + tk.x * mapRect.w, top: mapRect.y + tk.y * mapRect.h }}
+              aria-hidden
+            >
+              <ChevronDown size={32} strokeWidth={2.5} className="text-violet-400" style={{ filter: 'drop-shadow(0 0 7px rgba(82,39,255,0.95))' }} />
+            </div>
+          )
+        })()}
 
         {panelTarget && (
           <div className="pointer-events-none absolute left-3 top-3 z-20 flex items-center gap-3 rounded-xl border border-sky-500/40 bg-neutral-950/80 p-2 pr-4 backdrop-blur">
@@ -546,7 +576,7 @@ export default function Vtt() {
           {enemies.map((p) => {
             const t = targets.get(p.id)
             return (
-              <div key={p.id} className={'flex items-center gap-2 rounded-lg border bg-neutral-950/75 px-2 py-1 backdrop-blur ' + (currentParticipant && currentParticipant.id === p.id ? 'border-amber-300' : 'border-red-500/30')}>
+              <div key={p.id} className={'flex items-center gap-2 rounded-lg border bg-neutral-950/75 px-2 py-1 backdrop-blur ' + (currentParticipant && currentParticipant.id === p.id ? 'border-violet-400' : 'border-red-500/30')}>
                 <div className="h-7 w-7 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900">
                   <HudPortrait url={t ? t.portraitUrl : null} name={p.name} />
                 </div>
@@ -561,11 +591,22 @@ export default function Vtt() {
           })}
         </div>
 
-        <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-w-[60%] flex-wrap gap-1.5">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-w-[72%] flex-col gap-1.5">
+          {canAct && (
+            <div className="pointer-events-auto flex flex-wrap items-center gap-1">
+              <span className="font-body text-[12px] text-neutral-500">Testar traço:</span>
+              {(['attack', 'resistance', 'agility', 'intellect', 'charisma'] as const).map((k) => (
+                <button key={k} onClick={() => rollTrait(TRAIT_LABEL[k], actorTrait(k))} className="rounded-full border border-neutral-700 bg-neutral-950/70 px-2 py-0.5 font-body text-[12px] text-neutral-300 backdrop-blur transition-colors hover:border-violet-400 hover:text-white">
+                  {TRAIT_LABEL[k]}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-1.5">
           {allies.map((p) => {
             const t = targets.get(p.id)
             return (
-              <div key={p.id} className={'flex items-center gap-2 rounded-lg border bg-neutral-950/75 px-2 py-1 backdrop-blur ' + (currentParticipant && currentParticipant.id === p.id ? 'border-amber-300' : 'border-neutral-700')}>
+              <div key={p.id} className={'flex items-center gap-2 rounded-lg border bg-neutral-950/75 px-2 py-1 backdrop-blur ' + (currentParticipant && currentParticipant.id === p.id ? 'border-violet-400' : 'border-neutral-700')}>
                 <div className="h-8 w-8 overflow-hidden rounded-full border border-neutral-600 bg-neutral-900">
                   <HudPortrait url={t ? t.portraitUrl : null} name={p.name} />
                 </div>
@@ -583,6 +624,7 @@ export default function Vtt() {
               </div>
             )
           })}
+          </div>
         </div>
 
         {canAct && selectedTarget && (
@@ -601,9 +643,9 @@ export default function Vtt() {
         )}
       </div>
 
-      <p className={'mt-3 font-body text-xs text-neutral-500 ' + (isFull ? 'hidden' : '')}>
-        {canAct ? 'Clique no inimigo para atacar ou no aliado para apoiar.' : 'Aguardando o seu turno. Voce pode arrastar o seu personagem.'}
-      </p>
+      {!canAct && (
+        <p className="mt-3 font-body text-xs text-neutral-500">Aguardando o seu turno. Voce pode arrastar o seu personagem.</p>
+      )}
     </div>
   )
 }

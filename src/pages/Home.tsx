@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Compass, Flame, ScrollText } from 'lucide-react'
+import { ArrowRight, Compass, Flame, Info, Lock, ScrollText } from 'lucide-react'
 import SplitText from '@/components/SplitText'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
@@ -29,6 +29,33 @@ const SEASONS = [
 const BUTTONS_START_MS = 1450
 const BUTTONS_FADE_S = 0.4
 const CONTENT_UNLOCK_MS = BUTTONS_START_MS + BUTTONS_FADE_S * 1000
+
+// Elemento restrito (Aura): cadeado vermelho + "i" que explica o porquê.
+function AuraInfo() {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="relative inline-flex">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        onBlur={() => setOpen(false)}
+        aria-label="Por que Aura é restrito?"
+        aria-expanded={open}
+        className="flex h-5 w-5 items-center justify-center rounded-full border border-neutral-600 text-neutral-400 transition-colors duration-300 hover:border-neutral-400 hover:text-white"
+      >
+        <Info size={12} strokeWidth={2} />
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute left-1/2 top-7 z-20 w-56 -translate-x-1/2 rounded-lg border border-neutral-700 bg-neutral-900/95 p-3 text-left font-body text-[12px] leading-relaxed text-neutral-300 shadow-xl backdrop-blur"
+        >
+          Aura é o nono elemento: potencial supremo, concedido a pouquíssimos Vigias. Restrito pelo mestre.
+        </span>
+      )}
+    </span>
+  )
+}
 
 function Hero({ onContentUnlock }: { onContentUnlock: () => void }) {
   const [buttonsVisible, setButtonsVisible] = useState(false)
@@ -201,18 +228,39 @@ export default function Home() {
             </p>
           </Reveal>
 
+          <svg width="0" height="0" className="absolute" aria-hidden>
+            <defs>
+              {ELEMENTS.map((el, i) => {
+                const grad = el.gradient ?? ['#a3a3a3', '#737373']
+                return (
+                  <linearGradient key={el.name} id={`el-grad-${i}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor={grad[0]} />
+                    <stop offset="100%" stopColor={grad[1]} />
+                  </linearGradient>
+                )
+              })}
+            </defs>
+          </svg>
+
           <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {ELEMENTS.map((el, i) => (
               <Reveal key={el.name} active={contentUnlocked} delay={i * 40}>
                 <GlowCard>
-                  <el.icon size={20} strokeWidth={1.5} className="text-neutral-400" />
-                  <p className="mt-3 font-title font-semibold text-neutral-100">{el.name}</p>
+                  <div className="relative inline-flex">
+                    <el.icon size={20} strokeWidth={1.5} style={{ stroke: `url(#el-grad-${i})` }} />
+                    {el.restricted && (
+                      <span className="absolute -right-2 -top-2 rounded-full bg-neutral-950/85 p-0.5" title="Elemento restrito">
+                        <Lock size={13} strokeWidth={2} className="text-red-500" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-3 flex items-center justify-center gap-1.5">
+                    <p className="font-title font-semibold text-neutral-100">{el.name}</p>
+                    {el.restricted && <AuraInfo />}
+                  </div>
                   <p className="font-body text-xs text-neutral-500 italic">{el.epithet}</p>
-                  <p className="mt-2 font-body text-xs text-neutral-500 leading-relaxed">{el.desc}</p>
-                  {el.restricted && (
-                    <p className="mt-2 font-body text-[12px] uppercase tracking-wider text-neutral-400">
-                      Elemento restrito
-                    </p>
+                  {!el.restricted && (
+                    <p className="mt-2 font-body text-xs text-neutral-500 leading-relaxed">{el.desc}</p>
                   )}
                 </GlowCard>
               </Reveal>
@@ -267,16 +315,6 @@ export default function Home() {
           </Reveal>
 
           <RoadmapGrid active={contentUnlocked} />
-
-          <Reveal active={contentUnlocked} delay={100} className="text-center">
-            <Link
-              to="/livro"
-              className="mt-[46px] inline-flex items-center gap-2 font-body text-base text-neutral-300 hover:text-white transition-colors duration-300"
-            >
-              Acompanhar a jornada completa no Livro
-              <ArrowRight size={16} strokeWidth={2} />
-            </Link>
-          </Reveal>
         </div>
       </section>
 

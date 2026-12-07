@@ -29,7 +29,7 @@ export default function App() {
   return (
     <AuthProvider>
       <SmoothScroll />
-      <SiteBackground />
+      {!pathname.startsWith('/player/vtt') && <SiteBackground />}
       <DiceFeedHost />
       {!pathname.startsWith('/player/vtt') && <Navbar />}
       {pathname.startsWith('/player') && !pathname.startsWith('/player/vtt') && (
