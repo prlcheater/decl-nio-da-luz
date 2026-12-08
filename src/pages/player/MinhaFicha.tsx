@@ -1,9 +1,12 @@
 import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
-import { saveAbility } from '@/lib/saveAbility'
+import { saveAbility, updateAbility } from '@/lib/saveAbility'
+import { GameIcon, abilityElement } from '@/lib/abilityIcons'
+import IconPicker from '@/components/IconPicker'
+import EffectChips from '@/components/EffectChips'
 import { describeBonuses, describeTraitBonuses, ITEM_QUALITIES, ITEM_TRAITS, qualityMeta, totalBonuses, type ItemQualityId, type ItemTraitId } from '@/lib/items'
 import { conditionsForElement, dotBonusForQuality, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
-import { ABILITY_ELEMENTS, ATTRIBUTES, EFFECTS, isAbilityReady, type AbilityDefinition } from '@/lib/abilityDefinition'
+import { ABILITY_ELEMENTS, ATTRIBUTES, defaultEffect, isAbilityReady, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -109,7 +112,7 @@ type CharacterRow = {
 type AbilityRow = {
   ability_id: string
   level: number
-  abilities: { name: string; description: string | null; type: string; tipo_efeito: string; definition?: AbilityDefinition | null; combat_enabled?: boolean | null }
+  abilities: { name: string; description: string | null; type: string; tipo_efeito: string; definition?: AbilityDefinition | null; combat_enabled?: boolean | null; icon?: string | null }
 }
 
 type SkillRow = {
@@ -121,7 +124,7 @@ type EquipmentRow = {
   id: string
   item_id: string
   slot: 'armadura' | 'item_classe' | 'arma' | 'bolsa'
-  items: { name: string; category: string; definition?: unknown } | null
+  items: { id: string; name: string; category: string; definition?: unknown; icon?: string | null } | null
 }
 
 const inputClass =
@@ -242,9 +245,9 @@ export default function MinhaFicha() {
     if (!data) return
 
     const [{ data: abilityRows }, { data: skillRows }, { data: equipRows }] = await Promise.all([
-      supabase.from('character_abilities').select('ability_id, level, abilities(name, description, type, tipo_efeito, definition, combat_enabled)').eq('character_id', data.id),
+      supabase.from('character_abilities').select('ability_id, level, abilities(name, description, type, tipo_efeito, definition, combat_enabled, icon)').eq('character_id', data.id),
       supabase.from('character_skills_passive').select('skill_id, skills_passive(name, description)').eq('character_id', data.id),
-      supabase.from('character_equipment').select('id, item_id, slot, items(name, category, definition)').eq('character_id', data.id),
+      supabase.from('character_equipment').select('id, item_id, slot, items(id, name, category, definition, icon)').eq('character_id', data.id),
     ])
     setAbilities((abilityRows as unknown as AbilityRow[]) ?? [])
     setSkills((skillRows as unknown as SkillRow[]) ?? [])
@@ -341,8 +344,19 @@ export default function MinhaFicha() {
     setSkills((prev) => prev.filter((s) => s.skill_id !== skillId))
   }
 
-  async function addEquipment(slot: EquipmentRow['slot'], name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[], particulas: boolean) {
-    const { data: item } = await supabase.from('items').insert({ name, category: quality, slot, definition: { quality, traits, element, condicoes, particulas } }).select('id').single()
+  async function editAbility(abilityId: string, value: AbilityInput) {
+    await updateAbility('character', character!.id, abilityId, value)
+    await loadCharacter()
+  }
+
+  async function updateItem(itemId: string, v: ItemValue) {
+    await supabase.from('items').update({ name: v.name, category: v.quality, icon: v.icon, definition: { quality: v.quality, traits: v.traits, element: v.element, condicoes: v.condicoes, particulas: v.particulas } }).eq('id', itemId)
+    loadCharacter()
+  }
+
+  async function addEquipment(slot: EquipmentRow['slot'], v: ItemValue) {
+    const { name, quality, traits, element, condicoes, particulas, icon } = v
+    const { data: item } = await supabase.from('items').insert({ name, category: quality, slot, icon, definition: { quality, traits, element, condicoes, particulas } }).select('id').single()
     if (!item) return
     await supabase.from('character_equipment').insert({ character_id: character!.id, item_id: item.id, slot, quantity: 1 })
     loadCharacter()
@@ -528,6 +542,7 @@ export default function MinhaFicha() {
                 canEdit={canEdit}
                 showCombatLink={canAct && combatActive}
                 onRemove={() => removeAbility(a.ability_id)}
+                onEdit={(value) => editAbility(a.ability_id, value)}
                 onChanged={loadCharacter}
               />
             ))}
@@ -578,11 +593,13 @@ export default function MinhaFicha() {
                 return (
                   <EquipmentSlotCard
                     key={slotMeta.id}
+                    slot={slotMeta.id}
                     label={slotMeta.label}
                     icon={slotMeta.icon}
                     item={row?.items ?? null}
                     canEdit={canEdit}
-                    onAdd={(name, quality, traits, element, condicoes, particulas) => addEquipment(slotMeta.id, name, quality, traits, element, condicoes, particulas)}
+                    onAdd={(value) => addEquipment(slotMeta.id, value)}
+                    onUpdate={updateItem}
                     onRemove={() => row && removeEquipment(row.id)}
                   />
                 )
@@ -593,7 +610,8 @@ export default function MinhaFicha() {
               <InventorySection
                 items={equipment.filter((e) => e.slot === 'bolsa')}
                 canEdit={canEdit}
-                onAdd={(name, quality, traits, element, condicoes, particulas) => addEquipment('bolsa', name, quality, traits, element, condicoes, particulas)}
+                onAdd={(value) => addEquipment('bolsa', value)}
+                onUpdate={updateItem}
                 onRemove={removeEquipment}
               />
             </div>
@@ -692,6 +710,7 @@ function AbilityCard({
   canEdit,
   showCombatLink,
   onRemove,
+  onEdit,
   onChanged,
 }: {
   row: AbilityRow
@@ -701,24 +720,42 @@ function AbilityCard({
   /** Combate ativo e a ficha é do usuário (ou do mestre): aponta para a mesa. */
   showCombatLink: boolean
   onRemove: () => void
+  onEdit: (value: AbilityInput) => Promise<void>
   onChanged: () => void
 }) {
+  const [editing, setEditing] = useState(false)
   const tier = ABILITY_TIERS.find((t) => t.id === row.abilities.type) ?? ABILITY_TIERS[0]
   const tipoEfeito = (row.abilities.tipo_efeito ?? 'dano') as TipoEfeito
   const efeitoMeta = TIPO_EFEITO_META.find((e) => e.id === tipoEfeito) ?? TIPO_EFEITO_META[0]
   const cost = energyCost(row.abilities.type as AbilityTier, epMax)
   const insufficientEnergy = character.ep_current < cost
 
+  const kind = row.abilities.definition?.effects[0]?.kind ?? efeitoMeta.id
+
+  if (editing) {
+    const definition: AbilityDefinition = row.abilities.definition ?? { version: 1, effects: [defaultEffect(tipoEfeito as EffectKind)] }
+    return (
+      <AbilityBuilder
+        initial={{ name: row.abilities.name, description: row.abilities.description ?? '', tier: row.abilities.type as AbilityTier, level: row.level, definition, icon: row.abilities.icon ?? null }}
+        onAdd={onEdit}
+        onCancel={() => setEditing(false)}
+      />
+    )
+  }
+
   return (
     <GlowCard contentClassName="p-5">
-      <div className="flex items-start justify-between gap-2">
-        <p className="font-title font-semibold text-neutral-100">{row.abilities.name}</p>
-        <span className="font-body text-xs text-neutral-500">Nv. {row.level}</span>
+      <div className="flex items-start gap-3">
+        <GameIcon icon={row.abilities.icon} element={abilityElement(row.abilities.definition)} kind={kind} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-title font-semibold leading-tight text-neutral-100">{row.abilities.name}</p>
+            <span className="shrink-0 font-body text-xs text-neutral-500">Nv. {row.level}</span>
+          </div>
+          <div className="mt-1"><CategoryTag id={tier.id} label={tier.label} color={tier.color} /></div>
+        </div>
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
-        <CategoryTag id={tier.id} label={tier.label} color={tier.color} />
-        <CategoryTag id={efeitoMeta.id} label={row.abilities.definition ? EFFECTS[row.abilities.definition.effects[0]?.kind] ?? 'Rascunho' : efeitoMeta.label} color={efeitoMeta.color} />
-      </div>
+      <div className="mt-2.5"><EffectChips definition={row.abilities.definition} fallbackKind={tipoEfeito} /></div>
       <AbilityCombatStatus abilityId={row.ability_id} ability={row.abilities} canEdit={canEdit} onChanged={onChanged} />
       <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">{row.abilities.description}</p>
 
@@ -733,12 +770,14 @@ function AbilityCard({
       </div>
 
       {canEdit && (
-        <button
-          onClick={onRemove}
-          className="mt-3 flex items-center gap-1 font-body text-[12px] text-neutral-600 transition-colors duration-300 hover:text-red-400"
-        >
-          <Trash2 size={11} strokeWidth={1.75} /> Remover
-        </button>
+        <div className="mt-3 flex items-center gap-4">
+          <button onClick={() => setEditing(true)} className="flex items-center gap-1 font-body text-[12px] text-neutral-500 transition-colors duration-300 hover:text-white">
+            <Pencil size={11} strokeWidth={1.75} /> Editar
+          </button>
+          <button onClick={onRemove} className="flex items-center gap-1 font-body text-[12px] text-neutral-600 transition-colors duration-300 hover:text-red-400">
+            <Trash2 size={11} strokeWidth={1.75} /> Remover
+          </button>
+        </div>
       )}
     </GlowCard>
   )
@@ -979,56 +1018,79 @@ function ItemFields({
   )
 }
 
+type ItemValue = { name: string; quality: ItemQualityId; traits: ItemTraitId[]; element: string | null; condicoes: ConditionId[]; particulas: boolean; icon: string | null }
+type ItemData = { id: string; name: string; category: string; definition?: unknown; icon?: string | null }
+
+const EMPTY_ITEM: ItemValue = { name: '', quality: 'regular', traits: [], element: null, condicoes: [], particulas: false, icon: null }
+
+/** Valores do formulário a partir de um item salvo (para editar). */
+function itemValue(item: ItemData): ItemValue {
+  const d = (item.definition ?? {}) as Partial<Omit<ItemValue, 'name' | 'icon'>>
+  return { name: item.name, quality: (d.quality ?? item.category) as ItemQualityId, traits: d.traits ?? [], element: d.element ?? null, condicoes: d.condicoes ?? [], particulas: !!d.particulas, icon: item.icon ?? null }
+}
+
+/** Formulário de item (criar ou editar): ícone, nome e os campos de regra. */
+function ItemEditor({ initial, slot, saveLabel, onSave, onCancel }: { initial: ItemValue; slot: string; saveLabel: string; onSave: (value: ItemValue) => void; onCancel: () => void }) {
+  const [v, setV] = useState<ItemValue>(initial)
+  const set = (patch: Partial<ItemValue>) => setV((prev) => ({ ...prev, ...patch }))
+  return (
+    <div className="flex flex-col gap-3 text-left">
+      <div className="flex items-center gap-2">
+        <GameIcon icon={v.icon} element={v.element} slot={slot} size="sm" />
+        <input value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nome do item" className={`${inputClass} flex-1 py-1.5 text-xs`} />
+      </div>
+      <IconPicker value={v.icon} element={v.element} onChange={(icon) => set({ icon })} />
+      <ItemFields quality={v.quality} traits={v.traits} element={v.element} condicoes={v.condicoes} particulas={v.particulas}
+        onQuality={(quality) => set({ quality })} onTraits={(traits) => set({ traits })} onElement={(element) => set({ element })}
+        onCondicoes={(condicoes) => set({ condicoes })} onParticulas={(particulas) => set({ particulas })} />
+      <div className="flex gap-2">
+        <button onClick={() => v.name.trim() && onSave({ ...v, name: v.name.trim() })} className="flex-1 rounded bg-white py-1.5 font-body text-xs font-semibold text-neutral-950">{saveLabel}</button>
+        <button onClick={onCancel} className="rounded border border-neutral-700 px-2.5 py-1.5 font-body text-xs text-neutral-400">Cancelar</button>
+      </div>
+    </div>
+  )
+}
+
 function EquipmentSlotCard({
+  slot,
   label,
   icon: Icon,
   item,
   canEdit,
   onAdd,
+  onUpdate,
   onRemove,
 }: {
+  slot: string
   label: string
   icon: typeof Shirt
-  item: { name: string; category: string; definition?: unknown } | null
+  item: ItemData | null
   canEdit: boolean
-  onAdd: (name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[], particulas: boolean) => void
+  onAdd: (value: ItemValue) => void
+  onUpdate: (itemId: string, value: ItemValue) => void
   onRemove: () => void
 }) {
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState('')
-  const [quality, setQuality] = useState<ItemQualityId>('regular')
-  const [traits, setTraits] = useState<ItemTraitId[]>([])
-  const [element, setElement] = useState<string | null>(null)
-  const [condicoes, setCondicoes] = useState<ConditionId[]>([])
-  const [particulas, setParticulas] = useState(false)
-
-  function confirm() {
-    if (!name.trim()) return
-    onAdd(name.trim(), quality, traits, element, condicoes, particulas)
-    setName('')
-    setQuality('regular')
-    setTraits([])
-    setElement(null)
-    setCondicoes([]); setParticulas(false)
-    setEditing(false)
-  }
-
+  const [mode, setMode] = useState<'view' | 'add' | 'edit'>('view')
   const meta = item ? qualityMeta(item.category) : null
   const bonusText = item ? describeBonuses(item.definition, item.category) : ''
+  const element = item ? itemValue(item).element : null
 
   return (
     <GlowCard contentClassName="p-5 text-center">
-      <Icon size={22} strokeWidth={1.5} className="mx-auto text-neutral-400" />
+      {item && mode === 'view'
+        ? <GameIcon icon={item.icon} element={element} slot={slot} className="mx-auto" />
+        : <Icon size={22} strokeWidth={1.5} className="mx-auto text-neutral-400" />}
       <p className="mt-2 font-body text-xs uppercase tracking-wide text-neutral-500">{label}</p>
 
-      {editing ? (
-        <div className="mt-3 flex flex-col gap-2 text-left">
-          <ItemFields quality={quality} traits={traits} element={element} condicoes={condicoes} particulas={particulas} onQuality={setQuality} onTraits={setTraits} onElement={setElement} onCondicoes={setCondicoes} onParticulas={setParticulas} />
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do item" className={`${inputClass} py-1.5 text-xs`} />
-          <div className="flex gap-2">
-            <button onClick={confirm} className="flex-1 rounded bg-white py-1.5 font-body text-xs font-semibold text-neutral-950">Salvar</button>
-            <button onClick={() => setEditing(false)} className="rounded border border-neutral-700 px-2.5 py-1.5 font-body text-xs text-neutral-400">Cancelar</button>
-          </div>
+      {mode !== 'view' ? (
+        <div className="mt-3">
+          <ItemEditor
+            initial={mode === 'edit' && item ? itemValue(item) : EMPTY_ITEM}
+            slot={slot}
+            saveLabel="Salvar"
+            onSave={(value) => { if (mode === 'edit' && item) onUpdate(item.id, value); else onAdd(value); setMode('view') }}
+            onCancel={() => setMode('view')}
+          />
         </div>
       ) : item ? (
         <div className="mt-2">
@@ -1037,13 +1099,14 @@ function EquipmentSlotCard({
           {bonusText && <p className="mt-1 font-body text-xs text-emerald-400">{bonusText}</p>}
           {canEdit && (
             <div className="mt-2 flex justify-center gap-3">
-              <button onClick={() => setEditing(true)} className="font-body text-[12px] text-neutral-500 hover:text-white">Trocar</button>
+              <button onClick={() => setMode('edit')} className="font-body text-[12px] text-neutral-500 hover:text-white">Editar</button>
+              <button onClick={() => setMode('add')} className="font-body text-[12px] text-neutral-500 hover:text-white">Trocar</button>
               <button onClick={onRemove} className="font-body text-[12px] text-neutral-500 hover:text-red-400">Remover</button>
             </div>
           )}
         </div>
       ) : canEdit ? (
-        <button onClick={() => setEditing(true)} className="mx-auto mt-2 flex items-center gap-1 font-body text-sm text-neutral-500 hover:text-white">
+        <button onClick={() => setMode('add')} className="mx-auto mt-2 flex items-center gap-1 font-body text-sm text-neutral-500 hover:text-white">
           <Plus size={14} strokeWidth={2} /> Adicionar item
         </button>
       ) : (
@@ -1057,50 +1120,40 @@ function InventorySection({
   items,
   canEdit,
   onAdd,
+  onUpdate,
   onRemove,
 }: {
   items: EquipmentRow[]
   canEdit: boolean
-  onAdd: (name: string, quality: ItemQualityId, traits: ItemTraitId[], element: string | null, condicoes: ConditionId[], particulas: boolean) => void
+  onAdd: (value: ItemValue) => void
+  onUpdate: (itemId: string, value: ItemValue) => void
   onRemove: (rowId: string) => void
 }) {
   const [adding, setAdding] = useState(false)
-  const [name, setName] = useState('')
-  const [quality, setQuality] = useState<ItemQualityId>('regular')
-  const [traits, setTraits] = useState<ItemTraitId[]>([])
-  const [element, setElement] = useState<string | null>(null)
-  const [condicoes, setCondicoes] = useState<ConditionId[]>([])
-  const [particulas, setParticulas] = useState(false)
-
-  function submit() {
-    if (!name.trim()) return
-    onAdd(name.trim(), quality, traits, element, condicoes, particulas)
-    setName('')
-    setQuality('regular')
-    setTraits([])
-    setElement(null)
-    setCondicoes([]); setParticulas(false)
-    setAdding(false)
-  }
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const editingRow = items.find((r) => r.id === editingId)
 
   return (
     <div>
       <div className="flex items-center justify-between">
         <h2 className="font-title font-semibold text-xl text-neutral-100">Inventário</h2>
         {canEdit && (
-          <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1.5 font-body text-xs text-neutral-400 hover:text-white">
+          <button onClick={() => { setAdding((v) => !v); setEditingId(null) }} className="flex items-center gap-1.5 font-body text-xs text-neutral-400 hover:text-white">
             <Plus size={14} strokeWidth={2} /> Adicionar item
           </button>
         )}
       </div>
 
-      {adding && (
-        <div className="mt-3 flex flex-col gap-3 rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
-          <ItemFields quality={quality} traits={traits} element={element} condicoes={condicoes} particulas={particulas} onQuality={setQuality} onTraits={setTraits} onElement={setElement} onCondicoes={setCondicoes} onParticulas={setParticulas} />
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do item" className={`${inputClass} flex-1`} />
-            <button onClick={submit} className="rounded bg-white px-3 py-2 font-body text-xs font-semibold text-neutral-950">Adicionar</button>
-          </div>
+      {(adding || editingRow?.items) && (
+        <div className="mt-3 rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
+          <ItemEditor
+            key={editingId ?? 'novo'}
+            initial={editingRow?.items ? itemValue(editingRow.items) : EMPTY_ITEM}
+            slot="bolsa"
+            saveLabel={editingRow ? 'Salvar' : 'Adicionar'}
+            onSave={(value) => { if (editingRow?.items) onUpdate(editingRow.items.id, value); else onAdd(value); setAdding(false); setEditingId(null) }}
+            onCancel={() => { setAdding(false); setEditingId(null) }}
+          />
         </div>
       )}
 
@@ -1117,14 +1170,16 @@ function InventorySection({
             return (
               <div key={row.id} className="group relative rounded-lg border border-neutral-800 bg-neutral-900/40 p-3 text-center">
                 {canEdit && (
-                  <button
-                    onClick={() => onRemove(row.id)}
-                    aria-label={`Remover ${row.items?.name}`}
-                    className="mb-2 ml-auto flex items-center justify-center rounded border border-neutral-700 text-neutral-400 hover:text-red-400"
-                  >
-                    <X size={12} strokeWidth={2} />
-                  </button>
+                  <div className="mb-2 flex justify-end gap-1">
+                    <button onClick={() => { setEditingId(row.id); setAdding(false) }} aria-label={`Editar ${row.items?.name}`} className="flex items-center justify-center rounded border border-neutral-700 p-0.5 text-neutral-400 hover:text-white">
+                      <Pencil size={12} strokeWidth={2} />
+                    </button>
+                    <button onClick={() => onRemove(row.id)} aria-label={`Remover ${row.items?.name}`} className="flex items-center justify-center rounded border border-neutral-700 p-0.5 text-neutral-400 hover:text-red-400">
+                      <X size={12} strokeWidth={2} />
+                    </button>
+                  </div>
                 )}
+                {row.items && <GameIcon icon={row.items.icon} element={itemValue(row.items).element} slot="bolsa" size="sm" className="mx-auto mb-1.5" />}
                 <CategoryTag id={meta.id} label={meta.label} color={meta.color} />
                 <p className="mt-1.5 font-body text-xs text-neutral-300">{row.items?.name}</p>
                 {bonusText && <p className="mt-1 font-body text-[12px] text-emerald-400">{bonusText}</p>}

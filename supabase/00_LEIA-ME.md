@@ -25,6 +25,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 17 | `17_beta-2.1-particulas.sql` | Partículas (acúmulos) + estouro + ataque básico — Beta 2.1 | Reaplicável |
 | 18 | `18_beta-2.2-correcoes-combate.sql` | Conserta condições/partículas (constraint), estouro no resultado, ataque básico 1x por turno — Beta 2.2 | Reaplicável |
 | 19 | `19_beta-2.4-mover-na-vez.sql` | Jogador só move o próprio token na própria vez (mestre move sempre) — Beta 2.4 | Reaplicável |
+| 20 | `20_beta-2.5-dano-e-icones.sql` | Potência x3 (dano/cura/escudo), básico a 60% da comum e ícones de habilidade/item — Beta 2.5 | Reaplicável |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

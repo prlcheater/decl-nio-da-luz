@@ -104,7 +104,10 @@ export type DamageResult = {
   danoFinal: number
 }
 
-// dano_final = (incremento*nivel + soma de N dados do tier) * (crítico?2:1) * (ponto vital?2:1)
+// Potência (2.5): multiplica dano, cura e escudo das habilidades. Igual ao servidor (patch 20).
+export const POTENCIA = 3
+
+// dano_final = (incremento*nivel + soma de N dados do tier) * potência * (crítico?2:1) * (ponto vital?2:1)
 export function calculateDamage({
   tier,
   nivelHabilidade,
@@ -122,7 +125,7 @@ export function calculateDamage({
   const danoBase = config.incremento * nivelHabilidade
   const danoTotal = danoBase + danoDados
   const critico = rollDie(20) === 20
-  return { nDados, danoDados, danoBase, danoTotal, critico, danoFinal: danoTotal * (critico ? 2 : 1) * (pontoVital ? 2 : 1) }
+  return { nDados, danoDados, danoBase, danoTotal, critico, danoFinal: danoTotal * POTENCIA * (critico ? 2 : 1) * (pontoVital ? 2 : 1) }
 }
 
 export type MitigationResult = { rolls: number[]; mitigacao: number; danoFinal: number }

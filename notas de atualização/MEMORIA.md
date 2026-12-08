@@ -359,3 +359,14 @@ Requer `supabase/19_beta-2.4-mover-na-vez.sql`.
 (4) **Resumo do fim do combate:** quando o mestre encerra, abre para todos um pop-up com o **MVP** (pontos = dano + cura × 1,5 + dano aguentado × 0,5 de quem terminou de pé), 3 destaques (**Maior dano**, **Maior golpe** e **Suporte** se houve cura, senão **Muralha**) e uma tabela por personagem (dano, dano/turno, cura, recebido, pontos). A conta é `src/lib/combatSummary.ts` (com teste), sobre o `battle_actions` do combate; os jogadores abrem quando a sessão some.
 (5) **Desempenho:** token sem `shadowBlur`, `Konva.pixelRatio` limitado, HUD sem `backdrop-blur` sobre o canvas, números flutuantes subindo por CSS, telas pré-carregadas com o navegador ocioso (logado: painel, ficha e mesa; visitante: só o Login, para a Home seguir sem `motion`).
 (6) **Anotado:** a **Quebra por fraqueza** com **escudos elementais** em `PROXIMOS-PASSOS.md` (muda regra, depende do Paulo). Versão **2.4.0**.
+
+### 08/12/2026 — Beta 2.5.0: dano rebalanceado e habilidades com ícone
+
+Requer `supabase/20_beta-2.5-dano-e-icones.sql` (antes de publicar o front: a tela pede a coluna `icon`).
+
+(1) **Dano rebalanceado:** simulando as fórmulas do servidor, um golpe tirava 3–5% da vida e cada inimigo levava 20–60 golpes. Agora dano, cura e escudo das habilidades têm **potência x3** (`POTENCIA` no `diceEngine` e no patch 20). Referência (jogador nível 4, Ataque 2, contra marionete comum nível 5 de 850 PV): ~9 golpes comuns, ~4 especiais ou ~2 supremas; o jogador cai depois de ~10 golpes de marionete comum ou ~5 de elite. O **ataque básico** virou 60% da comum (antes dava o mesmo dano de graça) e passou a usar o multiplicador de tier do inimigo. Dano contínuo (% do PV) e partículas não mudaram.
+(2) **Ícones:** ~70 ícones de RPG do game-icons.net (CC BY 3.0, via `react-icons/gi`; só os escolhidos entram no app) em `src/lib/abilityIcons.tsx`, por grupo (armas, elementos, magia, suporte, equipamento). O ícone fica em `abilities.icon` / `items.icon`; sem escolha, vale um padrão pelo tipo do efeito ou pelo espaço do item. O ícone ganha o **gradiente do elemento** (os mesmos da Home; prateado sem elemento), definido uma vez em `iconGradients.tsx`.
+(3) **Editar (só mestre):** habilidades na ficha do jogador e na do inimigo (mesmo formulário, já preenchido; habilidades antigas sem definição viram estruturadas ao salvar) e itens (espaços de equipamento e bolsa, botão Editar).
+(4) **Formulários mais limpos:** prévia com ícone e etiquetas no topo, seletor de ícones em grade, textos de explicação viraram dicas ao passar o mouse.
+(5) **Etiquetas de efeito:** o texto "Dano · Atordoamento…" virou etiquetas com ícone e cor por tipo (dano, cura, escudo, fortalecimento, enfraquecimento, controle…), com os danos contínuos e as partículas na cor do elemento.
+(6) **Combate:** o painel de ação mostra as habilidades em **grade de ícones** (nome curto e custo), com "Ponto vital" num botão único. Versão **2.5.0**.

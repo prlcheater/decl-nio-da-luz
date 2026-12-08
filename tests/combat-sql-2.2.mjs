@@ -153,4 +153,16 @@ await as(P1)
 await fails(`select vtt_move_token($1,0.5,0.5)`, [tA], /não está ativo/)
 console.log('OK: patch 19 — jogador move só o próprio token na própria vez; mestre move sempre')
 
+// Beta 2.5 (patch 20): aplica sobre a cadeia (duas vezes) e o básico continua funcionando.
+await db.exec(sql('20_beta-2.5-dano-e-icones.sql'))
+await db.exec(sql('20_beta-2.5-dano-e-icones.sql'))
+await as(M)
+await db.query(`update battle_sessions set status = 'active' where id = $1`, [S])
+await as(P1)
+const hp25 = await hp()
+const r25 = await rpc(`select combat_basic_attack($1,$2,$3,null) as r`, [uuid(), pA, pI])
+assert.equal(await hp(), hp25 - r25.effects[0].hp_loss)
+assert.ok(r25.effects[0].raw >= Math.round((3 + 40) * 1.8) && r25.effects[0].raw <= Math.round((3 + 80) * 1.8), 'básico = 60% da comum x3 (Ataque 4)')
+console.log('OK: patch 20 aplica; básico com a nova conta')
+
 console.log('\nTodos os testes da 2.2 e 2.4 passaram.')

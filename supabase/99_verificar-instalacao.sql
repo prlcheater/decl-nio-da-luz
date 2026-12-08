@@ -2,7 +2,7 @@
 -- Declínio da Luz — conferência da instalação (só leitura)
 -- ============================================================
 -- Cole no SQL Editor do Supabase e rode. Devolve uma tabela OK/FALTA
--- para as betas 1.6, 1.7, 1.9, 2.1, 2.2 e 2.4. Não altera nada.
+-- para as betas 1.6, 1.7, 1.9, 2.1, 2.2, 2.4 e 2.5. Não altera nada.
 
 with checks (ord, item, ok) as (
   select 1, '1.7 · coluna characters.lore',
@@ -94,6 +94,14 @@ with checks (ord, item, ok) as (
   select 23, '2.4 · jogador só move o token na própria vez',
          exists (select 1 from pg_proc
                   where proname = 'vtt_move_token' and pg_get_functiondef(oid) like '%combat_current_participant%')
+  union all
+  select 24, '2.5 · colunas abilities.icon e items.icon',
+         (select count(*) from information_schema.columns
+           where table_schema = 'public' and column_name = 'icon' and table_name in ('abilities','items')) = 2
+  union all
+  select 25, '2.5 · potência x3 no dano das habilidades',
+         exists (select 1 from pg_proc
+                  where proname = 'combat_use_ability' and pg_get_functiondef(oid) like '%v_cfg_die)) * 3 *%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

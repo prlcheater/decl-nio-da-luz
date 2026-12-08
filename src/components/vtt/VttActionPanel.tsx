@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Crosshair } from 'lucide-react'
+import { GameIcon, abilityElement } from '@/lib/abilityIcons'
 import { abilityEffects, isAbilityReady } from '@/lib/abilityDefinition'
 import { energyCost, isAbilityAvailable, type AbilityTier } from '@/lib/diceEngine'
 import type { AbilityRow, CooldownRow, Target } from '@/lib/combatTypes'
@@ -6,24 +8,16 @@ import type { AbilityRow, CooldownRow, Target } from '@/lib/combatTypes'
 /** Partículas acumuladas no alvo, por elemento (o que o "Executar" consome). */
 export type ParticleChip = { element: string; name: string; count: number; colors: [string, string] }
 
-function AbilityRowButton({ ability, cost, busy, estourar, onUse }: {
-  ability: AbilityRow
-  cost: number
-  busy: boolean
-  estourar: string | null
-  onUse: (ability: AbilityRow | null, pontoVital: boolean, estourar: string | null) => void
-}) {
-  const [pv, setPv] = useState(false)
+/** Botão de habilidade em grade: ícone com o gradiente do elemento, nome curto e custo. */
+function AbilityTile({ ability, cost, busy, onUse }: { ability: AbilityRow; cost: number; busy: boolean; onUse: () => void }) {
+  const kind = ability.abilities.definition?.effects[0]?.kind ?? ability.abilities.tipo_efeito
   return (
-    <div className="flex items-center gap-2">
-      <button disabled={busy} onClick={() => onUse(ability, pv, estourar)} className="flex min-h-11 flex-1 items-center justify-between gap-3 rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-left font-body text-sm text-neutral-200 transition-colors hover:border-neutral-500 disabled:opacity-50">
-        <span>{ability.abilities.name}</span>
-        <span className="text-xs text-neutral-500">{cost} PE</span>
-      </button>
-      <label title="Ponto vital" className="flex items-center gap-1 font-body text-[12px] text-neutral-500">
-        <input type="checkbox" checked={pv} onChange={(e) => setPv(e.target.checked)} /> PV
-      </label>
-    </div>
+    <button disabled={busy} onClick={onUse} title={ability.abilities.name}
+      className="group flex min-w-0 flex-col items-center gap-1 rounded-xl border border-neutral-800 bg-neutral-900/70 p-2 text-center transition-colors hover:border-neutral-500 active:scale-[0.97] disabled:opacity-50">
+      <GameIcon icon={ability.abilities.icon} element={abilityElement(ability.abilities.definition)} kind={kind} />
+      <span className="w-full truncate font-body text-[11px] leading-tight text-neutral-200">{ability.abilities.name}</span>
+      <span className="font-body text-[10px] tabular-nums text-sky-300/80">{cost} PE</span>
+    </button>
   )
 }
 
@@ -44,6 +38,7 @@ export default function VttActionPanel({ target, actorLabel, abilities, epCurren
 }) {
   const hostileTarget = target.side === 'inimigo'
   const [estourar, setEstourar] = useState<string | null>(null)
+  const [pontoVital, setPontoVital] = useState(false)
   const ready = abilities.filter((a) => isAbilityReady(a.abilities))
   const usable = ready.filter((a) => {
     const tier = a.abilities.type as AbilityTier
@@ -92,11 +87,20 @@ export default function VttActionPanel({ target, actorLabel, abilities, epCurren
         </div>
       )}
 
-      <div className="mt-3 flex flex-col gap-2">
-        {usable.map((a) => (
-          <AbilityRowButton key={a.ability_id} ability={a} cost={energyCost(a.abilities.type as AbilityTier, epMax)} busy={busy} estourar={estourar} onUse={onUse} />
-        ))}
-        {usable.length === 0 && <p className="font-body text-sm text-neutral-500">Nenhuma habilidade disponível para {target.label}.</p>}
+      {usable.length > 0 ? (
+        <div className="mt-3 grid grid-cols-3 gap-1.5">
+          {usable.map((a) => (
+            <AbilityTile key={a.ability_id} ability={a} cost={energyCost(a.abilities.type as AbilityTier, epMax)} busy={busy} onUse={() => onUse(a, pontoVital, estourar)} />
+          ))}
+        </div>
+      ) : <p className="mt-3 font-body text-sm text-neutral-500">Nenhuma habilidade disponível para {target.label}.</p>}
+      <div className="mt-2 flex flex-col gap-2">
+        {hostileTarget && usable.length > 0 && (
+          <button type="button" onClick={() => setPontoVital((v) => !v)} aria-pressed={pontoVital} title="Ponto vital: dobra o dano da próxima habilidade"
+            className={'flex items-center justify-center gap-1.5 rounded-full border px-3 py-1 font-body text-[12px] transition-colors ' + (pontoVital ? 'border-amber-300 text-amber-200' : 'border-neutral-700 text-neutral-400 hover:text-white')}>
+            <Crosshair size={13} /> Ponto vital {pontoVital ? 'ligado' : ''}
+          </button>
+        )}
         {hostileTarget && (
           <button
             disabled={busy || !basicAvailable}

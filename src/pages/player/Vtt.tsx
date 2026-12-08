@@ -332,7 +332,7 @@ export default function Vtt() {
   useEffect(() => {
     if (!currentCharacterId && !currentEnemyId) { setAbilities([]); return }
     let active = true
-    const select = 'ability_id, level, abilities(name, description, type, tipo_efeito, definition, combat_enabled)'
+    const select = 'ability_id, level, abilities(name, description, type, tipo_efeito, definition, combat_enabled, icon)'
     const query = currentCharacterId
       ? supabase.from('character_abilities').select(select).eq('character_id', currentCharacterId)
       : supabase.from('enemy_abilities').select(select).eq('enemy_id', currentEnemyId as string)

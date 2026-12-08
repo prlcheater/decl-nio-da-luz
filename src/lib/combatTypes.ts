@@ -103,7 +103,7 @@ export type EnemyInstanceData = {
 export type AbilityRow = {
   ability_id: string
   level: number
-  abilities: { name: string; description: string | null; type: AbilityTier; tipo_efeito: TipoEfeito; definition?: AbilityDefinition | null; combat_enabled?: boolean | null }
+  abilities: { name: string; description: string | null; type: AbilityTier; tipo_efeito: TipoEfeito; definition?: AbilityDefinition | null; combat_enabled?: boolean | null; icon?: string | null }
 }
 
 export type CooldownRow = { ability_id: string; last_used_round: number }

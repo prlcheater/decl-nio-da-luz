@@ -109,12 +109,12 @@ describe('dano de habilidade', () => {
     expect(r.danoBase).toBe(3)
     expect(r.danoTotal).toBe(83)
     expect(r.critico).toBe(true)
-    expect(r.danoFinal).toBe(166)
+    expect(r.danoFinal).toBe(498) // 83 × 3 (potência) × 2 (crítico)
   })
 
   it('ponto vital dobra junto com o crítico', () => {
     const r = calculateDamage({ tier: 'comum', nivelHabilidade: 1, statusEscalador: 4, pontoVital: true })
-    expect(r.danoFinal).toBe(332)
+    expect(r.danoFinal).toBe(996)
   })
 })
 

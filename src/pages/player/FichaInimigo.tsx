@@ -1,8 +1,10 @@
 import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
-import { saveAbility } from '@/lib/saveAbility'
+import { saveAbility, updateAbility } from '@/lib/saveAbility'
+import { GameIcon, abilityElement } from '@/lib/abilityIcons'
+import EffectChips from '@/components/EffectChips'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
 import DadosPanel from '@/components/DadosPanel'
-import { EFFECTS, type AbilityDefinition } from '@/lib/abilityDefinition'
+import { defaultEffect, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -43,12 +45,6 @@ const ABILITY_TIERS: { id: AbilityTier; label: string; color: string }[] = [
   { id: 'suprema', label: 'Suprema', color: '#f472b6' },
 ]
 
-const TIPO_EFEITO_META: { id: TipoEfeito; label: string; color: string }[] = [
-  { id: 'dano', label: 'Dano', color: '#dc2626' },
-  { id: 'cura', label: 'Cura', color: '#22c55e' },
-  { id: 'escudo', label: 'Escudo', color: '#5227FF' },
-]
-
 type EnemyRow = {
   id: string
   name: string
@@ -67,7 +63,7 @@ type EnemyRow = {
 type AbilityRow = {
   ability_id: string
   level: number
-  abilities: { name: string; description: string | null; type: AbilityTier; tipo_efeito: TipoEfeito; definition?: AbilityDefinition | null; combat_enabled?: boolean | null }
+  abilities: { name: string; description: string | null; type: AbilityTier; tipo_efeito: TipoEfeito; definition?: AbilityDefinition | null; combat_enabled?: boolean | null; icon?: string | null }
 }
 
 function Badge({ label, color }: { label: string; color: string }) {
@@ -89,6 +85,7 @@ export default function FichaInimigo() {
   const [enemy, setEnemy] = useState<EnemyRow | null | undefined>(undefined)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [abilities, setAbilities] = useState<AbilityRow[]>([])
+  const [editingAbility, setEditingAbility] = useState<string | null>(null)
   const [elements, setElements] = useState<{ id: string; name: string }[]>([])
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
@@ -109,7 +106,7 @@ export default function FichaInimigo() {
     if (!data) return
     const { data: abilityRows } = await supabase
       .from('enemy_abilities')
-      .select('ability_id, level, abilities(name, description, type, tipo_efeito, definition, combat_enabled)')
+      .select('ability_id, level, abilities(name, description, type, tipo_efeito, definition, combat_enabled, icon)')
       .eq('enemy_id', data.id)
     setAbilities((abilityRows as unknown as AbilityRow[]) ?? [])
   }
@@ -158,6 +155,12 @@ export default function FichaInimigo() {
 
   async function addAbility(value: AbilityInput) {
     await saveAbility('enemy', enemy!.id, value)
+    await load()
+  }
+
+  async function editAbility(abilityId: string, value: AbilityInput) {
+    await updateAbility('enemy', enemy!.id, abilityId, value)
+    setEditingAbility(null)
     await load()
   }
 
@@ -386,27 +389,42 @@ export default function FichaInimigo() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {abilities.map((a) => {
             const tierMeta = ABILITY_TIERS.find((t) => t.id === a.abilities.type) ?? ABILITY_TIERS[0]
-            const efeitoMeta = TIPO_EFEITO_META.find((t) => t.id === a.abilities.tipo_efeito) ?? TIPO_EFEITO_META[0]
+            if (editingAbility === a.ability_id) {
+              const definition: AbilityDefinition = a.abilities.definition ?? { version: 1, effects: [defaultEffect(a.abilities.tipo_efeito as EffectKind)] }
+              return (
+                <AbilityBuilder key={a.ability_id}
+                  initial={{ name: a.abilities.name, description: a.abilities.description ?? '', tier: a.abilities.type as AbilityTier, level: a.level, definition, icon: a.abilities.icon ?? null }}
+                  onAdd={(value) => editAbility(a.ability_id, value)}
+                  onCancel={() => setEditingAbility(null)}
+                />
+              )
+            }
             return (
               <GlowCard key={a.ability_id} contentClassName="p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-title font-semibold text-neutral-100">{a.abilities.name}</p>
-                  <span className="font-body text-xs text-neutral-500">Nv. {a.level}</span>
+                <div className="flex items-start gap-3">
+                  <GameIcon icon={a.abilities.icon} element={abilityElement(a.abilities.definition)} kind={a.abilities.definition?.effects[0]?.kind ?? a.abilities.tipo_efeito} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-title font-semibold leading-tight text-neutral-100">{a.abilities.name}</p>
+                      <span className="shrink-0 font-body text-xs text-neutral-500">Nv. {a.level}</span>
+                    </div>
+                    <div className="mt-1"><Badge label={tierMeta.label} color={tierMeta.color} /></div>
+                  </div>
                 </div>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <Badge label={tierMeta.label} color={tierMeta.color} />
-                  <Badge label={a.abilities.definition ? EFFECTS[a.abilities.definition.effects[0]?.kind] ?? 'Rascunho' : efeitoMeta.label} color={efeitoMeta.color} />
-                </div>
+                <div className="mt-2.5"><EffectChips definition={a.abilities.definition} fallbackKind={a.abilities.tipo_efeito} /></div>
                 <AbilityCombatStatus abilityId={a.ability_id} ability={a.abilities} canEdit onChanged={load} />
                 {a.abilities.description && (
                   <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">{a.abilities.description}</p>
                 )}
-                <button
-                  onClick={() => removeAbility(a.ability_id)}
-                  className="mt-3 flex items-center gap-1 font-body text-[12px] text-neutral-600 transition-colors duration-300 hover:text-red-400"
-                >
-                  <Trash2 size={11} strokeWidth={1.75} /> Remover
-                </button>
+                <div className="mt-3 flex items-center gap-4">
+                  <button onClick={() => setEditingAbility(a.ability_id)} className="font-body text-[12px] text-neutral-500 transition-colors duration-300 hover:text-white">Editar</button>
+                  <button
+                    onClick={() => removeAbility(a.ability_id)}
+                    className="flex items-center gap-1 font-body text-[12px] text-neutral-600 transition-colors duration-300 hover:text-red-400"
+                  >
+                    <Trash2 size={11} strokeWidth={1.75} /> Remover
+                  </button>
+                </div>
               </GlowCard>
             )
           })}
