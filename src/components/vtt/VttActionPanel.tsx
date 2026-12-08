@@ -56,7 +56,7 @@ export default function VttActionPanel({ target, actorLabel, abilities, epCurren
   const totalParticles = particles.reduce((sum, p) => sum + p.count, 0)
 
   return (
-    <div className="absolute inset-x-0 bottom-0 z-30 max-h-[62%] overflow-y-auto rounded-t-xl border-t border-neutral-700 bg-neutral-950/95 p-3 backdrop-blur sm:inset-x-auto sm:bottom-3 sm:right-3 sm:w-80 sm:rounded-xl sm:border short:bottom-1.5 short:right-1.5 short:max-h-[calc(100%-3.5rem)] short:w-72 short:p-2">
+    <div className="absolute inset-x-0 bottom-0 z-30 max-h-[62%] overflow-y-auto rounded-t-xl border-t border-neutral-700 bg-neutral-950/95 p-3 sm:inset-x-auto sm:bottom-3 sm:right-3 sm:w-80 sm:rounded-xl sm:border short:bottom-1.5 short:right-1.5 short:max-h-[calc(100%-3.5rem)] short:w-72 short:p-2">
       <div className="flex items-center justify-between">
         <p className="font-body text-xs uppercase tracking-wide text-neutral-400">{hostileTarget ? 'Atacar' : 'Apoiar'} {target.label}</p>
         <button onClick={onClose} className="font-body text-xs text-neutral-500 hover:text-white">Fechar</button>

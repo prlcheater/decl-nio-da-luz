@@ -348,3 +348,14 @@ Sem patch de banco.
 (5) **Celular:** jogador com o celular em pé vê "Gire o celular", com botão de tela cheia que tenta travar na horizontal (o botão de tela cheia também tenta). Na horizontal (`short:`, altura ≤ 500 px) o palco ocupa a tela toda e o HUD e o painel de ação ficam compactos. Tokens **15% maiores** em telas de toque.
 (6) **Extras:** aviso "Sua vez!" com vibração; PV/PE em números no HUD; tocar no mapa vazio ou Esc fecha o painel; avisos do jogador sobre o mapa.
 (7) **Home:** Aura igual aos outros cards (epíteto **"a plenitude"** e descrição curta), com cadeado no canto superior direito que explica "elemento restrito" ao passar o mouse ou tocar. Versão **2.3.0**.
+
+### 08/12/2026 — Beta 2.4.0: fila de turnos, resumo com MVP e movimento só na vez
+
+Requer `supabase/19_beta-2.4-mover-na-vez.sql`.
+
+(1) **Tela de combate reorganizada (base: Star Rail):** à esquerda, a **fila de turnos** (quem age em cima e maior, com "sua vez"/"agindo"; os próximos com anel azul ou vermelho; marcador "R n" onde começa a próxima rodada; abatidos apagados; tocar num retrato dá um pulso no token). Topo direito: tela cheia/voltar e os inimigos. Base esquerda: o grupo, com o seu personagem maior e PV/PE em números, e quem age levemente erguido. Base direita: os botões do turno ("Encerrar meu turno"/"Próximo turno" e o dado de "Testar traço" num menu). Avisos no topo central. O cabeçalho do mestre perdeu a lista de nomes (a fila substitui).
+(2) **Seta de turno acompanha o personagem:** durante o arraste (direto no DOM, sem re-render) e nos movimentos remotos (no ritmo de 90 ms do token).
+(3) **Movimento só na vez:** o jogador só arrasta o próprio token no próprio turno; o mestre move qualquer um a qualquer hora. O servidor garante (patch 19: `vtt_move_token` confere a vez e o combate ativo; escrita direta em `battle_tokens` só pelo mestre). Se o servidor recusar, o token volta e aparece o aviso.
+(4) **Resumo do fim do combate:** quando o mestre encerra, abre para todos um pop-up com o **MVP** (pontos = dano + cura × 1,5 + dano aguentado × 0,5 de quem terminou de pé), 3 destaques (**Maior dano**, **Maior golpe** e **Suporte** se houve cura, senão **Muralha**) e uma tabela por personagem (dano, dano/turno, cura, recebido, pontos). A conta é `src/lib/combatSummary.ts` (com teste), sobre o `battle_actions` do combate; os jogadores abrem quando a sessão some.
+(5) **Desempenho:** token sem `shadowBlur`, `Konva.pixelRatio` limitado, HUD sem `backdrop-blur` sobre o canvas, números flutuantes subindo por CSS, telas pré-carregadas com o navegador ocioso (logado: painel, ficha e mesa; visitante: só o Login, para a Home seguir sem `motion`).
+(6) **Anotado:** a **Quebra por fraqueza** com **escudos elementais** em `PROXIMOS-PASSOS.md` (muda regra, depende do Paulo). Versão **2.4.0**.

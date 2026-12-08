@@ -1,4 +1,4 @@
-// Teste da Beta 2.2 em Postgres local (PGlite, em memória). Não toca no Supabase.
+// Teste das Betas 2.2 e 2.4 em Postgres local (PGlite, em memória). Não toca no Supabase.
 // Aplica a cadeia inteira de patches (01 → 18, menos o 10, que é Storage) e
 // confere o ataque básico e as partículas/estouro.
 // Uso: npm i --prefix <pasta-temporária> @electric-sql/pglite@0.2.17
@@ -130,4 +130,27 @@ assert.ok(tick && tick.hp_loss >= 0, 'tick no início do turno do alvo')
 assert.equal(await hp(), hpBeforeTick - tick.hp_loss)
 console.log('OK: dano contínuo aplica e paga o tick no turno do alvo')
 
-console.log('\nTodos os testes da 2.2 passaram.')
+// Beta 2.4 (patch 19): jogador só move o próprio token, e só na própria vez.
+await db.exec(sql('19_beta-2.4-mover-na-vez.sql'))
+await db.exec(sql('19_beta-2.4-mover-na-vez.sql'))
+await as(M)
+const mapId = await val(`insert into battle_maps(battle_session_id) values ($1) returning id`, [S])
+const tA = await val(`insert into battle_tokens(battle_session_id,map_id,participant_id,label) values ($1,$2,$3,'Aya') returning id`, [S, mapId, pA])
+const tI = await val(`insert into battle_tokens(battle_session_id,map_id,participant_id,label) values ($1,$2,$3,'Sentinela') returning id`, [S, mapId, pI])
+assert.equal(await val(`select combat_current_participant($1)`, [S]), pI, 'agora é a vez da Sentinela')
+await as(P1)
+await fails(`select vtt_move_token($1,0.2,0.2)`, [tA], /na sua vez/)
+await fails(`select vtt_move_token($1,0.2,0.2)`, [tI], /Sem permissão/)
+await as(M)
+await db.query(`select vtt_move_token($1,0.9,0.9)`, [tI])
+await db.query(`select combat_next_turn($1,1)`, [S])
+await as(P1)
+await db.query(`select vtt_move_token($1,0.25,0.75)`, [tA])
+assert.equal(await val(`select x from battle_tokens where id = $1`, [tA]), 0.25)
+await as(M)
+await db.query(`update battle_sessions set status = 'ended' where id = $1`, [S])
+await as(P1)
+await fails(`select vtt_move_token($1,0.5,0.5)`, [tA], /não está ativo/)
+console.log('OK: patch 19 — jogador move só o próprio token na própria vez; mestre move sempre')
+
+console.log('\nTodos os testes da 2.2 e 2.4 passaram.')

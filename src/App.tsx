@@ -1,6 +1,6 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { useLocation, Navigate, Route, Routes } from 'react-router-dom'
-import { AuthProvider } from '@/lib/AuthContext'
+import { AuthProvider, useAuth } from '@/lib/AuthContext'
 import Navbar from '@/components/Navbar'
 import VersionBadge from '@/components/VersionBadge'
 import SmoothScroll from '@/components/SmoothScroll'
@@ -13,26 +13,61 @@ import Home from '@/pages/Home'
 // Fundo WebGL decorativo: entra num arquivo à parte, sem atrasar a primeira pintura.
 const SiteBackground = lazy(() => import('@/components/SiteBackground'))
 
-const Codex = lazy(() => import('@/pages/Codex'))
-const Livro = lazy(() => import('@/pages/Livro'))
-const Login = lazy(() => import('@/pages/Login'))
-const PlayerHome = lazy(() => import('@/pages/player/PlayerHome'))
-const MinhaFicha = lazy(() => import('@/pages/player/MinhaFicha'))
+// Importadores nomeados: a mesma função serve ao lazy() e ao pré-carregamento.
+const loadCodex = () => import('@/pages/Codex')
+const loadLivro = () => import('@/pages/Livro')
+const loadLogin = () => import('@/pages/Login')
+const loadPlayerHome = () => import('@/pages/player/PlayerHome')
+const loadMinhaFicha = () => import('@/pages/player/MinhaFicha')
+const loadVtt = () => import('@/pages/player/Vtt')
+
+const Codex = lazy(loadCodex)
+const Livro = lazy(loadLivro)
+const Login = lazy(loadLogin)
+const PlayerHome = lazy(loadPlayerHome)
+const MinhaFicha = lazy(loadMinhaFicha)
 const CriarFicha = lazy(() => import('@/pages/player/CriarFicha'))
 const PainelMestre = lazy(() => import('@/pages/player/PainelMestre'))
 const PainelElementalistas = lazy(() => import('@/pages/player/PainelElementalistas'))
 const PainelInimigos = lazy(() => import('@/pages/player/PainelInimigos'))
 const FichaInimigo = lazy(() => import('@/pages/player/FichaInimigo'))
-const Vtt = lazy(() => import('@/pages/player/Vtt'))
+const Vtt = lazy(loadVtt)
 const CentralDados = lazy(() => import('@/pages/player/CentralDados'))
 
 const guard = (node: ReactNode) => <ProtectedRoute>{node}</ProtectedRoute>
+
+/**
+ * Navegação sem "Carregando…": com o navegador ocioso, baixa as telas mais
+ * prováveis (visitante: Login; logado: painel, ficha e mesa).
+ * Respeita a economia de dados do celular.
+ */
+function RoutePrefetch() {
+  const { session, loading } = useAuth()
+  const loggedIn = !!session
+  useEffect(() => {
+    if (loading) return
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    if (conn?.saveData) return
+    // Visitante: só o Login (Codex e Livro puxam o motion, que a Home evita de propósito).
+    const loaders = loggedIn ? [loadPlayerHome, loadMinhaFicha, loadVtt] : [loadLogin]
+    const run = () => { for (const load of loaders) void load().catch(() => {}) }
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 4000 })
+      return () => w.cancelIdleCallback?.(id)
+    }
+    const t = setTimeout(run, 2500)
+    return () => clearTimeout(t)
+  }, [loggedIn, loading])
+  return null
+}
 
 export default function App() {
   const { pathname } = useLocation()
   const inVtt = pathname.startsWith('/player/vtt')
   return (
     <AuthProvider>
+      <RoutePrefetch />
       {!inVtt && <SmoothScroll />}
       {!inVtt && <Suspense fallback={null}><SiteBackground /></Suspense>}
       <DiceFeedHost />

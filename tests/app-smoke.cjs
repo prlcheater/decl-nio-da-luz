@@ -32,6 +32,11 @@ function freshState(role) {
     ],
     char: { id: 'char-1', user_id: userId, name: 'Veigas', title: 'Vigia', level: 10, xp_progress: 0, portrait_url: null, credits: 0, cifras: 0, hp_current: 1000, ep_current: 500, attack: 4, resistance: 3, agility: 2, intellect: 3, charisma: 2, lore: '', status: 'active', classes: { name: 'Sentinela' }, elements: { name: 'Élix' } },
     inst: { id: 'inst-1', enemy_id: 'enemy-1', status: 'active', hp_current: 1500, ep_current: 300, enemies: { name: 'Sentinela', portrait_url: null, tier: 'comum', level: 10, attack: 3, resistance: 1, agility: 1, intellect: 2, charisma: 1 } },
+    actions: [
+      { actor_participant_id: 'p-a', kind: 'ability', round_number: 1, result: { effects: [{ kind: 'dano', target: 'p-e', target_name: 'Sentinela', hp_loss: 42 }] } },
+      { actor_participant_id: 'p-e', kind: 'ability', round_number: 1, result: { effects: [{ kind: 'dano', target: 'p-a', target_name: 'Veigas', hp_loss: 20 }] } },
+      { actor_participant_id: 'p-a', kind: 'turn', round_number: 1, result: { ticks: [] } },
+    ],
     ability: { ability_id: 'ab-1', level: 1, abilities: { name: 'Pulso', description: null, type: 'comum', tipo_efeito: 'dano', definition: null, combat_enabled: true } },
   }
 }
@@ -58,7 +63,11 @@ async function newContext(browser, state) {
     if (!state) result = []
     else if (url.pathname.includes('/auth/')) result = user
     else if (name === 'profiles') result = [{ id: userId, username: 'Veigas', avatar_url: null, role: state.role }]
-    else if (name === 'battle_sessions') result = [state.battle]
+    else if (name === 'battle_sessions') {
+      if (method === 'PATCH') { Object.assign(state.battle, body); result = [] }
+      else result = state.battle.status === 'active' ? [state.battle] : []
+    }
+    else if (name === 'battle_actions') result = state.actions
     else if (name === 'battle_maps') result = [state.map]
     else if (name === 'battle_tokens') result = state.tokens
     else if (name === 'battle_participants') result = state.participants
@@ -159,6 +168,15 @@ async function main() {
       assert.equal(state.calls[0].name, 'combat_next_turn')
       assert.deepEqual(errors, [], 'erros no VTT do mestre')
       console.log('OK: VTT do mestre — turno avança na hora (sem Realtime) e o tick aparece')
+      // Fila de turnos e fim do combate com resumo e MVP.
+      await page.getByRole('navigation', { name: 'Ordem dos turnos' }).waitFor()
+      page.once('dialog', (d) => d.accept())
+      await page.getByRole('button', { name: 'Encerrar combate' }).click()
+      await page.getByText('MVP do combate').waitFor({ timeout: 5000 })
+      await page.getByText('Maior golpe').waitFor()
+      assert.equal(state.battle.status, 'ended')
+      assert.deepEqual(errors, [], 'erros no fim do combate')
+      console.log('OK: fila de turnos na tela; encerrar abre o resumo com MVP')
       await context.close()
     }
 
