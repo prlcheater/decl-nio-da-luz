@@ -62,8 +62,8 @@ export const ELEMENTS: ElementEntry[] = [
   { name: 'Umbra', epithet: 'a escuridão', desc: 'Mistério e ocultação.', icon: MoonStar, gradient: ['#C0C0C0', '#71717A'] },
   {
     name: 'Aura',
-    epithet: 'a luz',
-    desc: 'Elemento de potencial supremo, disponível apenas para pouquíssimos usuários devido ao seu imenso poder.',
+    epithet: 'a plenitude',
+    desc: 'Potencial supremo e raridade.',
     icon: Sun,
     restricted: true,
     gradient: ['#D4AF37', '#F5E1A4'],

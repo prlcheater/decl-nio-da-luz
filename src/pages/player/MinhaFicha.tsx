@@ -3,7 +3,7 @@ import { saveAbility } from '@/lib/saveAbility'
 import { describeBonuses, describeTraitBonuses, ITEM_QUALITIES, ITEM_TRAITS, qualityMeta, totalBonuses, type ItemQualityId, type ItemTraitId } from '@/lib/items'
 import { conditionsForElement, dotBonusForQuality, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
-import { ABILITY_ELEMENTS, ATTRIBUTES, abilityEffects, abilityScaler, EFFECTS, isAbilityReady, type AbilityDefinition } from '@/lib/abilityDefinition'
+import { ABILITY_ELEMENTS, ATTRIBUTES, EFFECTS, isAbilityReady, type AbilityDefinition } from '@/lib/abilityDefinition'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -28,21 +28,19 @@ import {
   KeyRound,
   LogOut,
 } from 'lucide-react'
-import { useAuth } from '@/lib/AuthContext'
+import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
 import DadosPanel from '@/components/DadosPanel'
 import ImageCropModal from '@/components/ImageCropModal'
 import { ELEMENTS, CLASSES, GRADIENT_COLORS } from '@/lib/gameData'
-import {
+import {
   MAX_LEVEL,
   calculateEpMax,
   calculateHpMax,
-  calculateDamage,
-  energyCost,
+  energyCost,
   type AbilityTier,
-  type DamageResult,
   type TipoEfeito,
 } from '@/lib/diceEngine'
 
@@ -205,6 +203,14 @@ export default function MinhaFicha() {
   const [hasActiveBattle, setHasActiveBattle] = useState(false)
   const [showNoBattleHint, setShowNoBattleHint] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  // Habilidades só são usadas na mesa de combate (VTT), com combate ativo.
+  const [combatActive, setCombatActive] = useState(false)
+  useEffect(() => {
+    let active = true
+    supabase.from('battle_sessions').select('id').eq('status', 'active').limit(1)
+      .then(({ data }) => { if (active) setCombatActive(!!data?.length) })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     async function checkBattle() {
@@ -316,14 +322,6 @@ export default function MinhaFicha() {
   async function addAbility(value: AbilityInput) {
     await saveAbility('character', character!.id, value)
     await loadCharacter()
-  }
-
-  async function spendEnergy(cost: number) {
-    persist({ ep_current: Math.max(0, character!.ep_current - cost) })
-  }
-
-  async function applyHeal(amount: number, max: number) {
-    persist({ hp_current: Math.min(max, character!.hp_current + amount) })
   }
 
   async function removeAbility(abilityId: string) {
@@ -528,11 +526,9 @@ export default function MinhaFicha() {
                 character={character}
                 epMax={epMax}
                 canEdit={canEdit}
-                canAct={canAct}
+                showCombatLink={canAct && combatActive}
                 onRemove={() => removeAbility(a.ability_id)}
                 onChanged={loadCharacter}
-                onSpendEnergy={spendEnergy}
-                onApplyHeal={(amount) => applyHeal(amount, hpMax)}
               />
             ))}
             {canEdit && <AbilityBuilder onAdd={addAbility} />}
@@ -694,54 +690,24 @@ function AbilityCard({
   character,
   epMax,
   canEdit,
-  canAct,
+  showCombatLink,
   onRemove,
   onChanged,
-  onSpendEnergy,
-  onApplyHeal,
 }: {
   row: AbilityRow
   character: CharacterRow
   epMax: number
   canEdit: boolean
-  canAct: boolean
+  /** Combate ativo e a ficha é do usuário (ou do mestre): aponta para a mesa. */
+  showCombatLink: boolean
   onRemove: () => void
   onChanged: () => void
-  onSpendEnergy: (cost: number) => void
-  onApplyHeal: (amount: number) => void
 }) {
   const tier = ABILITY_TIERS.find((t) => t.id === row.abilities.type) ?? ABILITY_TIERS[0]
   const tipoEfeito = (row.abilities.tipo_efeito ?? 'dano') as TipoEfeito
   const efeitoMeta = TIPO_EFEITO_META.find((e) => e.id === tipoEfeito) ?? TIPO_EFEITO_META[0]
-  const tierId = row.abilities.type as AbilityTier
-  const cost = energyCost(tierId, epMax)
+  const cost = energyCost(row.abilities.type as AbilityTier, epMax)
   const insufficientEnergy = character.ep_current < cost
-  // Fora do combate só há rolagem simples de dano/cura. Barreira, buffs e debuffs existem apenas no combate.
-  const usableOutsideCombat = isAbilityReady(row.abilities) && abilityEffects(row.abilities).length === 1 && ['dano', 'cura'].includes(abilityEffects(row.abilities)[0].kind)
-
-  const [pontoVital, setPontoVital] = useState(false)
-  const [result, setResult] = useState<DamageResult | null>(null)
-  const [applied, setApplied] = useState(false)
-
-  function use() {
-    if (insufficientEnergy || !usableOutsideCombat) return
-    const statusKey = abilityScaler(row.abilities)
-    const r = calculateDamage({
-      tier: tierId,
-      nivelHabilidade: row.level,
-      statusEscalador: character[statusKey],
-      pontoVital,
-    })
-    setResult(r)
-    setApplied(false)
-    onSpendEnergy(cost)
-  }
-
-  function apply() {
-    if (!result) return
-    onApplyHeal(result.danoFinal)
-    setApplied(true)
-  }
 
   return (
     <GlowCard contentClassName="p-5">
@@ -756,44 +722,15 @@ function AbilityCard({
       <AbilityCombatStatus abilityId={row.ability_id} ability={row.abilities} canEdit={canEdit} onChanged={onChanged} />
       <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">{row.abilities.description}</p>
 
-      {canAct && usableOutsideCombat && (
-        <div className="mt-3 border-t border-neutral-800 pt-3">
-          <label className="flex items-center gap-1.5 font-body text-[12px] text-neutral-500">
-            <input type="checkbox" checked={pontoVital} onChange={(e) => setPontoVital(e.target.checked)} />
-            Ponto vital identificado?
-          </label>
-          <div className="mt-2 flex items-center gap-2">
-            <button
-              onClick={use}
-              disabled={insufficientEnergy}
-              className="rounded bg-white px-3 py-1.5 font-body text-xs font-semibold text-neutral-950 disabled:opacity-40"
-            >
-              Usar ({cost} PE)
-            </button>
-            {insufficientEnergy && <span className="font-body text-[12px] text-red-400">Energia insuficiente</span>}
-          </div>
-          {result && (
-            <div className="mt-3 rounded border border-neutral-800 bg-neutral-950/60 p-3">
-              <div className="flex items-center gap-2">
-                <p className="font-title text-lg font-bold text-neutral-100">{result.danoFinal}</p>
-                <span className="font-body text-[12px] uppercase tracking-wide text-neutral-500">{efeitoMeta.label}</span>
-                {result.critico && <CategoryTag id="crit" label="Crítico!" color="#eab308" />}
-              </div>
-              {tipoEfeito !== 'dano' ? (
-                <button
-                  onClick={apply}
-                  disabled={applied}
-                  className="mt-2 font-body text-[12px] text-neutral-400 transition-colors duration-300 hover:text-white disabled:opacity-40"
-                >
-                  {applied ? 'Aplicado em mim' : 'Aplicar em mim'}
-                </button>
-              ) : (
-                <p className="mt-1 font-body text-[12px] text-neutral-600">Aplique manualmente no alvo.</p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-800 pt-3 font-body text-[12px]">
+        <span className="text-neutral-500">Custo: {cost} PE</span>
+        {insufficientEnergy && <span className="text-red-400">Energia insuficiente</span>}
+        {showCombatLink && isAbilityReady(row.abilities) && (
+          <Link to="/player/vtt" className="ml-auto text-violet-300 transition-colors hover:text-white">
+            Usar na mesa de combate →
+          </Link>
+        )}
+      </div>
 
       {canEdit && (
         <button

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
+import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { BattleMapRow, TokenRow } from '@/lib/vttTypes'
 import type { BattleRow, CharacterData, EffectRow, EnemyInstanceData, ParticipantRow } from '@/lib/combatTypes'
@@ -53,6 +53,9 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
   const idsRef = useRef<{ chars: string[]; insts: string[] }>({ chars: [], insts: [] })
   const onActionRef = useRef(onAction)
   onActionRef.current = onAction
+  const channelRef = useRef<RealtimeChannel | null>(null)
+  // Token que este cliente está arrastando: posições remotas dele são ignoradas.
+  const draggingRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!enabled) return
@@ -141,6 +144,13 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
     if (battleId) {
       const filter = 'battle_session_id=eq.' + battleId
       channel
+        // Movimento ao vivo: posição transmitida durante o arraste (~30 por segundo),
+        // sem passar pelo banco. O banco grava só ao soltar.
+        .on('broadcast', { event: 'token-move' }, ({ payload }) => {
+          const { id, x, y } = payload as { id: string; x: number; y: number }
+          if (draggingRef.current === id) return
+          setTokens((prev) => prev.map((t) => (t.id === id ? { ...t, x, y } : t)))
+        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'battle_tokens', filter }, (payload: RealtimePostgresChangesPayload<TokenRow>) => {
           if (payload.eventType === 'DELETE') {
             const gone = (payload.old as Partial<TokenRow>).id
@@ -148,6 +158,7 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
             return
           }
           const row = payload.new
+          if (draggingRef.current === row.id) return
           setTokens((prev) => {
             const i = prev.findIndex((t) => t.id === row.id)
             if (i < 0) return [...prev, row]
@@ -166,10 +177,20 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
         })
     }
     channel.subscribe()
-    return () => { supabase.removeChannel(channel) }
+    channelRef.current = channel
+    return () => {
+      channelRef.current = null
+      supabase.removeChannel(channel)
+    }
   }, [enabled, battleId, reload, refreshEffects, refreshVitals])
+
+  /** Transmite a posição de um token (normalizada 0–1) para os outros clientes. */
+  const broadcastMove = useCallback((id: string, x: number, y: number, dragging: boolean) => {
+    draggingRef.current = dragging ? id : null
+    void channelRef.current?.send({ type: 'broadcast', event: 'token-move', payload: { id, x, y } })
+  }, [])
 
   const patchBattle = useCallback((patch: Partial<BattleRow>) => setBattle((prev) => (prev ? { ...prev, ...patch } : prev)), [])
 
-  return { battle, patchBattle, map, tokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects }
+  return { battle, patchBattle, broadcastMove, map, tokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects }
 }

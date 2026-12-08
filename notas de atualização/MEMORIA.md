@@ -336,3 +336,15 @@ Revisão crítica do código da 2.1 (feita com outro modelo) e conserto do que e
 (3) **VTT:** dados e Realtime saíram para `useVttData` — carga completa só ao abrir; tokens e sessão aplicam o próprio payload, cada ação em `battle_actions` atualiza só PV/PE e efeitos, tudo filtrado pelo combate ativo. Resultado: o **PV dos outros jogadores atualiza na hora** (antes só no próximo evento) e **todos veem os números flutuantes**, não só quem agiu (dano somado por alvo; cura em verde). O desempate de iniciativa usa a mesma ordem do servidor (bytes, `collate "C"`), então a seta e o "Encerrar meu turno" não divergem mais em empates. Tokens memoizados e mapa numa camada separada (arrastar não redesenha o mapa).
 (4) **Mais leve:** `GradientText` anima só com CSS (sem JS por quadro e sem `backdrop-filter`), o que tira o `motion` (~98 kB) da Home; o overlay de dados carrega sob demanda e só abre canal com alguém logado (um canal por aba, antes um por rolagem); o fundo Topography virou arquivo à parte; o segundo client do Supabase nasce só ao criar ficha; o favicon caiu de 264 kB (2000 px) para 6 kB (128 px). JS da primeira visita: ~770 kB → ~596 kB.
 (5) **Higiene:** removidos `reactions.ts` (catálogo que nada lia), tipos e funções sem uso (`ActionResult`, toasts do combate legado, `abilityTargeting`, `VttSlot`, `traitLabel`), CSS morto do combate antigo e os logs soltos da raiz; `App.tsx` com rotas condensadas; `npm audit fix` (20 → 8 vulnerabilidades). README corrigido (rolagens de dano já são do servidor) e com o teste de banco. Versão **2.2.0**.
+
+### 07/12/2026 — Beta 2.3.0: VTT para celular, movimento fluido e ficha sem "usar"
+
+Sem patch de banco.
+
+(1) **Ficha:** saíram os botões de usar habilidade, gastar PE e curar. Cada habilidade mostra o custo e, **só com combate ativo**, o link "Usar na mesa de combate →". Habilidade agora só se usa no VTT.
+(2) **Preparar combate (mestre):** aliados e inimigos são escolhidos pelo **retrato**. Tocar num aliado marca ou desmarca; tocar num inimigo soma uma cópia (contador e botão −). O seletor de mapa ficou sem o texto "16:9" e saíram linhas/colunas (o banco usa o padrão 20×12).
+(3) **Movimento em tempo real:** enquanto arrasta, a posição vai por *broadcast* do Realtime (~30 por segundo, sem passar pelo banco). Quem assiste vê o token deslizar com uma interpolação de 90 ms. O banco grava só ao soltar. Antes eram ~2 s.
+(4) **Seta de turno:** fica ancorada acima do anel do token (não entra mais no ícone no PC), mais grossa.
+(5) **Celular:** jogador com o celular em pé vê "Gire o celular", com botão de tela cheia que tenta travar na horizontal (o botão de tela cheia também tenta). Na horizontal (`short:`, altura ≤ 500 px) o palco ocupa a tela toda e o HUD e o painel de ação ficam compactos. Tokens **15% maiores** em telas de toque.
+(6) **Extras:** aviso "Sua vez!" com vibração; PV/PE em números no HUD; tocar no mapa vazio ou Esc fecha o painel; avisos do jogador sobre o mapa.
+(7) **Home:** Aura igual aos outros cards (epíteto **"a plenitude"** e descrição curta), com cadeado no canto superior direito que explica "elemento restrito" ao passar o mouse ou tocar. Versão **2.3.0**.

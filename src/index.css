@@ -97,13 +97,29 @@ h6 {
 }
 
 /* Indicador de turno do VTT: seta roxa com balanço suave (leve, sem Konva). */
+/* `top` já é a borda de cima do token: a seta fica inteira acima dele e sobe ~9px. */
 @keyframes vtt-turn-bob {
-  0%, 100% { transform: translate(-50%, -46px); opacity: 0.85; }
-  50% { transform: translate(-50%, -57px); opacity: 1; }
+  0%, 100% { transform: translate(-50%, -100%); opacity: 0.85; }
+  50% { transform: translate(-50%, calc(-100% - 9px)); opacity: 1; }
 }
 .vtt-turn-marker {
-  transform: translate(-50%, -46px);
+  transform: translate(-50%, -100%);
   animation: vtt-turn-bob 1.6s ease-in-out infinite;
 }
+
+/* Celular em pé: aviso para girar (só jogador; ver RotateHint em Vtt.tsx). */
+.vtt-rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .vtt-rotate { display: flex; }
+}
+@keyframes vtt-rotate-turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+.vtt-rotate-icon { animation: vtt-rotate-turn 2s ease-in-out infinite; }
+
+@keyframes vtt-myturn-pop {
+  0% { opacity: 0; transform: scale(0.8); }
+  15%, 75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+.vtt-myturn { animation: vtt-myturn-pop 1.8s ease-out forwards; }
 
 @media (max-width: 639px) { .character-sheet .border-glow-card, .combat-page .border-glow-card { --glow-padding: 12px !important; } }

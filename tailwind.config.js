@@ -3,6 +3,10 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      screens: {
+        // Celular na horizontal (tela baixa): o VTT compacta HUD e painéis.
+        short: { raw: '(max-height: 500px)' },
+      },
       colors: {
         base: '#101010',
       },

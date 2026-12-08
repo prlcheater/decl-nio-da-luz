@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, Maximize, Minimize } from 'lucide-react'
+import { ChevronDown, Maximize, Minimize, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Image as KonvaImage, Layer, Stage, Text as KonvaText } from 'react-konva'
+import type { KonvaEventObject } from 'konva/lib/Node'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, damageSeverity, resolveTest } from '@/lib/diceEngine'
@@ -25,6 +26,10 @@ const ENEMY_RING: Record<string, { color: string; glow: string }> = {
 }
 const BASE_TOKEN_RADIUS = 0.022
 const TIER_TOKEN_MULT: Record<string, number> = { comum: 1, elite: 1.25, boss: 1.5625 }
+// Em telas de toque os tokens ficam 15% maiores (mais fáceis de tocar e de ver).
+const IS_TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+const TOUCH_SCALE = IS_TOUCH ? 1.15 : 1
+const DRAG_BROADCAST_MS = 33
 const TOAST_MS = 4200
 const DEFAULT_PARTICLE_COLORS: [string, string] = ['#8b5cf6', '#6d28d9']
 
@@ -46,6 +51,30 @@ function enemyEpMax(i: EnemyInstanceData) {
   return Math.round(calculateEpMax({ intellect: i.enemies.intellect, level: i.enemies.level }) * vidaMult(i.enemies.tier))
 }
 const pct = (cur: number, max: number) => String(max > 0 ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0) + '%'
+function tokenRadius(mapWidth: number, tier: string | null) {
+  return Math.max(12, mapWidth * BASE_TOKEN_RADIUS * (tier ? TIER_TOKEN_MULT[tier] ?? 1 : 1)) * TOUCH_SCALE
+}
+
+// Celular em pé: a mesa pede para girar (o layout é pensado na horizontal).
+// Só CSS decide quando aparece (.vtt-rotate em index.css), então reage na hora.
+function RotateHint() {
+  async function goLandscape() {
+    try {
+      await document.documentElement.requestFullscreen()
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+      await orientation.lock?.('landscape')
+    } catch { /* iOS não deixa travar: o aviso continua até girar */ }
+  }
+  return (
+    <div className="vtt-rotate fixed inset-0 z-[90] flex-col items-center justify-center gap-4 bg-neutral-950/95 px-8 text-center backdrop-blur">
+      <Smartphone size={44} strokeWidth={1.5} className="vtt-rotate-icon text-violet-300" />
+      <p className="font-title text-lg font-bold">Gire o celular</p>
+      <p className="font-body text-sm text-neutral-400">A mesa de combate foi feita para jogar na horizontal.</p>
+      <button onClick={goLandscape} className="rounded-full bg-white px-5 py-2 font-body text-sm font-semibold text-neutral-950">Tela cheia na horizontal</button>
+      <Link to="/player" className="font-body text-xs text-neutral-500">Voltar</Link>
+    </div>
+  )
+}
 
 type Toast = { id: string; targetId: string; amount: number; color: string }
 
@@ -128,7 +157,7 @@ export default function Vtt() {
     else showResult(row.id, (row.result.effects as ActionEffect[] | undefined) ?? [])
   }, [showResult])
 
-  const { battle, patchBattle, map, tokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects } = useVttData(!authLoading, onAction)
+  const { battle, patchBattle, broadcastMove, map, tokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects } = useVttData(!authLoading, onAction)
 
   const { ref: containerRef, size } = useElementSize<HTMLDivElement>()
   // Fallback garante que o Stage nunca nasce 0x0 (evita o erro de drawImage).
@@ -157,8 +186,14 @@ export default function Vtt() {
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
   function toggleFullscreen() {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-    else document.documentElement.requestFullscreen().catch(() => {})
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return }
+    document.documentElement.requestFullscreen()
+      .then(() => {
+        if (!IS_TOUCH) return
+        const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+        return orientation.lock?.('landscape')
+      })
+      .catch(() => {})
   }
 
   const participantsById = useMemo(() => new Map(participants.map((p) => [p.id, p] as const)), [participants])
@@ -272,15 +307,52 @@ export default function Vtt() {
     setSelectedId(participantId)
   }, [])
 
-  const onTokenMove = useCallback((participantId: string, px: number, py: number) => {
+  const toNormalized = useCallback((participantId: string, px: number, py: number) => {
     const { mapRect: rect, tokens: list } = live.current
     const token = list.find((t) => t.participant_id === participantId)
-    if (!token) return
-    const x = clamp01((px - rect.x) / Math.max(1, rect.w))
-    const y = clamp01((py - rect.y) / Math.max(1, rect.h))
-    setTokens((prev) => prev.map((t) => (t.id === token.id ? { ...t, x, y } : t)))
-    void supabase.rpc('vtt_move_token', { p_token_id: token.id, p_x: x, p_y: y })
-  }, [setTokens])
+    if (!token) return null
+    return { token, x: clamp01((px - rect.x) / Math.max(1, rect.w)), y: clamp01((py - rect.y) / Math.max(1, rect.h)) }
+  }, [])
+
+  // Enquanto arrasta, a posição vai por broadcast (~30x/s, sem passar pelo banco);
+  // os outros veem o token deslizar em tempo real. O banco só grava ao soltar.
+  const lastDragSent = useRef(0)
+  const onTokenDrag = useCallback((participantId: string, px: number, py: number) => {
+    const now = performance.now()
+    if (now - lastDragSent.current < DRAG_BROADCAST_MS) return
+    lastDragSent.current = now
+    const n = toNormalized(participantId, px, py)
+    if (n) broadcastMove(n.token.id, n.x, n.y, true)
+  }, [toNormalized, broadcastMove])
+
+  const onTokenMove = useCallback((participantId: string, px: number, py: number) => {
+    const n = toNormalized(participantId, px, py)
+    if (!n) return
+    broadcastMove(n.token.id, n.x, n.y, false)
+    setTokens((prev) => prev.map((t) => (t.id === n.token.id ? { ...t, x: n.x, y: n.y } : t)))
+    void supabase.rpc('vtt_move_token', { p_token_id: n.token.id, p_x: n.x, p_y: n.y })
+  }, [toNormalized, broadcastMove, setTokens])
+
+  // Toque/clique no mapa vazio ou Esc fecha o painel de ação.
+  const onStagePointer = useCallback((e: KonvaEventObject<MouseEvent | TouchEvent>) => {
+    if (e.target === e.target.getStage()) setSelectedId(null)
+  }, [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelectedId(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // "Sua vez!": aviso grande + vibração quando o turno passa para o meu personagem.
+  const myParticipantId = myParticipant?.id ?? null
+  const [myTurnFlash, setMyTurnFlash] = useState(false)
+  useEffect(() => {
+    if (masterView || !myParticipantId || currentId !== myParticipantId) return
+    setMyTurnFlash(true)
+    navigator.vibrate?.([120, 60, 120])
+    const t = setTimeout(() => setMyTurnFlash(false), 1800)
+    return () => clearTimeout(t)
+  }, [masterView, myParticipantId, currentId])
 
   // `ability === null` = ataque básico (0 PE, dano de habilidade Comum, 1x por turno).
   async function runAction(ability: AbilityRow | null, pontoVital: boolean, estourar: string | null) {
@@ -379,9 +451,17 @@ export default function Vtt() {
 
   const tokenAt = (participantId: string): TokenRow | undefined => tokens.find((t) => t.participant_id === participantId)
   const currentToken = currentId ? tokenAt(currentId) : undefined
+  const currentInst = actorEnemy
+  const currentR = tokenRadius(mapRect.w, currentInst ? currentInst.enemies.tier : null)
 
   return (
-    <div className={fullBleed ? 'relative flex min-h-screen w-full flex-col justify-center p-1' : 'mx-auto flex min-h-screen max-w-7xl flex-col justify-center px-2 py-3 sm:px-4'}>
+    <div className={fullBleed ? 'relative flex min-h-[100dvh] w-full flex-col justify-center p-1 short:p-0' : 'mx-auto flex min-h-[100dvh] max-w-7xl flex-col justify-center px-2 py-3 sm:px-4'}>
+      {!masterView && <RotateHint />}
+      {myTurnFlash && (
+        <div className="vtt-myturn pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center font-title text-4xl font-bold text-violet-200 short:text-3xl" style={{ textShadow: '0 0 18px rgba(82,39,255,0.9)' }} role="status">
+          Sua vez!
+        </div>
+      )}
       {masterView ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -400,7 +480,7 @@ export default function Vtt() {
           </div>
         </div>
       ) : (
-        <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2">
+        <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 short:top-1.5">
           <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-neutral-700/70 bg-neutral-950/75 px-2 py-1 backdrop-blur">
             {canAct && (
               <button onClick={nextTurn} disabled={busy} className="rounded-full bg-white px-3 py-1 font-body text-xs font-semibold text-neutral-950 disabled:opacity-50">
@@ -425,10 +505,10 @@ export default function Vtt() {
         </div>
       )}
 
-      {notice && <p role="status" className="mb-2 font-body text-sm text-amber-200">{notice}</p>}
+      {notice && masterView && <p role="status" className="mb-2 font-body text-sm text-amber-200">{notice}</p>}
 
-      <div ref={containerRef} className={'relative w-full overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950 ' + (fullBleed ? 'h-[calc(100vh-1rem)]' : 'aspect-[16/9]')}>
-        <Stage width={stageW} height={stageH}>
+      <div ref={containerRef} className={'relative w-full overflow-hidden bg-neutral-950 ' + (fullBleed ? 'h-[calc(100dvh-0.5rem)] rounded-xl border border-neutral-800 short:h-[100dvh] short:rounded-none short:border-0' : 'aspect-[16/9] rounded-xl border border-neutral-800')}>
+        <Stage width={stageW} height={stageH} onMouseDown={onStagePointer} onTouchStart={onStagePointer}>
           <Layer listening={false}>
             {mapImage
               ? <KonvaImage image={mapImage} x={mapRect.x} y={mapRect.y} width={mapRect.w} height={mapRect.h} />
@@ -448,7 +528,7 @@ export default function Vtt() {
                   participantId={t.participant_id}
                   x={mapRect.x + t.x * mapRect.w}
                   y={mapRect.y + t.y * mapRect.h}
-                  r={Math.max(12, mapRect.w * BASE_TOKEN_RADIUS * (inst ? TIER_TOKEN_MULT[inst.enemies.tier] ?? 1 : 1))}
+                  r={tokenRadius(mapRect.w, inst ? inst.enemies.tier : null)}
                   imageUrl={target?.portraitUrl ?? null}
                   ringColor={ring.color}
                   glow={ring.glow}
@@ -460,6 +540,7 @@ export default function Vtt() {
                   particleColor={ELEMENT_BY_SLUG.get(particleSlugs[0] ?? '')?.colors[0] ?? DEFAULT_PARTICLE_COLORS[0]}
                   draggable={masterView || ownsParticipant(t.participant_id)}
                   onSelect={onTokenSelect}
+                  onDrag={onTokenDrag}
                   onMove={onTokenMove}
                 />
               )
@@ -477,39 +558,50 @@ export default function Vtt() {
           )
         })}
 
-        {/* Indicador de turno: seta roxa sobre quem age (overlay HTML, sem redesenhar o Konva). */}
+        {/* Indicador de turno: seta roxa acima do token de quem age (overlay HTML,
+            sem redesenhar o Konva). Ancorada na borda de cima do anel, nunca entra no ícone. */}
         {currentToken && (
-          <div className="vtt-turn-marker pointer-events-none absolute z-30" style={{ left: mapRect.x + currentToken.x * mapRect.w, top: mapRect.y + currentToken.y * mapRect.h }} aria-hidden>
-            <ChevronDown size={32} strokeWidth={2.5} className="text-violet-400" style={{ filter: 'drop-shadow(0 0 7px rgba(82,39,255,0.95))' }} />
+          <div className="vtt-turn-marker pointer-events-none absolute z-30" style={{ left: mapRect.x + currentToken.x * mapRect.w, top: mapRect.y + currentToken.y * mapRect.h - currentR - 6 }} aria-hidden>
+            <ChevronDown size={34} strokeWidth={3.25} className="text-violet-400" style={{ filter: 'drop-shadow(0 0 7px rgba(82,39,255,0.95))' }} />
           </div>
+        )}
+
+        {notice && !masterView && (
+          <p role="status" className="pointer-events-none absolute left-1/2 top-14 z-30 max-w-[80%] -translate-x-1/2 rounded-full bg-neutral-950/85 px-3 py-1 text-center font-body text-xs text-amber-200 backdrop-blur short:top-10">{notice}</p>
         )}
 
         {myTarget && myChar && (
-          <div className="pointer-events-none absolute left-3 top-3 z-20 flex items-center gap-3 rounded-xl border border-sky-500/40 bg-neutral-950/80 p-2 pr-4 backdrop-blur">
-            <div className="h-12 w-12 overflow-hidden rounded-full border border-sky-400/60 bg-neutral-900">
+          <div className="pointer-events-none absolute left-3 top-3 z-20 flex items-center gap-3 rounded-xl border border-sky-500/40 bg-neutral-950/80 p-2 pr-4 backdrop-blur short:left-1.5 short:top-1.5 short:gap-2 short:p-1 short:pr-2.5">
+            <div className="h-12 w-12 overflow-hidden rounded-full border border-sky-400/60 bg-neutral-900 short:h-9 short:w-9">
               <HudPortrait url={myTarget.portraitUrl} name={myTarget.label} />
             </div>
-            <div className="min-w-[120px]">
+            <div className="min-w-[120px] short:min-w-[96px]">
               <p className="font-body text-xs text-neutral-200">{myTarget.label}</p>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
-                <div className="h-full bg-red-500" style={{ width: pct(myTarget.hpCurrent, myTarget.hpMax) }} />
+              <div className="mt-1 flex items-center gap-1.5">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-800">
+                  <div className="h-full bg-red-500" style={{ width: pct(myTarget.hpCurrent, myTarget.hpMax) }} />
+                </div>
+                <span className="font-body text-[10px] tabular-nums text-neutral-400">{myTarget.hpCurrent}/{myTarget.hpMax}</span>
               </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
-                <div className="h-full bg-sky-400" style={{ width: pct(myChar.ep_current, charEpMax(myChar)) }} />
+              <div className="mt-1 flex items-center gap-1.5">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-800">
+                  <div className="h-full bg-sky-400" style={{ width: pct(myChar.ep_current, charEpMax(myChar)) }} />
+                </div>
+                <span className="font-body text-[10px] tabular-nums text-neutral-400">{myChar.ep_current}/{charEpMax(myChar)}</span>
               </div>
             </div>
           </div>
         )}
 
-        <div className="pointer-events-none absolute right-3 top-3 z-20 flex max-w-[45%] flex-col items-end gap-1">
+        <div className="pointer-events-none absolute right-3 top-3 z-20 flex max-h-[60%] max-w-[45%] flex-col flex-wrap-reverse content-start items-end gap-1 short:right-1.5 short:top-1.5 short:max-w-[30%] short:gap-0.5">
           {enemies.map((p) => {
             const t = targets.get(p.id)
             return (
-              <div key={p.id} className={'flex items-center gap-2 rounded-lg border bg-neutral-950/75 px-2 py-1 backdrop-blur ' + (currentId === p.id ? 'border-violet-400' : 'border-red-500/30')}>
-                <div className="h-7 w-7 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900">
+              <div key={p.id} className={'flex items-center gap-2 rounded-lg border bg-neutral-950/75 px-2 py-1 backdrop-blur short:gap-1.5 short:px-1.5 short:py-0.5 ' + (currentId === p.id ? 'border-violet-400' : 'border-red-500/30')}>
+                <div className="h-7 w-7 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-6 short:w-6">
                   <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
                 </div>
-                <div className="min-w-[70px] text-right">
+                <div className="min-w-[70px] text-right short:min-w-[56px]">
                   <p className="font-body text-[12px] text-neutral-200">{p.name}</p>
                   <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-neutral-800">
                     <div className="h-full bg-red-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
@@ -520,10 +612,10 @@ export default function Vtt() {
           })}
         </div>
 
-        <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-w-[72%] flex-col gap-1.5">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-w-[72%] flex-col gap-1.5 short:bottom-1.5 short:left-1.5 short:gap-1">
           {canAct && (
             <div className="pointer-events-auto flex flex-wrap items-center gap-1">
-              <span className="font-body text-[12px] text-neutral-500">Testar traço:</span>
+              <span className="font-body text-[12px] text-neutral-500 short:hidden">Testar traço:</span>
               {TRAIT_KEYS.map((k) => (
                 <button key={k} onClick={() => rollTrait(k)} className="rounded-full border border-neutral-700 bg-neutral-950/70 px-2 py-0.5 font-body text-[12px] text-neutral-300 backdrop-blur transition-colors hover:border-violet-400 hover:text-white">
                   {TRAIT_LABEL[k]}
@@ -536,11 +628,11 @@ export default function Vtt() {
               const t = targets.get(p.id)
               const c = p.character_id ? charactersById[p.character_id] : null
               return (
-                <div key={p.id} className={'flex items-center gap-2 rounded-lg border bg-neutral-950/75 px-2 py-1 backdrop-blur ' + (currentId === p.id ? 'border-violet-400' : 'border-neutral-700')}>
-                  <div className="h-8 w-8 overflow-hidden rounded-full border border-neutral-600 bg-neutral-900">
+                <div key={p.id} className={'flex items-center gap-2 rounded-lg border bg-neutral-950/75 px-2 py-1 backdrop-blur short:gap-1.5 short:px-1.5 short:py-0.5 ' + (currentId === p.id ? 'border-violet-400' : 'border-neutral-700')}>
+                  <div className="h-8 w-8 overflow-hidden rounded-full border border-neutral-600 bg-neutral-900 short:h-6 short:w-6">
                     <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
                   </div>
-                  <div className="min-w-[74px]">
+                  <div className="min-w-[74px] short:min-w-[56px]">
                     <p className="font-body text-[12px] text-neutral-200">{p.name}</p>
                     <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-emerald-400" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
@@ -576,7 +668,7 @@ export default function Vtt() {
       </div>
 
       {!canAct && (
-        <p className="mt-3 font-body text-xs text-neutral-500">Aguardando o seu turno. Você pode arrastar o seu personagem.</p>
+        <p className="mt-3 font-body text-xs text-neutral-500 short:hidden">Aguardando o seu turno. Você pode arrastar o seu personagem.</p>
       )}
     </div>
   )

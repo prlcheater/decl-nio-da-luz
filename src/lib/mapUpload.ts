@@ -5,7 +5,7 @@ const TARGET_W = 1600
 const TARGET_H = 900 // 16:9
 
 // Recorta a imagem para 16:9 (corte central) e devolve um Blob JPEG pronto para upload.
-export function fileTo16x9Jpeg(file: File): Promise<Blob> {
+function fileTo16x9Jpeg(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const img = new Image()
