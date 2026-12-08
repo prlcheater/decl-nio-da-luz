@@ -23,6 +23,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 15 | `15_beta-1.9-condicoes.sql` | Condições de dano contínuo no combate (tick no turno do alvo) | Reaplicável |
 | 16 | `16_beta-1.9-tick-vtt.sql` | O turno devolve os ticks (números flutuantes do dano contínuo no VTT) | Reaplicável |
 | 17 | `17_beta-2.1-particulas.sql` | Partículas (acúmulos) + estouro + ataque básico — Beta 2.1 | Reaplicável |
+| 18 | `18_beta-2.2-correcoes-combate.sql` | Conserta condições/partículas (constraint), estouro no resultado, ataque básico 1x por turno — Beta 2.2 | Reaplicável |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo
@@ -31,7 +32,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 
 ## Banco que já está em uso
 
-Aplicado até `07` (Beta 1.4: `09` e `10`; Beta 1.5: `11`; Beta 1.6: `12`; Beta 1.7: `13` e `14`; Beta 1.9: `15` e `16`; Beta 2.1: `17`), normalmente **não rode nada de novo**. Cada beta nova traz
+Aplicado até `07` (Beta 1.4: `09` e `10`; Beta 1.5: `11`; Beta 1.6: `12`; Beta 1.7: `13` e `14`; Beta 1.9: `15` e `16`; Beta 2.1: `17`; Beta 2.2: `18`), normalmente **não rode nada de novo**. Cada beta nova traz
 um patch novo (ex.: `08_beta-1.3-estados.sql`) e, nesse caso, **rode só o patch novo**.
 
 > Não reaplique `05_combate-servidor.sql` depois do `06_elementos-e-reacoes.sql`:

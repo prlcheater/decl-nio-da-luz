@@ -2,7 +2,7 @@
 -- Declínio da Luz — conferência da instalação (só leitura)
 -- ============================================================
 -- Cole no SQL Editor do Supabase e rode. Devolve uma tabela OK/FALTA
--- para as betas 1.6, 1.7, 1.9 e 2.1. Não altera nada.
+-- para as betas 1.6, 1.7, 1.9, 2.1 e 2.2. Não altera nada.
 
 with checks (ord, item, ok) as (
   select 1, '1.7 · coluna characters.lore',
@@ -82,6 +82,14 @@ with checks (ord, item, ok) as (
   union all
   select 20, '2.1 · função combat_basic_attack',
          exists (select 1 from pg_proc where proname = 'combat_basic_attack')
+  union all
+  select 21, '2.2 · battle_effects_amount_ok aceita condições (amount 0)',
+         exists (select 1 from pg_constraint
+                  where conname = 'battle_effects_amount_ok' and pg_get_constraintdef(oid) like '%condicao%')
+  union all
+  select 22, '2.2 · ataque básico 1x por turno (sem ability_tier_config)',
+         exists (select 1 from pg_proc
+                  where proname = 'combat_basic_attack' and pg_get_functiondef(oid) like '%já usado neste turno%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

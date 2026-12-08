@@ -1,5 +1,4 @@
-// Tipos do VTT (Beta 1.4): mapa, tokens e a ligacao com o combate.
-import type { Target } from './combatTypes'
+// Tipos do VTT: mapa e tokens.
 
 export type BattleMapRow = {
   id: string
@@ -22,11 +21,6 @@ export type TokenRow = {
   size: number
   z: number
 }
-
-/** Slot de renderizacao: token + alvo de combate correspondente. */
-export type VttSlot = { token: TokenRow; target: Target }
-
-export const VTT_DEFAULT_TOKEN_SIZE = 0.06
 
 export function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n))

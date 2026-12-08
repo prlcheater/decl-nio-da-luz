@@ -27,7 +27,7 @@ function AbilityRowButton({ ability, cost, busy, estourar, onUse }: {
   )
 }
 
-export default function VttActionPanel({ target, actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, onUse, onClose }: {
+export default function VttActionPanel({ target, actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, onUse, onClose }: {
   target: Target
   actorLabel: string
   abilities: AbilityRow[]
@@ -37,6 +37,8 @@ export default function VttActionPanel({ target, actorLabel, abilities, epCurren
   currentRound: number
   busy: boolean
   particles: ParticleChip[]
+  /** Ataque básico ainda não usado neste turno (o servidor também confere). */
+  basicAvailable: boolean
   onUse: (ability: AbilityRow | null, pontoVital: boolean, estourar: string | null) => void
   onClose: () => void
 }) {
@@ -94,15 +96,15 @@ export default function VttActionPanel({ target, actorLabel, abilities, epCurren
         {usable.map((a) => (
           <AbilityRowButton key={a.ability_id} ability={a} cost={energyCost(a.abilities.type as AbilityTier, epMax)} busy={busy} estourar={estourar} onUse={onUse} />
         ))}
-        {usable.length === 0 && <p className="font-body text-sm text-neutral-500">Nenhuma habilidade disponivel para {target.label}.</p>}
+        {usable.length === 0 && <p className="font-body text-sm text-neutral-500">Nenhuma habilidade disponível para {target.label}.</p>}
         {hostileTarget && (
           <button
-            disabled={busy}
+            disabled={busy || !basicAvailable}
             onClick={() => onUse(null, false, estourar)}
             className="flex min-h-11 items-center justify-between gap-3 rounded border border-violet-500/50 bg-neutral-900 px-3 py-2 text-left font-body text-sm text-violet-200 transition-colors hover:border-violet-400 disabled:opacity-50"
           >
             <span>Ataque básico</span>
-            <span className="text-xs text-neutral-500">0 PE</span>
+            <span className="text-xs text-neutral-500">{basicAvailable ? '0 PE' : 'usado neste turno'}</span>
           </button>
         )}
       </div>

@@ -1,9 +1,10 @@
 // Tipos compartilhados do combate: linhas de tabela e o resultado das RPCs
-// (combat_use_ability / combat_next_turn). Extraídos de Combate.tsx para reuso
-// (ex.: futura arena/VTT) sem duplicação.
+// (combat_use_ability / combat_basic_attack / combat_next_turn).
 import type { Attribute, AbilityDefinition } from './abilityDefinition'
-import type { ReactionId } from './reactions'
-import type { AbilityTier, DamageSeverity, EnemyTier, TipoEfeito } from './diceEngine'
+import type { AbilityTier, EnemyTier, TipoEfeito } from './diceEngine'
+
+/** Reações elementais resolvidas no servidor (combat_reaction, patch 06). */
+export type ReactionId = 'vaporizacao' | 'derretimento' | 'congelamento' | 'conducao' | 'alastramento' | 'germinacao'
 
 export type BattleRow = {
   id: string
@@ -33,8 +34,9 @@ export type EffectRow = {
 
 export type ReactionInfo = { name: ReactionId; consumed: string; element: string; secondary: ActionEffect[] }
 
+/** Um item de `effects` do resultado de uma ação (ou de `ticks` do turno). */
 export type ActionEffect = {
-  kind: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff'
+  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula'
   target: string
   target_name: string
   raw?: number
@@ -51,20 +53,6 @@ export type ActionEffect = {
   mark_turns?: number
   reaction?: ReactionInfo
 }
-
-export type ActionResult = {
-  action_id: string
-  actor: string
-  actor_name: string
-  ability_name: string
-  cost: number
-  critico: boolean
-  ponto_vital: boolean
-  execution: { roll: number; intellect: number; total: number; dc: number; success: boolean } | null
-  effects: ActionEffect[]
-}
-
-export type ActionRow = { id: string; kind: 'ability' | 'turn'; round_number: number; created_at: string; result: ActionResult & { ended?: string; expired?: { kind: string; attribute: string; element?: string | null; label?: string | null }[] } }
 
 export type ParticipantRow = {
   id: string
@@ -130,35 +118,4 @@ export type Target = {
   hpCurrent: number
   hpMax: number
   resistance: number
-  marks: { element: string; sourceSide: 'aliado' | 'inimigo' | null }[]
 }
-
-export type DamageToast = {
-  id: string
-  kind: 'damage'
-  actorLabel: string
-  targetLabel: string
-  targetParticipantId: string
-  abilityName: string
-  amount: number
-  severity: DamageSeverity
-  color: string
-  critico: boolean
-  reaction?: string
-}
-
-export type RollToast = {
-  id: string
-  kind: 'roll'
-  actorLabel: string
-  traitLabel: string
-  total: number
-  critico: boolean
-  falhaCritica: boolean
-}
-
-export type CombatToast = DamageToast | RollToast
-
-// Omit não distribui sobre union por padrão (keyof de um union vira interseção
-// das chaves) — sem isso, o literal de RollToast/DamageToast perde a checagem.
-export type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never
