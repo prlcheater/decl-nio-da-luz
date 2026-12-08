@@ -35,7 +35,10 @@ Estética: **RPG futurista**, escuro, luminoso e animado (componentes React Bits
 | `src/lib/diceEngine.ts` | Motor puro de dados e dano (sem React/Supabase) |
 | `src/lib/items.ts` | Qualidades de item (Regular/Raro/Mítico/Exótico) e bônus por atributo |
 | `src/lib/gameData.ts` | Elementos, classes e roadmap do Expresso Astral (conteúdo fixo) |
-| `src/pages/player/Vtt.tsx` | Mesa de combate (VTT): mapa, tokens, turnos e ações |
+| `src/pages/player/Vtt.tsx` | Mesa de combate (VTT): tela, turnos e ações |
+| `src/components/vtt/useVttData.ts` | Dados e Realtime do VTT (carga completa só ao abrir; o resto pontual) |
+| `src/components/vtt/VttToken.tsx` | Token do mapa (memoizado) e cache de imagens |
+| `tests/combat-sql-2.2.mjs` | Teste da cadeia SQL inteira (01 → 18) em Postgres de memória |
 | `src/pages/player/MinhaFicha.tsx` | Ficha (~1.300 linhas) |
 | `supabase/01_schema.sql` … `07_seed.sql` (índice em `00_LEIA-ME.md`) | Banco, RLS, funções e dados fixos |
 | `docs/MANUAL DECLÍNIO.docx` | Manual de regras e lore escrito por Paulo |
@@ -142,7 +145,7 @@ Observação: muitos dados somados ficam estáveis. 100d2+3 tem média 153 e des
 - Comentários em `diceEngine.ts` e `schema.sql` citam `roadmap-sistema-rpg.md`, que não existe; `gameData.ts` cita `docs/CONTEXTO-PROJETO.md` (agora consolidado aqui).
 
 **Combate**
-- Ações por turno sem limite (só PE e recarga limitam).
+- Ações por turno sem limite (só PE e recarga limitam). Exceção: o ataque básico vale 1x por turno (2.2).
 - Habilidades sempre acertam; não há esquiva.
 - Escudo é cura limitada ao PV máximo (inútil com vida cheia).
 - Ponto vital sem custo e válido também para cura/escudo.
@@ -150,9 +153,9 @@ Observação: muitos dados somados ficam estáveis. 100d2+3 tem média 153 e des
 - Só o mestre passa turno; jogador fora do turno não vê PV dos participantes.
 - Cada ficha de inimigo só entra uma vez por combate; instâncias criadas ficam listadas depois da luta; botão "instanciar" do Painel de Inimigos é inútil.
 - `startBattle` falha em silêncio (luta ativa e vazia).
-- Efeito, custo de PE e recarga são gravados separadamente (ação parcial em caso de falha).
-- **Resultados calculados no navegador**: `combat_apply_hp` recebe `p_hp_max` do front; o banco valida autoria e combate, mas não valor nem turno.
-- Coluna de iniciativa oculta no celular.
+- Encerrar combate ainda são várias operações no navegador (pode parar pela metade).
+- A fórmula do PV máximo está repetida no SQL (várias funções) e no TypeScript; mudar uma sem as outras desalinha.
+- `MinhaFicha.tsx` (~1.300 linhas) mistura dados, regra e tela.
 
 **Fichas e contas**
 - Criação em etapas (login, perfil, ficha) pode deixar cadastro incompleto.
@@ -167,9 +170,8 @@ Observação: muitos dados somados ficam estáveis. 100d2+3 tem média 153 e des
 
 **Desempenho e qualidade**
 - Retrato salvo como data URL em `portrait_url`, trafegando em toda consulta.
-- Qualquer mudança em `characters`/`enemy_instances` recarrega tudo no combate para todos.
-- Bundle sem o chunk Three.js: a Beta 1.8 trocou o fundo pelo Topography e removeu `three`/`postprocessing` (eram ~506 kB; o maior arquivo passou a ser o `index`, com ~354 kB). A Home espera ~1,9 s para liberar as revelações (animações aceleradas em 2x na Beta 1.7).
-- `npm audit`: 8 vulnerabilidades (4 moderadas, 4 altas) na última checagem.
+- A Home espera ~1,9 s para liberar as revelações (animações aceleradas em 2x na Beta 1.7).
+- `npm audit` (07/12/2026, depois do `audit fix`): 8 vulnerabilidades. No site publicado só o React Router 6 (correção exige a 7); o resto é ferramenta de desenvolvimento (Vite 5, Vitest 2), que pede troca de versão principal.
 
 ---
 
@@ -324,3 +326,13 @@ Testes da ficha reprojetados: Favoravel +2, Regular 0, Dificil -4, Severa -8 (o 
 ### 07/12/2026 — Beta 2.1.0: Home com gradiente, VTT em tela cheia e as Partículas
 
 (1) **Home:** saiu o link "Acompanhar a jornada completa no Livro"; os ícones dos 9 elementos passaram a usar **gradiente** (defs `linearGradient`, mesma paleta da ficha) e o card do **Aura** (restrito) ganhou **cadeado vermelho** + botão **"i"** com balão explicando o porquê. (2) **VTT (visual):** saíram a instrução "Clique no inimigo…" e o botão "Testar visualização" (o mestre virou simplesmente a visão de mestre), o fundo Topography saiu da rota `/player/vtt`, os controles "Testar traço" desceram para **ao lado do HUD aliado** e o indicador de turno virou uma **seta roxa** balançando sobre quem age (overlay HTML/CSS, sem re-render do Konva), com os acentos âmbar do HUD trocados por roxo. (3) **VTT do jogador = tela cheia:** a página inteira é o palco, **sem rodada e sem turno contados**; o mapa 16:9 é desenhado "contido" (barras pretas, sem corte nem distorção — tokens, números e toasts usam o `mapRect`) e sobra só uma pílula com **"Encerrar meu turno"**, tela cheia e voltar. O mestre mantém cabeçalho, ordem e "Próximo turno". (4) **Partículas:** as 9 estão no catálogo (`kind = 'particula'`, **sem dano por turno, 3 turnos renovando, sem teto** de acúmulos). Quem aplica é a **arma** (só se tiver elemento e estiver marcada — campo condicional no formulário) e a **habilidade** (um "aplica / não aplica"); a quantidade é fixa pela fonte — Comum/Regular 1 · Especial/Raro 2 · Suprema/Mítico 3 · Exótico 4. No leque de ações há **"Executar Partículas de {elemento}"** (chips com o gradiente do elemento): consome a pilha e soma dano por partícula pelo tier usado — **Comum 1,5% PV + 10 · Especial 2% + 15 · Suprema 3% + 20** — com o extra caindo no mesmo número flutuante e no log. O **ataque básico** (0 PE, sem recarga, dano de Comum) também pode estourar (tier Comum). O token mostra só o **número** de partículas (colorido pelo elemento), separado das marcas elementais das reações. Patch `17_beta-2.1-particulas.sql`: as 9 condições, `combat_particles_add`/`combat_particles_burst`, a aplicação em `combat_use_ability` (habilidade + arma equipada), o 7º parâmetro `p_estourar` (com drop da assinatura antiga de 6) e o `combat_basic_attack`; a constraint `combat_conditions_kind_check` passou a aceitar `particula` (o `15` também já cria a tabela assim). `99_verificar-instalacao.sql` com as checagens da 2.1 e suíte com 4 testes novos de partículas. (5) Versão **2.1.0**.
+
+### 07/12/2026 — Beta 2.2.0: correções do combate, VTT em tempo real e o app mais leve
+
+Revisão crítica do código da 2.1 (feita com outro modelo) e conserto do que ela encontrou. Requer `supabase/18_beta-2.2-correcoes-combate.sql`.
+
+(1) **Bugs de banco (patch 18):** a constraint `battle_effects_amount_ok` (do 06) exigia `amount > 0`, mas condições e partículas são gravadas com 0 — **toda habilidade com dano contínuo (1.9) ou partículas (2.1) falhava**. Agora `condicao` aceita 0. Em `combat_use_ability`, partículas e estouro eram aplicados depois de o resultado ir ao log (o extra não aparecia no número nem no log) e até quando o teste de execução falhava; agora entram no resultado e só com a habilidade executada. O `combat_basic_attack` lia a tabela `ability_tier_config`, que nunca existiu; foi refeito com a conta da Comum nível 1, idempotência, alvo conferido no mesmo combate e **1x por turno** (regra escolhida como padrão; mude no patch se quiser outra).
+(2) **Ataque básico no front:** o botão chamava `combat_use_ability` sem habilidade (sempre dava erro); agora chama `combat_basic_attack` e mostra "usado neste turno".
+(3) **VTT:** dados e Realtime saíram para `useVttData` — carga completa só ao abrir; tokens e sessão aplicam o próprio payload, cada ação em `battle_actions` atualiza só PV/PE e efeitos, tudo filtrado pelo combate ativo. Resultado: o **PV dos outros jogadores atualiza na hora** (antes só no próximo evento) e **todos veem os números flutuantes**, não só quem agiu (dano somado por alvo; cura em verde). O desempate de iniciativa usa a mesma ordem do servidor (bytes, `collate "C"`), então a seta e o "Encerrar meu turno" não divergem mais em empates. Tokens memoizados e mapa numa camada separada (arrastar não redesenha o mapa).
+(4) **Mais leve:** `GradientText` anima só com CSS (sem JS por quadro e sem `backdrop-filter`), o que tira o `motion` (~98 kB) da Home; o overlay de dados carrega sob demanda e só abre canal com alguém logado (um canal por aba, antes um por rolagem); o fundo Topography virou arquivo à parte; o segundo client do Supabase nasce só ao criar ficha; o favicon caiu de 264 kB (2000 px) para 6 kB (128 px). JS da primeira visita: ~770 kB → ~596 kB.
+(5) **Higiene:** removidos `reactions.ts` (catálogo que nada lia), tipos e funções sem uso (`ActionResult`, toasts do combate legado, `abilityTargeting`, `VttSlot`, `traitLabel`), CSS morto do combate antigo e os logs soltos da raiz; `App.tsx` com rotas condensadas; `npm audit fix` (20 → 8 vulnerabilidades). README corrigido (rolagens de dano já são do servidor) e com o teste de banco. Versão **2.2.0**.

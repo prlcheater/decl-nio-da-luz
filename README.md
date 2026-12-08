@@ -25,6 +25,17 @@ O site abre em `http://localhost:5173`. Home, Codex e Livro funcionam mesmo sem 
 | `npm test` | Testes do motor com Vitest (`npm run test:watch` em modo watch) |
 | `npm run preview` | Serve o build localmente |
 
+### Testes do banco (sem tocar no Supabase)
+
+Os patches SQL são testados num Postgres em memória (PGlite):
+
+```bash
+npm i --prefix <pasta-temporária> @electric-sql/pglite@0.2.17
+node tests/combat-sql-2.2.mjs . <pasta-temporária>/node_modules/@electric-sql/pglite
+```
+
+`combat-sql-2.2.mjs` aplica a cadeia inteira (01 → 18, menos o 10, que é Storage) e cobre ataque básico, partículas, estouro e dano contínuo. Rode antes de levar um patch novo ao Supabase.
+
 ## Configurar o Supabase
 
 O banco fica definido em `supabase/`, em ordem numérica. O índice completo está em
@@ -94,7 +105,7 @@ As regras ficam no banco (RLS e triggers), não só nas telas.
 
 ### Limites conhecidos
 
-- **Rolagens no navegador:** dados e dano são calculados no front. O banco confere quem age e em qual combate, mas não o valor nem de quem é a vez. Um jogador com conhecimento técnico conseguiria forjar um resultado.
+- **Testes de traço no navegador:** dano, cura, custo, recarga e turno são resolvidos no servidor (patch 05 em diante). Os testes de traço (ficha e VTT) ainda rolam no front e só são registrados; um jogador com conhecimento técnico conseguiria forjar esse número.
 - **Cadastro aberto:** com a chave anon, qualquer pessoa consegue criar uma conta sem ficha. Ela vira no máximo `player`, mas pode ler o que todo usuário logado lê, como os dados do combate ativo. Fechar isso exige mover a criação de contas para uma Edge Function.
 - **PIN de 4 dígitos:** são só 10.000 combinações, e a proteção depende do limite de tentativas do Supabase. O sufixo da senha está no código público do site.
 
