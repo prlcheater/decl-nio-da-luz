@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/lib/AuthContext'
-import { supabase, supabaseAuthless } from '@/lib/supabase'
+import { supabase, getAuthlessClient } from '@/lib/supabase'
 import { usernameToEmail, pinToPassword } from '@/lib/authHelpers'
 import { MAX_LEVEL, calculateEpMax, calculateHpMax } from '@/lib/diceEngine'
 import Reveal from '@/components/Reveal'
@@ -85,7 +85,7 @@ export default function CriarFicha({ mode = 'player' }: { mode?: 'player' | 'sel
         if (lookupError) throw lookupError
         if (existing) throw new Error('Esse acesso já existe. Para a ficha do mestre, use Minha ficha.')
 
-        const { data, error: signUpError } = await supabaseAuthless.auth.signUp({
+        const { data, error: signUpError } = await getAuthlessClient().auth.signUp({
           email: usernameToEmail(name),
           password: pinToPassword(pin),
         })

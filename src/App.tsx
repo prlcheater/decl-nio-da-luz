@@ -1,15 +1,17 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { useLocation, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/lib/AuthContext'
 import Navbar from '@/components/Navbar'
 import VersionBadge from '@/components/VersionBadge'
-import SiteBackground from '@/components/SiteBackground'
 import SmoothScroll from '@/components/SmoothScroll'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { DiceFeedHost } from '@/components/DiceOverlay'
 // Home fica no bundle inicial (primeira dobra); o resto entra por rota.
 import Home from '@/pages/Home'
+
+// Fundo WebGL decorativo: entra num arquivo à parte, sem atrasar a primeira pintura.
+const SiteBackground = lazy(() => import('@/components/SiteBackground'))
 
 const Codex = lazy(() => import('@/pages/Codex'))
 const Livro = lazy(() => import('@/pages/Livro'))
@@ -24,105 +26,45 @@ const FichaInimigo = lazy(() => import('@/pages/player/FichaInimigo'))
 const Vtt = lazy(() => import('@/pages/player/Vtt'))
 const CentralDados = lazy(() => import('@/pages/player/CentralDados'))
 
+const guard = (node: ReactNode) => <ProtectedRoute>{node}</ProtectedRoute>
+
 export default function App() {
   const { pathname } = useLocation()
+  const inVtt = pathname.startsWith('/player/vtt')
   return (
     <AuthProvider>
-      <SmoothScroll />
-      {!pathname.startsWith('/player/vtt') && <SiteBackground />}
+      {!inVtt && <SmoothScroll />}
+      {!inVtt && <Suspense fallback={null}><SiteBackground /></Suspense>}
       <DiceFeedHost />
-      {!pathname.startsWith('/player/vtt') && <Navbar />}
-      {pathname.startsWith('/player') && !pathname.startsWith('/player/vtt') && (
+      {!inVtt && <Navbar />}
+      {pathname.startsWith('/player') && !inVtt && (
         <div className="fixed bottom-4 left-4 z-40">
           <VersionBadge compact />
         </div>
       )}
       <ErrorBoundary>
-      <Suspense fallback={<div className="mx-auto max-w-4xl px-6 py-24 text-center font-body text-sm text-neutral-500">Carregando…</div>}>
-      <Routes>
-         <Route path="/player/minha-ficha/criar" element={<ProtectedRoute><CriarFicha key="self" mode="self" /></ProtectedRoute>} />
-         <Route path="/player/mestre/npcs" element={<ProtectedRoute><PainelElementalistas key="npcs" npc /></ProtectedRoute>} />
-         <Route path="/player/mestre/npcs/criar" element={<ProtectedRoute><CriarFicha key="npc" mode="npc" /></ProtectedRoute>} />
-        <Route path="/" element={<Home />} />
-        <Route path="/codex" element={<Codex />} />
-        <Route path="/livro" element={<Livro />} />
-        <Route path="/login" element={<Login />} />
-        <Route
-          path="/player"
-          element={
-            <ProtectedRoute>
-              <PlayerHome />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/player/ficha"
-          element={
-            <ProtectedRoute>
-              <MinhaFicha />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/player/ficha/:id"
-          element={
-            <ProtectedRoute>
-              <MinhaFicha />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/player/ficha/criar"
-          element={
-            <ProtectedRoute>
-              <CriarFicha />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/player/mestre"
-          element={
-            <ProtectedRoute>
-              <PainelMestre />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/player/mestre/elementalistas"
-          element={
-            <ProtectedRoute>
-              <PainelElementalistas />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/player/mestre/inimigos"
-          element={
-            <ProtectedRoute>
-              <PainelInimigos />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/player/mestre/inimigos/:id"
-          element={
-            <ProtectedRoute>
-              <FichaInimigo />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/player/combate"
-          element={
-            <ProtectedRoute>
-              <Navigate to="/player/vtt" replace />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/player/vtt" element={<ProtectedRoute><Vtt /></ProtectedRoute>} />
-        <Route path="/player/mestre/dados" element={<ProtectedRoute><CentralDados /></ProtectedRoute>} />
-      </Routes>
-      </Suspense>
+        <Suspense fallback={<div className="mx-auto max-w-4xl px-6 py-24 text-center font-body text-sm text-neutral-500">Carregando…</div>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/codex" element={<Codex />} />
+            <Route path="/livro" element={<Livro />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/player" element={guard(<PlayerHome />)} />
+            <Route path="/player/ficha" element={guard(<MinhaFicha />)} />
+            <Route path="/player/ficha/criar" element={guard(<CriarFicha />)} />
+            <Route path="/player/ficha/:id" element={guard(<MinhaFicha />)} />
+            <Route path="/player/minha-ficha/criar" element={guard(<CriarFicha key="self" mode="self" />)} />
+            <Route path="/player/mestre" element={guard(<PainelMestre />)} />
+            <Route path="/player/mestre/elementalistas" element={guard(<PainelElementalistas />)} />
+            <Route path="/player/mestre/npcs" element={guard(<PainelElementalistas key="npcs" npc />)} />
+            <Route path="/player/mestre/npcs/criar" element={guard(<CriarFicha key="npc" mode="npc" />)} />
+            <Route path="/player/mestre/inimigos" element={guard(<PainelInimigos />)} />
+            <Route path="/player/mestre/inimigos/:id" element={guard(<FichaInimigo />)} />
+            <Route path="/player/mestre/dados" element={guard(<CentralDados />)} />
+            <Route path="/player/vtt" element={guard(<Vtt />)} />
+            <Route path="/player/combate" element={<Navigate to="/player/vtt" replace />} />
+          </Routes>
+        </Suspense>
       </ErrorBoundary>
     </AuthProvider>
   )

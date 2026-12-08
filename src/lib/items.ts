@@ -108,9 +108,6 @@ export function totalBonuses(rows: { items: { definition?: unknown; category?: s
   return total
 }
 
-export function traitLabel(id: ItemTraitId): string {
-  return ITEM_TRAITS.find((t) => t.id === id)?.label ?? id
-}
 
 export function describeTraitBonuses(bonuses: ItemBonuses): string {
   return ITEM_TRAITS.filter((t) => bonuses[t.id] > 0)

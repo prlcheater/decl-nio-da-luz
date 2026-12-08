@@ -1,3 +1,4 @@
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import type { DifficultyId } from './diceEngine'
 
@@ -29,6 +30,34 @@ export type NewRoll = Omit<RollRecord, 'id' | 'created_at'>
 const TOPIC = 'dice-feed'
 type Listener = (roll: RollRecord) => void
 const local = new Set<Listener>()
+const remote = new Set<Listener>()
+
+// Um canal só por aba, para ouvir e para transmitir. Antes cada rolagem abria
+// (e fechava) um canal próprio com o mesmo tópico do canal de escuta.
+let shared: { channel: RealtimeChannel; ready: Promise<void> } | null = null
+
+function sharedChannel() {
+  if (!shared) {
+    const channel = supabase.channel(TOPIC)
+    channel.on('broadcast', { event: 'roll' }, ({ payload }) => {
+      for (const cb of remote) cb(payload as RollRecord)
+    })
+    const ready = new Promise<void>((resolve) => {
+      channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') resolve()
+      })
+    })
+    shared = { channel, ready }
+  }
+  return shared
+}
+
+function releaseIfIdle() {
+  if (shared && remote.size === 0) {
+    void supabase.removeChannel(shared.channel)
+    shared = null
+  }
+}
 
 /** Inscricao local (mesma aba): o overlay aparece sem depender da rede. */
 export function subscribeLocalRolls(cb: Listener): () => void {
@@ -61,21 +90,20 @@ export async function publishRoll(input: NewRoll): Promise<void> {
 }
 
 async function broadcast(record: RollRecord) {
-  const channel = supabase.channel(TOPIC)
-  await new Promise<void>((resolve) => {
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') resolve()
-    })
-  })
+  const { channel, ready } = sharedChannel()
+  await ready
   await channel.send({ type: 'broadcast', event: 'roll', payload: record })
-  supabase.removeChannel(channel)
+  releaseIfIdle()
 }
 
 /** Recebe rolagens de outros clientes. */
 export function subscribeRemoteRolls(cb: Listener): () => void {
-  const channel = supabase.channel(TOPIC)
-  channel.on('broadcast', { event: 'roll' }, ({ payload }) => cb(payload as RollRecord)).subscribe()
-  return () => { supabase.removeChannel(channel) }
+  remote.add(cb)
+  sharedChannel()
+  return () => {
+    remote.delete(cb)
+    releaseIfIdle()
+  }
 }
 
 /** Pede ao banco para remover o que passou de 2 dias (best-effort). */

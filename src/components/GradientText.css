@@ -8,10 +8,7 @@
   justify-content: center;
   border-radius: 1.25rem;
   font-weight: 500;
-  backdrop-filter: blur(10px);
-  transition: box-shadow 0.5s ease-out;
   overflow: hidden;
-  cursor: pointer;
 }
 
 .animated-gradient-text.with-border {
@@ -20,28 +17,10 @@
 
 .gradient-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   border-radius: inherit;
   z-index: 0;
   pointer-events: none;
-}
-
-.gradient-overlay::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  border-radius: inherit;
-  width: calc(100% - 2px);
-  height: calc(100% - 2px);
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  background-color: transparent;
-  z-index: -1;
 }
 
 .text-content {
@@ -54,4 +33,29 @@
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
+}
+
+.gradient-animated {
+  background-repeat: repeat;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.pause-on-hover:hover .gradient-animated {
+  animation-play-state: paused;
+}
+
+@keyframes gradient-text-pan-x {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+@keyframes gradient-text-pan-y {
+  from { background-position: 50% 0%; }
+  to { background-position: 50% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* !important: o nome da animação vem no style inline. */
+  .gradient-animated { animation: none !important; }
 }

@@ -85,12 +85,6 @@ export function abilityEffects(ability: AbilityConfig): Pick<Effect, 'kind' | 't
   const kind = ability.tipo_efeito as EffectKind
   return [{ kind, target: kind === 'dano' ? 'enemy' : 'ally', scaler: abilityScaler(ability) }]
 }
-// Hostil = tem efeito em adversário; o alvo principal é inimigo e os efeitos de apoio vão a um aliado.
-export function abilityTargeting(ability: AbilityConfig): { hostile: boolean; allySupport: boolean } {
-  const effects = abilityEffects(ability)
-  const hostile = effects.some(e => e.target === 'enemy')
-  return { hostile, allySupport: hostile && effects.some(e => e.target === 'ally') }
-}
 export function abilityScaler(ability: AbilityConfig): Attribute {
   return ability.definition?.effects[0]?.scaler ?? EFEITO_STATUS_ESCALADOR[ability.tipo_efeito as TipoEfeito] ?? 'attack'
 }

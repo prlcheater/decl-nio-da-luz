@@ -1,7 +1,7 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { motion, useMotionValue, useAnimationFrame, useTransform } from 'motion/react';
 import './GradientText.css';
 
+// Texto com gradiente animado. A animação é só CSS (keyframes na GPU), sem
+// JavaScript por quadro: mesma aparência da versão React Bits, custo quase zero.
 export default function GradientText({
   children,
   className = '',
@@ -12,88 +12,23 @@ export default function GradientText({
   pauseOnHover = false,
   yoyo = true
 }) {
-  const [isPaused, setIsPaused] = useState(false);
-  const progress = useMotionValue(0);
-  const elapsedRef = useRef(0);
-  const lastTimeRef = useRef(null);
-
-  const animationDuration = animationSpeed * 1000;
-
-  useAnimationFrame(time => {
-    if (isPaused) {
-      lastTimeRef.current = null;
-      return;
-    }
-
-    if (lastTimeRef.current === null) {
-      lastTimeRef.current = time;
-      return;
-    }
-
-    const deltaTime = time - lastTimeRef.current;
-    lastTimeRef.current = time;
-    elapsedRef.current += deltaTime;
-
-    if (yoyo) {
-      const fullCycle = animationDuration * 2;
-      const cycleTime = elapsedRef.current % fullCycle;
-
-      if (cycleTime < animationDuration) {
-        progress.set((cycleTime / animationDuration) * 100);
-      } else {
-        progress.set(100 - ((cycleTime - animationDuration) / animationDuration) * 100);
-      }
-    } else {
-      // Continuously increase position for seamless looping
-      progress.set((elapsedRef.current / animationDuration) * 100);
-    }
-  });
-
-  useEffect(() => {
-    elapsedRef.current = 0;
-    progress.set(0);
-  }, [animationSpeed, progress, yoyo]);
-
-  const backgroundPosition = useTransform(progress, p => {
-    if (direction === 'horizontal') {
-      return `${p}% 50%`;
-    } else if (direction === 'vertical') {
-      return `50% ${p}%`;
-    } else {
-      // For diagonal, move only horizontally to avoid interference patterns
-      return `${p}% 50%`;
-    }
-  });
-
-  const handleMouseEnter = useCallback(() => {
-    if (pauseOnHover) setIsPaused(true);
-  }, [pauseOnHover]);
-
-  const handleMouseLeave = useCallback(() => {
-    if (pauseOnHover) setIsPaused(false);
-  }, [pauseOnHover]);
-
-  const gradientAngle =
-    direction === 'horizontal' ? 'to right' : direction === 'vertical' ? 'to bottom' : 'to bottom right';
-  // Duplicate first color at the end for seamless looping
-  const gradientColors = [...colors, colors[0]].join(', ');
-
-  const gradientStyle = {
-    backgroundImage: `linear-gradient(${gradientAngle}, ${gradientColors})`,
-    backgroundSize: direction === 'horizontal' ? '300% 100%' : direction === 'vertical' ? '100% 300%' : '300% 300%',
-    backgroundRepeat: 'repeat'
+  const vertical = direction === 'vertical';
+  const gradientAngle = vertical ? 'to bottom' : direction === 'horizontal' ? 'to right' : 'to bottom right';
+  // Repete a primeira cor no fim para o laço ficar contínuo.
+  const style = {
+    backgroundImage: `linear-gradient(${gradientAngle}, ${[...colors, colors[0]].join(', ')})`,
+    backgroundSize: vertical ? '100% 300%' : direction === 'horizontal' ? '300% 100%' : '300% 300%',
+    animationName: vertical ? 'gradient-text-pan-y' : 'gradient-text-pan-x',
+    animationDuration: `${animationSpeed}s`,
+    animationDirection: yoyo ? 'alternate' : 'normal'
   };
 
   return (
-    <motion.div
-      className={`animated-gradient-text ${showBorder ? 'with-border' : ''} ${className}`}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-    >
-      {showBorder && <motion.div className="gradient-overlay" style={{ ...gradientStyle, backgroundPosition }} />}
-      <motion.div className="text-content" style={{ ...gradientStyle, backgroundPosition }}>
+    <div className={`animated-gradient-text ${showBorder ? 'with-border' : ''} ${pauseOnHover ? 'pause-on-hover' : ''} ${className}`}>
+      {showBorder && <div className="gradient-overlay gradient-animated" style={style} />}
+      <div className="text-content gradient-animated" style={style}>
         {children}
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

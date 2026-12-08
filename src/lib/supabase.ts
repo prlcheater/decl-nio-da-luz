@@ -16,15 +16,19 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 })
 
-// Client separado, sem persistência, usado só para criar logins novos
-// (supabaseAuthless.auth.signUp) a partir da tela de "Criar Ficha" do mestre.
-// Como não persiste sessão, o signUp do jogador novo nunca sobrescreve a
-// sessão do mestre que está logado no client principal acima.
-export const supabaseAuthless = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
-    storageKey: 'declinio-authless',
-  },
-})
+// Client separado, sem persistência, usado só para criar logins novos a partir
+// da tela de "Criar Ficha" do mestre. Como não persiste sessão, o signUp do
+// jogador novo nunca sobrescreve a sessão do mestre logado no client principal.
+// Criado só na primeira vez em que é pedido (ninguém mais paga por ele).
+let authless: ReturnType<typeof createClient> | null = null
+export function getAuthlessClient() {
+  authless ??= createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: 'declinio-authless',
+    },
+  })
+  return authless
+}
