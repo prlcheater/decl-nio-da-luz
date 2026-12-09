@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ATTRIBUTES, abilityScaler, abilitySummary, defaultEffect, isAbilityReady, isCombatSupported, validateDefinition, type Attribute, type Effect, type EffectKind } from './abilityDefinition'
+import { ATTRIBUTES, abilityScaler, abilitySummary, defaultEffect, isAbilityReady, isCombatSupported, summonCount, validateDefinition, type Attribute, type Effect, type EffectKind } from './abilityDefinition'
 import { calculateDamage } from './diceEngine'
 
 const definition = (effects: Effect[]) => ({ version: 1 as const, effects })
@@ -79,5 +79,29 @@ describe('abilityDefinition', () => {
     expect(isAbilityReady({ tipo_efeito: 'dano', definition: elemental, combat_enabled: true })).toBe(true)
     expect(isAbilityReady({ tipo_efeito: 'dano', definition: definition([{ ...damage, element: 'Marine' }]), combat_enabled: true })).toBe(true)
     expect(isAbilityReady({ tipo_efeito: 'dano', definition: { version: 99, effects: [] } as never })).toBe(false)
+  })
+})
+
+describe('invocação (2.8)', () => {
+  const summon = defaultEffect('invocacao')
+  it('nasce pessoal, com quantidade e duração', () => {
+    expect(summon).toMatchObject({ target: 'self', amount: null, duration: 3, attribute: null })
+    expect(validateDefinition(definition([summon]))).toBeNull()
+    expect(isCombatSupported(definition([summon]))).toBe(true)
+  })
+  it('recusa quantidade manual, alvo alheio, sem duração e nome longo', () => {
+    expect(validateDefinition(definition([{ ...summon, amount: 2 }]))).toMatch(/Modificador/)
+    expect(validateDefinition(definition([{ ...summon, target: 'ally' }]))).toMatch(/Alvo/)
+    expect(validateDefinition(definition([{ ...summon, duration: null }]))).toMatch(/duração/)
+    expect(validateDefinition({ ...definition([summon]), summonName: 'x'.repeat(41) })).toMatch(/40/)
+  })
+  it('quantidade por qualidade + nível (igual ao servidor)', () => {
+    const pairs: [string, number][] = [['comum', 1], ['comum', 6], ['comum', 10], ['especial', 1], ['especial', 5], ['especial', 10], ['suprema', 1], ['suprema', 4], ['suprema', 10]]
+    expect(pairs.map(([t, l]) => summonCount(t, l))).toEqual([1, 2, 2, 2, 3, 4, 3, 4, 6])
+  })
+  it('resume com nome e turnos do invocador', () => {
+    const text = abilitySummary({ tipo_efeito: 'dano', definition: { ...definition([summon]), summonName: 'Drone' } })
+    expect(text).toContain('Drone')
+    expect(text).toContain('turnos do invocador')
   })
 })

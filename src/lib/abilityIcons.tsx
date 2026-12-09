@@ -1,11 +1,11 @@
 import type { IconType } from 'react-icons'
 import {
   GiAura, GiBackpack, GiBattleAxe, GiBigWave, GiBiceps, GiBleedingWound, GiBloodySword, GiBoltShield, GiBroadsword, GiBrokenShield,
-  GiBurningEmbers, GiChainLightning, GiCheckedShield, GiChestArmor, GiCrossedChains, GiCrossedSwords, GiCrystalBall, GiDarkSquad,
+  GiBurningEmbers, GiChainLightning, GiCheckedShield, GiChestArmor, GiCrossedChains, GiCrossedSwords, GiCrystalBall, GiCyborgFace, GiDarkSquad,
   GiDeathSkull, GiDragonBreath, GiEyeTarget, GiFallDown, GiFireRing, GiFireball, GiFist, GiFlame, GiFrozenOrb, GiGemPendant,
   GiGroundSprout, GiHealing, GiHealthPotion, GiHeartPlus, GiIceBolt, GiIceSpellCast, GiKatana, GiKnockout, GiLeafSwirl,
-  GiLightningHelix, GiMagicPalm, GiMagicShield, GiMagicSwirl, GiManacles, GiMeteorImpact, GiMineExplosion, GiPocketBow,
-  GiPoisonBottle, GiPowerLightning, GiPunchBlast, GiRing, GiRun, GiScreaming, GiShadowFollower, GiShield, GiShoulderArmor,
+  GiLightningHelix, GiMagicPalm, GiMagicShield, GiMagicSwirl, GiManacles, GiMechaHead, GiMeteorImpact, GiMineExplosion, GiPocketBow,
+  GiPoisonBottle, GiPowerLightning, GiPunchBlast, GiRing, GiRobotHelmet, GiRun, GiScreaming, GiShadowFollower, GiShield, GiShoulderArmor,
   GiSkullCrossedBones, GiSpearHook, GiSpellBook, GiSpikedArmor, GiSpikedShield, GiStarSwirl, GiStiletto, GiStonePile,
   GiStoneSpear, GiSunbeams, GiThrownDaggers, GiTornado, GiUpgrade, GiVineWhip, GiWaterSplash, GiWindSlap, GiWingfoot,
 } from 'react-icons/gi'
@@ -47,6 +47,9 @@ export const ICON_GROUPS: { label: string; icons: [id: string, label: string, Ic
     ['caveira', 'Caveira', GiSkullCrossedBones], ['morte', 'Morte', GiDeathSkull], ['mira', 'Mira', GiEyeTarget],
     ['corrida', 'Corrida', GiRun], ['agilidade', 'Agilidade', GiWingfoot],
   ] },
+  { label: 'Invocações', icons: [
+    ['unidade', 'Unidade', GiRobotHelmet], ['unidade-tatica', 'Unidade tática', GiMechaHead], ['unidade-suprema', 'Unidade suprema', GiCyborgFace],
+  ] },
   { label: 'Equipamento', icons: [
     ['armadura', 'Armadura', GiChestArmor], ['armadura-espinhos', 'Armadura de espinhos', GiSpikedArmor], ['ombreira', 'Ombreira', GiShoulderArmor],
     ['escudo-simples', 'Escudo simples', GiShield], ['anel', 'Anel', GiRing], ['amuleto', 'Amuleto', GiGemPendant], ['bolsa', 'Bolsa', GiBackpack],
@@ -58,7 +61,14 @@ const BY_ID = new Map(ICON_GROUPS.flatMap((g) => g.icons).map(([id, label, Icon]
 /** Ícone padrão pelo tipo do efeito principal (habilidades sem ícone escolhido). */
 const DEFAULT_BY_KIND: Record<string, string> = {
   dano: 'espada', cura: 'cura', escudo: 'escudo', buff: 'fortalecer', debuff: 'quebra', controle: 'correntes',
-  movimento: 'agilidade', preparacao: 'mira', purificacao: 'luz',
+  movimento: 'agilidade', preparacao: 'mira', purificacao: 'luz', invocacao: 'unidade',
+}
+
+/** 2.8: o token de toda invocação usa o ícone do nível da habilidade (mesma família, mais complexo a cada nível). */
+export const SUMMON_ICON: Record<string, { Icon: IconType; color: string; label: string }> = {
+  comum: { Icon: GiRobotHelmet, color: '#cbd5e1', label: 'Comum' },
+  especial: { Icon: GiMechaHead, color: '#a78bfa', label: 'Especial' },
+  suprema: { Icon: GiCyborgFace, color: '#fbbf24', label: 'Suprema' },
 }
 /** Ícone padrão por espaço de equipamento. */
 const DEFAULT_BY_SLOT: Record<string, string> = { arma: 'espada', armadura: 'armadura', item_classe: 'amuleto', bolsa: 'bolsa' }

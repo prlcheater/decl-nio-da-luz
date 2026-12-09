@@ -3,7 +3,7 @@ import { CONDITION_IDS, type ConditionId } from './conditions'
 
 export const ATTRIBUTES = { attack: 'Ataque', resistance: 'Resistência', agility: 'Agilidade', intellect: 'Intelecto', charisma: 'Carisma' } as const
 export type Attribute = keyof typeof ATTRIBUTES
-export const EFFECTS = { dano: 'Dano', cura: 'Cura', escudo: 'Escudo', buff: 'Fortalecimento', debuff: 'Enfraquecimento', controle: 'Controle', purificacao: 'Purificação', preparacao: 'Preparação', movimento: 'Movimentação' } as const
+export const EFFECTS = { dano: 'Dano', cura: 'Cura', escudo: 'Escudo', buff: 'Fortalecimento', debuff: 'Enfraquecimento', controle: 'Controle', purificacao: 'Purificação', preparacao: 'Preparação', movimento: 'Movimentação', invocacao: 'Invocação' } as const
 export type EffectKind = keyof typeof EFFECTS
 export const STATES = ['medo', 'imobilizacao', 'silencio', 'marca', 'remover_penalidade'] as const
 export const ABILITY_ELEMENTS = ['Élix', 'Gaia', 'Galeo', 'Glácis', 'Granite', 'Ignis', 'Marine', 'Umbra', 'Aura'] as const
@@ -31,31 +31,44 @@ export const AREAS: Record<AbilityArea, { label: string; radius: number | null }
   grande: { label: 'Área grande', radius: 0.2 },
   mapa: { label: 'Mapa todo', radius: null },
 }
-export type AbilityDefinition = { version: 1; effects: Effect[]; condicoes?: ConditionId[]; particulas?: boolean; area?: AbilityArea | null }
+// 2.8: invocações. A quantidade vem da qualidade + nível (summonCount); duration = turnos do invocador.
+// Espelha combat_summon / combat_summon_attack (patch 23).
+type SummonTier = 'comum' | 'especial' | 'suprema'
+/** Unidades por uso. Espelha combat_summon_count: Comum 1 (+1/5 níveis), Especial 2 (+1/4), Suprema 3 (+1/3). */
+export function summonCount(tier: string, level: number): number {
+  const l = Math.min(10, Math.max(1, Math.trunc(level) || 1)) - 1
+  if (tier === 'suprema') return 3 + Math.floor(l / 3)
+  if (tier === 'especial') return 2 + Math.floor(l / 4)
+  return 1 + Math.floor(l / 5)
+}
+export const SUMMON_PCT: Record<SummonTier, number> = { comum: 0.2, especial: 0.35, suprema: 0.5 }
+export const SUMMON_ATTACK_MULT: Record<SummonTier, number> = { comum: 0.6, especial: 1, suprema: 1.5 }
+export type AbilityDefinition = { version: 1; effects: Effect[]; condicoes?: ConditionId[]; particulas?: boolean; area?: AbilityArea | null; summonName?: string | null }
 export type AbilityConfig = { definition?: AbilityDefinition | null; tipo_efeito: string; combat_enabled?: boolean | null }
 export function defaultEffect(kind: EffectKind = 'dano'): Effect {
   return {
-    kind, scaler: kind === 'cura' ? 'intellect' : kind === 'escudo' ? 'resistance' : kind === 'movimento' ? 'agility' : 'attack',
+    kind, scaler: kind === 'cura' || kind === 'invocacao' ? 'intellect' : kind === 'escudo' ? 'resistance' : kind === 'movimento' ? 'agility' : 'attack',
     element: null, appliesElement: false,
-    target: ['dano', 'debuff', 'controle'].includes(kind) ? 'enemy' : kind === 'movimento' ? 'self' : 'ally',
-    attribute: null, amount: null, duration: null, state: null,
+    target: ['dano', 'debuff', 'controle'].includes(kind) ? 'enemy' : kind === 'movimento' || kind === 'invocacao' ? 'self' : 'ally',
+    attribute: null, amount: null, duration: kind === 'invocacao' ? 3 : null, state: null,
   }
 }
 export function validateDefinition(value: unknown): string | null {
   if (!value || typeof value !== 'object') return 'Definição ausente.'
   const d = value as AbilityDefinition
+  if (d.summonName != null && (typeof d.summonName !== 'string' || d.summonName.length > 40)) return 'Nome da invocação com até 40 letras.'
   if (d.version !== 1 || !Array.isArray(d.effects) || d.effects.length < 1 || d.effects.length > 8) return 'Informe de 1 a 8 efeitos.'
   for (const e of d.effects) {
     if (!e || !Object.hasOwn(EFFECTS, e.kind) || !Object.hasOwn(ATTRIBUTES, e.scaler)) return 'Efeito ou atributo inválido.'
     if (e.element !== null && !ABILITY_ELEMENTS.includes(e.element as typeof ABILITY_ELEMENTS[number])) return 'Elemento inválido.'
     if (typeof e.appliesElement !== 'boolean' || (e.appliesElement && !e.element)) return 'Aplicação elemental exige elemento.'
-    const allowed = ['dano', 'debuff', 'controle'].includes(e.kind) ? ['enemy'] : e.kind === 'movimento' ? ['self'] : ['ally', 'self']
+    const allowed = ['dano', 'debuff', 'controle'].includes(e.kind) ? ['enemy'] : e.kind === 'movimento' || e.kind === 'invocacao' ? ['self'] : ['ally', 'self']
     if (!allowed.includes(e.target)) return 'Alvo incompatível com o efeito.'
     if (e.attribute !== null && !Object.hasOwn(ATTRIBUTES, e.attribute)) return 'Atributo alterado inválido.'
     if (['buff', 'debuff'].includes(e.kind)) {
       if (!e.attribute || !Number.isInteger(e.amount) || e.amount! < 1 || e.amount! > 10) return 'Modificador exige atributo e magnitude de 1 a 10 pontos.'
     } else if (e.attribute !== null || e.amount !== null) return 'Modificador incompatível com o efeito.'
-    const timed = e.appliesElement || ['buff', 'debuff', 'controle', 'preparacao'].includes(e.kind)
+    const timed = e.appliesElement || ['buff', 'debuff', 'controle', 'preparacao', 'invocacao'].includes(e.kind)
     if (timed) {
       if (!Number.isInteger(e.duration) || e.duration! < 1 || e.duration! > 20) return 'Informe duração de 1 a 20 turnos do alvo.'
     } else if (e.duration !== null) return 'Este efeito é instantâneo.'
@@ -76,7 +89,7 @@ export function validateDefinition(value: unknown): string | null {
   return null
 }
 // Efeitos que o motor do servidor resolve (fases 2 e 3). Espelha combat_ability_supported no SQL.
-export const COMBAT_SUPPORTED_KINDS: EffectKind[] = ['dano', 'cura', 'escudo', 'buff', 'debuff']
+export const COMBAT_SUPPORTED_KINDS: EffectKind[] = ['dano', 'cura', 'escudo', 'buff', 'debuff', 'invocacao']
 export function isCombatSupported(definition: AbilityDefinition | null | undefined): boolean {
   if (definition == null) return true
   if (validateDefinition(definition)) return false
@@ -104,8 +117,9 @@ export function abilitySummary(ability: AbilityConfig): string {
     EFFECTS[e.kind], '→ ' + ({ enemy: 'adversário', ally: 'aliado', self: 'usuário' }[e.target]),
     ['dano', 'cura', 'escudo'].includes(e.kind) ? 'potência: ' + ATTRIBUTES[e.scaler] : null,
     e.kind === 'escudo' ? 'barreira separada do PV' : null,
+    e.kind === 'invocacao' ? (ability.definition?.summonName || 'Invocação') : null,
     e.attribute ? (e.kind === 'debuff' ? '−' : '+') + e.amount + ' ' + ATTRIBUTES[e.attribute] : null,
     e.state, e.element, e.appliesElement ? 'aplica marca elemental' : null,
-    e.duration ? e.duration + ' turnos do alvo' : null,
+    e.duration ? e.duration + (e.kind === 'invocacao' ? ' turnos do invocador' : ' turnos do alvo') : null,
   ].filter(Boolean).join(' · ')).join(' / ')
 }

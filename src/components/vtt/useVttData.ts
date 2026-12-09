@@ -75,12 +75,16 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
         setCharactersById({}); setInstancesById({})
         return
       }
-      const [{ data: mapRow }, { data: tokenRows }, { data: partRows }, { data: effectRows }] = await Promise.all([
+      const [{ data: mapRow }, { data: tokenRows }, { data: partRowsNew, error: partError }, { data: effectRows }] = await Promise.all([
         supabase.from('battle_maps').select('*').eq('battle_session_id', battleRow.id).maybeSingle(),
         supabase.from('battle_tokens').select('*').eq('battle_session_id', battleRow.id).order('z', { ascending: true }),
-        supabase.from('battle_participants').select('id, battle_session_id, character_id, enemy_instance_id, name, side, initiative_total').eq('battle_session_id', battleRow.id),
+        supabase.from('battle_participants').select('id, battle_session_id, character_id, enemy_instance_id, name, side, initiative_total, summoner_participant_id, summon_tier, summon_hp, summon_hp_max, summon_turns').eq('battle_session_id', battleRow.id),
         supabase.from('battle_effects').select(EFFECT_COLUMNS).eq('battle_session_id', battleRow.id),
       ])
+      // Banco ainda sem o patch 23 (colunas de invocação): cai na consulta antiga.
+      const partRows = partError
+        ? (await supabase.from('battle_participants').select('id, battle_session_id, character_id, enemy_instance_id, name, side, initiative_total').eq('battle_session_id', battleRow.id)).data
+        : partRowsNew
       const parts = (partRows as ParticipantRow[] | null) ?? []
       const chars = parts.map((p) => p.character_id).filter((v): v is string => !!v)
       const insts = parts.map((p) => p.enemy_instance_id).filter((v): v is string => !!v)

@@ -11,6 +11,8 @@ import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, damageSeverity, resolveTest } from '@/lib/diceEngine'
 import { AREAS } from '@/lib/abilityDefinition'
+import { SUMMON_ICON } from '@/lib/abilityIcons'
+import { summonTokenUrl } from '@/lib/summonToken'
 import { FxRow, REACTION_NAME, effectLabel, elementInfo, type ParticipantFx } from '@/components/vtt/VttFx'
 import { clamp01, type TokenRow } from '@/lib/vttTypes'
 import VttSetup from '@/components/vtt/VttSetup'
@@ -167,7 +169,10 @@ export default function Vtt() {
           const colors = elementInfo(e.reaction.consumed).colors
           label(e.target, REACTION_NAME[e.reaction.name] ?? e.reaction.name, colors[0], colors)
         }
-        if (e.kind === 'escudo' && e.raw) label(e.target, `Escudo +${e.raw}`, '#e5e7eb')
+        if (e.kind === 'invocacao') {
+          const s = e as ActionEffect & { quantity?: number; summon_name?: string; summon_tier?: string }
+          label(e.target, `Invocou ${s.quantity ?? 1}x ${s.summon_name ?? 'Invocação'}`, SUMMON_ICON[s.summon_tier ?? 'comum']?.color ?? '#cbd5e1')
+        } else if (e.kind === 'escudo' && e.raw) label(e.target, `Escudo +${e.raw}`, '#e5e7eb')
         else if ((e.kind === 'buff' || e.kind === 'debuff' || e.kind === 'condicao') && fxVisibleRef.current(actorId, e.target)) {
           const l = effectLabel({ kind: e.kind, attribute: e.attribute ?? '', amount: e.amount ?? 0, label: null, condition_id: e.condition ?? null })
           label(e.target, l.text, l.color)
@@ -237,7 +242,9 @@ export default function Vtt() {
   const targets = useMemo(() => {
     const out = new Map<string, Target>()
     for (const p of participants) {
-      if (p.character_id) {
+      if (p.summoner_participant_id) {
+        out.set(p.id, { participantId: p.id, label: p.name, side: p.side, kind: 'summon', refId: p.id, portraitUrl: summonTokenUrl(p.summon_tier), hpCurrent: p.summon_hp ?? 0, hpMax: p.summon_hp_max ?? 1, resistance: 0 })
+      } else if (p.character_id) {
         const c = charactersById[p.character_id]
         if (!c) continue
         out.set(p.id, { participantId: p.id, label: p.name, side: p.side, kind: 'character', refId: c.id, portraitUrl: c.portrait_url, hpCurrent: c.hp_current, hpMax: calculateHpMax(c), resistance: c.resistance })
@@ -271,7 +278,7 @@ export default function Vtt() {
   }, [effects])
 
   const sorted = useMemo(
-    () => [...participants].sort((a, b) => b.initiative_total - a.initiative_total || byteCompare(a.name, b.name) || byteCompare(a.id, b.id)),
+    () => participants.filter((p) => !p.summoner_participant_id).sort((a, b) => b.initiative_total - a.initiative_total || byteCompare(a.name, b.name) || byteCompare(a.id, b.id)),
     [participants],
   )
   const turnIndex = battle && sorted.length ? battle.current_turn_index % sorted.length : 0
@@ -280,12 +287,14 @@ export default function Vtt() {
 
   const userId = session?.user.id ?? null
   const ownsParticipant = useCallback((participantId: string) => {
-    const p = participantsById.get(participantId)
+    const raw = participantsById.get(participantId)
+    // Invocação: pertence a quem controla o invocador.
+    const p = raw?.summoner_participant_id ? participantsById.get(raw.summoner_participant_id) : raw
     const c = p?.character_id ? charactersById[p.character_id] : null
     return !!c && !!userId && c.user_id === userId
   }, [participantsById, charactersById, userId])
 
-  const myParticipant = participants.find((p) => ownsParticipant(p.id)) ?? null
+  const myParticipant = participants.find((p) => !p.summoner_participant_id && ownsParticipant(p.id)) ?? null
   const canSeeEffect = useCallback((source: string | null, target: string) =>
     masterView || ownsParticipant(target) || (!!source && ownsParticipant(source)), [masterView, ownsParticipant])
   fxVisibleRef.current = canSeeEffect
@@ -295,8 +304,10 @@ export default function Vtt() {
     if (!fx || masterView) return fx
     return { ...fx, effects: fx.effects.filter((e) => canSeeEffect(e.source_participant_id, participantId)) }
   }, [fxByParticipant, masterView, canSeeEffect])
-  const allies = participants.filter((p) => p.side === 'aliado')
-  const enemies = participants.filter((p) => p.side === 'inimigo')
+  const allies = participants.filter((p) => p.side === 'aliado' && !p.summoner_participant_id)
+  const enemies = participants.filter((p) => p.side === 'inimigo' && !p.summoner_participant_id)
+  // 2.8: invocações de quem está na vez (atacam uma vez cada, neste turno).
+  const currentSummons = participants.filter((p) => !!currentId && p.summoner_participant_id === currentId && (p.summon_hp ?? 0) > 0)
   const canAct = masterView || (!!currentId && currentId === myParticipant?.id)
   const selectedTarget = selectedId ? targets.get(selectedId) ?? null : null
 
@@ -345,6 +356,7 @@ export default function Vtt() {
 
   const basicKey = battle && currentId ? `${battle.id}:${battle.round_number}:${currentId}` : ''
   const basicAvailable = !!basicKey && !basicUsed.has(basicKey)
+  const summonsReady = currentSummons.map((p) => ({ id: p.id, name: p.name, tier: p.summon_tier ?? 'comum', available: !basicUsed.has(`${battle?.id}:${battle?.round_number}:${p.id}`) }))
 
   const selectedParticles = useMemo<ParticleChip[]>(() => {
     const fx = selectedId ? fxByParticipant.get(selectedId) : undefined
@@ -517,6 +529,24 @@ export default function Vtt() {
     } finally { setBusy(false) }
   }
 
+  // 2.8: ataque padrão de uma invocação no alvo escolhido.
+  async function summonAttack(summonId: string) {
+    if (!battle || !selectedId || busy) return
+    setBusy(true)
+    setNotice(null)
+    const actionId = crypto.randomUUID()
+    try {
+      const { data, error } = await supabase.rpc('combat_summon_attack', { p_action_id: actionId, p_summon_id: summonId, p_target_participant_id: selectedId })
+      if (error) { setNotice('Ação não realizada: ' + error.message); return }
+      setBasicUsed((prev) => new Set(prev).add(`${battle.id}:${battle.round_number}:${summonId}`))
+      showResult(actionId, (data as { effects?: ActionEffect[] } | null)?.effects ?? [], summonId)
+      setSelectedId(null)
+      refreshVitals()
+      refreshEffects()
+      reload()
+    } finally { setBusy(false) }
+  }
+
   async function nextTurn() {
     if (!battle || !currentId || busy) return
     setBusy(true)
@@ -644,14 +674,15 @@ export default function Vtt() {
               const target = targets.get(t.participant_id)
               const participant = participantsById.get(t.participant_id)
               const inst = participant?.enemy_instance_id ? instancesById[participant.enemy_instance_id] : null
-              const ring = inst ? (ENEMY_RING[inst.enemies.tier] ?? ENEMY_RING.comum) : ALLY_RING
+              const summon = participant?.summoner_participant_id ? SUMMON_ICON[participant.summon_tier ?? 'comum'] ?? SUMMON_ICON.comum : null
+              const ring = summon ? { color: summon.color, glow: summon.color } : inst ? (ENEMY_RING[inst.enemies.tier] ?? ENEMY_RING.comum) : ALLY_RING
               return (
                 <VttToken
                   key={t.id}
                   participantId={t.participant_id}
                   x={mapRect.x + t.x * mapRect.w}
                   y={mapRect.y + t.y * mapRect.h}
-                  r={tokenRadius(mapRect.w, inst ? inst.enemies.tier : null)}
+                  r={tokenRadius(mapRect.w, inst ? inst.enemies.tier : null) * (summon ? 0.75 : 1)}
                   imageUrl={target?.portraitUrl ?? null}
                   ringColor={ring.color}
                   glow={ring.glow}
@@ -659,7 +690,7 @@ export default function Vtt() {
                   isCurrent={currentId === t.participant_id}
                   isSelected={selectedId === t.participant_id}
                   // Mestre move qualquer um a qualquer hora; jogador, só o próprio e na própria vez.
-                  draggable={masterView || (currentId === t.participant_id && ownsParticipant(t.participant_id))}
+                  draggable={masterView || (currentId === (participant?.summoner_participant_id ?? t.participant_id) && ownsParticipant(t.participant_id))}
                   onSelect={onTokenSelect}
                   onDrag={onTokenDrag}
                   onMove={onTokenMove}
@@ -870,6 +901,8 @@ export default function Vtt() {
             busy={busy}
             particles={selectedParticles}
             basicAvailable={basicAvailable}
+            summons={summonsReady}
+            onSummonAttack={summonAttack}
             onUse={runAction}
             onClose={() => setSelectedId(null)}
           />

@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import GlowCard from './GlowCard'
-import { AREAS, ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, validateDefinition, isCombatSupported, type AbilityArea, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
-import { GameIcon } from '@/lib/abilityIcons'
+import { AREAS, ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, SUMMON_ATTACK_MULT, SUMMON_PCT, summonCount, validateDefinition, isCombatSupported, type AbilityArea, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
+import { GameIcon, SUMMON_ICON } from '@/lib/abilityIcons'
 import IconPicker from './IconPicker'
 import EffectChips from './EffectChips'
 import type { AbilityTier } from '@/lib/diceEngine'
@@ -29,6 +29,23 @@ function ConditionOption({ entry, bonus, checked, onToggle }: {
   )
 }
 
+/** Como a invocação fica no combate: ícone do nível, força e limite. */
+function SummonPreview({ tier, level }: { tier: AbilityTier; level: number }) {
+  const t = (tier in SUMMON_PCT ? tier : 'comum') as keyof typeof SUMMON_PCT
+  const { Icon, color, label } = SUMMON_ICON[t]
+  const qty = summonCount(t, level)
+  return (
+    <div className="mt-3 flex items-center gap-3 rounded border border-neutral-800 p-3 text-sm text-neutral-300">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-neutral-900" style={{ borderColor: color, color }}><Icon size={26} aria-hidden /></span>
+      <p>
+        <span className="text-neutral-100">Unidade {label}</span> · {qty} {qty === 1 ? 'unidade' : 'unidades'} no campo <span className="text-neutral-500">(qualidade + nível)</span><br />
+        PV: {Math.round(SUMMON_PCT[t] * 100)}% do seu PV máximo · atributos: {Math.round(SUMMON_PCT[t] * 100)}% dos seus · ataque: {String(SUMMON_ATTACK_MULT[t]).replace('.', ',')}x o seu ataque básico, 1 por turno.
+        <span className="block text-neutral-500">Age no seu turno. O que ela faz em cena fica com a narrativa do mestre.</span>
+      </p>
+    </div>
+  )
+}
+
 export type AbilityInput = { name: string; description: string; tier: AbilityTier; level: number; definition: AbilityDefinition; icon: string | null }
 const input = 'w-full min-w-0 min-h-11 rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-base text-neutral-100'
 /**
@@ -51,12 +68,14 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
   const [particulas, setParticulas] = useState(initial?.definition.particulas ?? false)
   const [area, setArea] = useState<AbilityArea | null>(initial?.definition.area ?? null)
   const [icon, setIcon] = useState<string | null>(initial?.icon ?? null)
+  const [summonName, setSummonName] = useState(initial?.definition.summonName ?? '')
+  const hasSummon = effects.some(e => e.kind === 'invocacao')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const element = effects[0]?.element ?? null
   const particle = particleForElement(element)
   const dotBonus = dotBonusForTier(tier)
-  const definition: AbilityDefinition = { version: 1, effects, condicoes, particulas, ...(area ? { area } : {}) }
+  const definition: AbilityDefinition = { version: 1, effects, condicoes, particulas, ...(area ? { area } : {}), ...(hasSummon && summonName.trim() ? { summonName: summonName.trim() } : {}) }
   const ready = isCombatSupported(definition)
   const close = () => { if (onCancel) onCancel(); else setOpen(false) }
   function update(index: number, patch: Partial<Effect>) {
@@ -83,7 +102,7 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
     try {
       await onAdd({ name: name.trim(), description: description.trim(), tier, level, definition, icon })
       if (editing) { close(); return }
-      setName(''); setDescription(''); setTier('comum'); setLevel(1); setEffects([defaultEffect()]); setCondicoes([]); setParticulas(false); setArea(null); setIcon(null); setOpen(false)
+      setName(''); setDescription(''); setTier('comum'); setLevel(1); setEffects([defaultEffect()]); setCondicoes([]); setParticulas(false); setArea(null); setIcon(null); setSummonName(''); setOpen(false)
     } catch (cause) {
       setError((cause as { message?: string })?.message ?? 'Não foi possível salvar. Seus campos foram preservados.')
     } finally { setSaving(false) }
@@ -110,8 +129,8 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
         <legend className="px-2">{index === 0 ? 'Efeito principal' : 'Efeito adicional ' + index}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <label>Categoria<select aria-label="Categoria" value={effect.kind} onChange={e => changeKind(index, e.target.value as EffectKind)} className={input}>{Object.entries(EFFECTS).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-          <label>Atributo escalador<select aria-label="Atributo escalador" value={effect.scaler} onChange={e => update(index, { scaler: e.target.value as Effect['scaler'] })} className={input}>{Object.entries(ATTRIBUTES).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-          <label>Elemento<select aria-label="Elemento" value={effect.element ?? ''} onChange={e => update(index, { element: e.target.value || null, appliesElement: !!e.target.value, duration: e.target.value ? effect.duration ?? 1 : ['buff','debuff','controle','preparacao'].includes(effect.kind) ? effect.duration : null })} className={input}><option value="">Nenhum</option>{ABILITY_ELEMENTS.map(name => <option key={name}>{name}</option>)}</select></label>
+          {effect.kind !== 'invocacao' && <label>Atributo escalador<select aria-label="Atributo escalador" value={effect.scaler} onChange={e => update(index, { scaler: e.target.value as Effect['scaler'] })} className={input}>{Object.entries(ATTRIBUTES).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+          {effect.kind !== 'invocacao' && <label>Elemento<select aria-label="Elemento" value={effect.element ?? ''} onChange={e => update(index, { element: e.target.value || null, appliesElement: !!e.target.value, duration: e.target.value ? effect.duration ?? 1 : ['buff','debuff','controle','preparacao'].includes(effect.kind) ? effect.duration : null })} className={input}><option value="">Nenhum</option>{ABILITY_ELEMENTS.map(name => <option key={name}>{name}</option>)}</select></label>}
           <label>Destinatário<select aria-label="Destinatário" value={effect.target} onChange={e => update(index, { target: e.target.value as Effect['target'] })} className={input}>
             {(['dano','debuff','controle'].includes(effect.kind) ? ['enemy'] : effect.kind === 'movimento' || effects[0].kind === 'movimento' ? ['self'] : ['ally','self']).map(target => <option key={target} value={target}>{({ enemy: 'Adversário', ally: 'Aliado (incluindo você)', self: 'Somente você' } as Record<string,string>)[target]}</option>)}
           </select></label>
@@ -120,8 +139,13 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
             <label>{effect.kind === 'buff' ? 'Aumento' : 'Redução'} em pontos<input type="number" min={1} max={10} step={1} value={effect.amount ?? ''} onChange={e => update(index, { amount: e.target.value ? Number(e.target.value) : null })} className={input} /></label>
           </>}
           {['controle','preparacao','purificacao'].includes(effect.kind) && <label>Comportamento<select aria-label="Comportamento" value={effect.state ?? ''} onChange={e => update(index, { state: e.target.value as Effect['state'] || null })} className={input}><option value="">Selecione</option>{(effect.kind === 'controle' ? ['medo','imobilizacao','silencio'] : effect.kind === 'preparacao' ? ['marca'] : ['remover_penalidade']).map(state => <option key={state} value={state}>{state.replaceAll('_',' ')}</option>)}</select></label>}
+          {effect.kind === 'invocacao' && <>
+            <label>Nome da invocação<input maxLength={40} placeholder="Invocação" value={summonName} onChange={e => setSummonName(e.target.value)} className={input} /></label>
+            <label>Duração (turnos do invocador)<input type="number" min={1} max={20} step={1} value={effect.duration ?? ''} onChange={e => update(index, { duration: e.target.value ? Number(e.target.value) : null })} className={input} /></label>
+          </>}
           {(effect.appliesElement || ['buff','debuff','controle','preparacao'].includes(effect.kind)) && <label>Duração (turnos do alvo)<input type="number" min={1} max={20} step={1} value={effect.duration ?? ''} onChange={e => update(index, { duration: e.target.value ? Number(e.target.value) : null })} className={input} /></label>}
         </div>
+        {effect.kind === 'invocacao' && <SummonPreview tier={tier} level={level} />}
         {effect.element && <label title="A marca pode reagir com marcas de outros elementos postas pela sua equipe." className="mt-3 flex min-h-11 items-center gap-2"><input type="checkbox" checked={effect.appliesElement} onChange={e => update(index, { appliesElement: e.target.checked, duration: e.target.checked ? effect.duration ?? 1 : ['buff','debuff','controle','preparacao'].includes(effect.kind) ? effect.duration : null })} />Aplicar marca elemental</label>}
         {index > 0 && <button type="button" className="mt-2 min-h-11 text-red-300" onClick={() => setEffects(previous => previous.filter((_,i) => i !== index))}>Remover efeito {index}</button>}
       </fieldset>)}

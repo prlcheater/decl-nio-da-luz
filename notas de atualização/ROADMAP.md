@@ -12,6 +12,8 @@
 
 **Feito na 2.3 e 2.4 (mesa):** VTT pensado para o celular na horizontal, movimento ao vivo, **fila de turnos** e tela reorganizada no estilo Star Rail, **resumo do combate com MVP** e token movido só na própria vez (patch `19_beta-2.4-mover-na-vez.sql`). Ideias seguintes, incluindo a **Quebra por fraqueza com escudos elementais**, em [PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md).
 
+**Feito na 2.8:** invocações. Novo efeito "Invocação" no criador (nome e duração; quantidade pela qualidade + nível); a unidade vira um participante fora da fila de turnos, com token no VTT ao lado do invocador e ícone padrão por nível (`GiRobotHelmet` Comum, `GiMechaHead` Especial, `GiCyborgFace` Suprema). Um ataque padrão por turno; o resto é narrativa do mestre. Patch `23_beta-2.8-invocacoes.sql`.
+
 **Feito na 2.7:** habilidades em área (pequena, média, grande ou mapa todo; círculo no VTT; valor cheio em cada alvo), card único do teste de traço, vida/energia na ficha do inimigo e no card do mestre. Patch `22_beta-2.7-area.sql`.
 
 **Feito na 2.6:** token limpo; partículas, marcas e efeitos nos cards (efeitos só para o mestre, quem aplicou e o dono do alvo); avisos flutuantes de reação (gradiente do 1º elemento), escudo, buff, debuff e condição; até 2 ações por turno e só o mestre passa o turno. Patch `21_beta-2.6-turno-do-mestre.sql`.

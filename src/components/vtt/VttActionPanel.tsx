@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Crosshair } from 'lucide-react'
-import { GameIcon, abilityElement } from '@/lib/abilityIcons'
+import { GameIcon, SUMMON_ICON, abilityElement } from '@/lib/abilityIcons'
 import { abilityEffects, isAbilityReady } from '@/lib/abilityDefinition'
 import { energyCost, isAbilityAvailable, type AbilityTier } from '@/lib/diceEngine'
 import type { AbilityRow, CooldownRow, Target } from '@/lib/combatTypes'
@@ -21,7 +21,10 @@ function AbilityTile({ ability, cost, busy, onUse }: { ability: AbilityRow; cost
   )
 }
 
-export default function VttActionPanel({ target, actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, onUse, onClose }: {
+/** 2.8: invocação de quem está na vez, com o ataque padrão ainda disponível ou não. */
+export type SummonChip = { id: string; name: string; tier: string; available: boolean }
+
+export default function VttActionPanel({ target, actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, summons = [], onSummonAttack, onUse, onClose }: {
   target: Target
   actorLabel: string
   abilities: AbilityRow[]
@@ -33,6 +36,8 @@ export default function VttActionPanel({ target, actorLabel, abilities, epCurren
   particles: ParticleChip[]
   /** Ataque básico ainda não usado neste turno (o servidor também confere). */
   basicAvailable: boolean
+  summons?: SummonChip[]
+  onSummonAttack?: (summonId: string) => void
   onUse: (ability: AbilityRow | null, pontoVital: boolean, estourar: string | null) => void
   onClose: () => void
 }) {
@@ -111,6 +116,17 @@ export default function VttActionPanel({ target, actorLabel, abilities, epCurren
             <span className="text-xs text-neutral-500">{basicAvailable ? '0 PE' : 'usado neste turno'}</span>
           </button>
         )}
+        {hostileTarget && summons.map((s) => {
+          const meta = SUMMON_ICON[s.tier] ?? SUMMON_ICON.comum
+          return (
+            <button key={s.id} disabled={busy || !s.available} onClick={() => onSummonAttack?.(s.id)}
+              className="flex min-h-11 items-center justify-between gap-3 rounded border bg-neutral-900 px-3 py-2 text-left font-body text-sm transition-colors disabled:opacity-50"
+              style={{ borderColor: meta.color + '80', color: meta.color }}>
+              <span className="flex items-center gap-2"><meta.Icon size={18} aria-hidden /><span className="text-neutral-100">Ataque: {s.name}</span></span>
+              <span className="text-xs text-neutral-500">{s.available ? 'invocação' : 'já atacou'}</span>
+            </button>
+          )
+        })}
       </div>
       <p className="mt-2 font-body text-xs text-neutral-600">{usable.length} de {ready.length} prontas · {actorLabel}</p>
     </div>

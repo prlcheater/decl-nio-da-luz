@@ -1,4 +1,4 @@
-import { CircleDashed, Crosshair, HeartPulse, Lock, Move, Shield, Sparkles, Swords, Timer, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Bot, CircleDashed, Crosshair, HeartPulse, Lock, Move, Shield, Sparkles, Swords, Timer, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import { AREAS, ATTRIBUTES, EFFECTS, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
 import { CONDITIONS } from '@/lib/conditions'
 import { gradientColors } from '@/lib/iconGradients'
@@ -13,6 +13,7 @@ const KIND: Record<EffectKind, { Icon: LucideIcon; color: string }> = {
   purificacao: { Icon: Sparkles, color: '#e5e7eb' },
   preparacao: { Icon: Crosshair, color: '#a3e635' },
   movimento: { Icon: Move, color: '#22d3ee' },
+  invocacao: { Icon: Bot, color: '#94a3b8' },
 }
 
 function Chip({ Icon, color, label, detail }: { Icon: LucideIcon; color: string; label: string; detail?: string | null }) {
@@ -40,6 +41,7 @@ export default function EffectChips({ definition, fallbackKind }: { definition: 
         const meta = KIND[e.kind] ?? KIND.dano
         const detail = e.attribute && e.amount
           ? `${e.kind === 'debuff' ? '−' : '+'}${e.amount} ${ATTRIBUTES[e.attribute]}${e.duration ? ` · ${e.duration}t` : ''}`
+          : e.kind === 'invocacao' ? `${definition.summonName || 'Unidade'}${e.duration ? ` · ${e.duration}t` : ''}`
           : e.state ? e.state.replaceAll('_', ' ') + (e.duration ? ` · ${e.duration}t` : '') : null
         return <Chip key={i} Icon={meta.Icon} color={meta.color} label={EFFECTS[e.kind]} detail={detail} />
       })}

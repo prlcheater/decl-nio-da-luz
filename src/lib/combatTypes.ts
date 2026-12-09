@@ -36,7 +36,7 @@ export type ReactionInfo = { name: ReactionId; consumed: string; element: string
 
 /** Um item de `effects` do resultado de uma ação (ou de `ticks` do turno). */
 export type ActionEffect = {
-  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula'
+  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula' | 'invocacao'
   target: string
   target_name: string
   raw?: number
@@ -64,6 +64,12 @@ export type ParticipantRow = {
   name: string
   side: 'aliado' | 'inimigo'
   initiative_total: number
+  /** 2.8: invocação (fora da fila de turnos; age no turno de quem invocou). */
+  summoner_participant_id?: string | null
+  summon_tier?: string | null
+  summon_hp?: number | null
+  summon_hp_max?: number | null
+  summon_turns?: number | null
 }
 
 export type CharacterData = {
@@ -114,7 +120,7 @@ export type Target = {
   participantId: string
   label: string
   side: 'aliado' | 'inimigo'
-  kind: 'character' | 'enemy'
+  kind: 'character' | 'enemy' | 'summon'
   refId: string
   portraitUrl: string | null
   hpCurrent: number

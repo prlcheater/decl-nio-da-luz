@@ -109,6 +109,12 @@ with checks (ord, item, ok) as (
   union all
   select 27, '2.7 · habilidades em área (alvos extras)',
          exists (select 1 from pg_proc where proname = 'combat_use_ability' and pg_get_functiondef(oid) like '%p_extra_targets%')
+  union all
+  select 28, '2.8 · invocações (coluna, ataque e efeito no validador)',
+         exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'battle_participants' and column_name = 'summoner_participant_id')
+         and exists (select 1 from pg_proc where proname = 'combat_summon_attack')
+         and exists (select 1 from pg_proc where proname = 'valid_ability_definition' and pg_get_functiondef(oid) like '%invocacao%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,
