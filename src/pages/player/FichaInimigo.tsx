@@ -333,6 +333,15 @@ export default function FichaInimigo() {
                     </div>
                   </div>
                 </div>
+                {/* 2.7: vida e energia que a ficha terá ao entrar no combate (já com o tier). */}
+                <div title="Vida máxima (já com o multiplicador do tier)">
+                  <p className="mb-1 font-body text-[12px] uppercase tracking-wide text-neutral-600">Vida</p>
+                  <p className="font-title text-lg font-bold tabular-nums text-red-300">{Math.round(calculateHpMax({ resistance: enemy.resistance, level: enemy.level }) * ENEMY_TIER_CONFIG[enemy.tier].vidaMult)}</p>
+                </div>
+                <div title="Energia máxima (já com o multiplicador do tier)">
+                  <p className="mb-1 font-body text-[12px] uppercase tracking-wide text-neutral-600">Energia</p>
+                  <p className="font-title text-lg font-bold tabular-nums text-sky-300">{Math.round(calculateEpMax({ intellect: enemy.intellect, level: enemy.level }) * ENEMY_TIER_CONFIG[enemy.tier].vidaMult)}</p>
+                </div>
               </div>
             </div>
 

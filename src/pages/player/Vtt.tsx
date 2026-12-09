@@ -10,6 +10,7 @@ import VttSummary from '@/components/vtt/VttSummary'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, damageSeverity, resolveTest } from '@/lib/diceEngine'
+import { AREAS } from '@/lib/abilityDefinition'
 import { FxRow, REACTION_NAME, effectLabel, elementInfo, type ParticipantFx } from '@/components/vtt/VttFx'
 import { clamp01, type TokenRow } from '@/lib/vttTypes'
 import VttSetup from '@/components/vtt/VttSetup'
@@ -121,6 +122,12 @@ export default function Vtt() {
   const [actionSeq, setActionSeq] = useState(0)
   const [basicUsed, setBasicUsed] = useState<Set<string>>(() => new Set())
   const [traitsOpen, setTraitsOpen] = useState(false)
+  // Habilidade em área à espera do círculo no mapa (centro normalizado 0–1).
+  const [areaPick, setAreaPick] = useState<{ ability: AbilityRow; pontoVital: boolean; estourar: string | null; cx: number; cy: number } | null>(null)
+  const areaPickRef = useRef(areaPick)
+  areaPickRef.current = areaPick
+  // Resultado do teste de traço (card no topo; some sozinho).
+  const [traitRoll, setTraitRoll] = useState<{ id: number; who: string; trait: string; rolls: number[]; kept: number; modifier: number; total: number; crit: boolean; fumble: boolean } | null>(null)
   const [pingId, setPingId] = useState<string | null>(null)
   const pingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pingParticipant = useCallback((participantId: string) => {
@@ -382,6 +389,12 @@ export default function Vtt() {
   const onTokenSelect = useCallback((participantId: string) => {
     if (!live.current.canAct) { setNotice('Aguarde o seu turno.'); return }
     setNotice(null)
+    // Escolhendo área: tocar num token centraliza o círculo nele.
+    if (areaPickRef.current) {
+      const tk = live.current.tokens.find((t) => t.participant_id === participantId)
+      if (tk) setAreaPick((prev) => (prev ? { ...prev, cx: tk.x, cy: tk.y } : prev))
+      return
+    }
     setSelectedId(participantId)
   }, [])
 
@@ -429,10 +442,18 @@ export default function Vtt() {
 
   // Toque/clique no mapa vazio ou Esc fecha o painel de ação.
   const onStagePointer = useCallback((e: KonvaEventObject<MouseEvent | TouchEvent>) => {
-    if (e.target === e.target.getStage()) setSelectedId(null)
+    if (e.target !== e.target.getStage()) return
+    // Escolhendo área: tocar no mapa move o centro do círculo.
+    if (areaPickRef.current) {
+      const pos = e.target.getStage()?.getPointerPosition()
+      const rect = live.current.mapRect
+      if (pos) setAreaPick((prev) => (prev ? { ...prev, cx: clamp01((pos.x - rect.x) / Math.max(1, rect.w)), cy: clamp01((pos.y - rect.y) / Math.max(1, rect.h)) } : prev))
+      return
+    }
+    setSelectedId(null)
   }, [])
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelectedId(null) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAreaPick(null); setSelectedId(null) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -449,8 +470,22 @@ export default function Vtt() {
   }, [masterView, myParticipantId, currentId])
 
   // `ability === null` = ataque básico (0 PE, dano de habilidade Comum, 1x por turno).
-  async function runAction(ability: AbilityRow | null, pontoVital: boolean, estourar: string | null) {
+  // Habilidade em área: primeiro abre o círculo no mapa (ou pega o lado todo, no "mapa todo").
+  async function runAction(ability: AbilityRow | null, pontoVital: boolean, estourar: string | null, picked?: { primary: string; extras: string[] }) {
     if (!currentId || !selectedId || busy) return
+    const area = ability?.abilities.definition?.area ?? null
+    if (ability && area && !picked) {
+      const side = participantsById.get(selectedId)?.side
+      if (area === 'mapa') {
+        const all = participants.filter((p) => p.side === side && (targets.get(p.id)?.hpCurrent ?? 0) > 0).map((p) => p.id)
+        return runAction(ability, pontoVital, estourar, { primary: selectedId, extras: all.filter((id) => id !== selectedId) })
+      }
+      const tk = tokenAt(selectedId)
+      setAreaPick({ ability, pontoVital, estourar, cx: tk?.x ?? 0.5, cy: tk?.y ?? 0.5 })
+      return
+    }
+    const targetId = picked?.primary ?? selectedId
+    setAreaPick(null)
     setBusy(true)
     setNotice(null)
     const actionId = crypto.randomUUID()
@@ -460,15 +495,16 @@ export default function Vtt() {
             p_action_id: actionId,
             p_actor_participant_id: currentId,
             p_ability_id: ability.ability_id,
-            p_target_participant_id: selectedId,
+            p_target_participant_id: targetId,
             p_ally_target_participant_id: null,
             p_ponto_vital: pontoVital,
             p_estourar: estourar,
+            p_extra_targets: picked?.extras.length ? picked.extras : null,
           })
         : await supabase.rpc('combat_basic_attack', {
             p_action_id: actionId,
             p_actor_participant_id: currentId,
-            p_target_participant_id: selectedId,
+            p_target_participant_id: targetId,
             p_estourar: estourar,
           })
       if (error) { setNotice('Ação não realizada: ' + error.message); return }
@@ -502,9 +538,14 @@ export default function Vtt() {
   function rollTrait(key: TraitKey) {
     const status = actorChar ? actorChar[key] : actorEnemy ? actorEnemy.enemies[key] : 0
     const r = resolveTest({ status, difficulty: 'regular' })
-    const flag = r.critico ? ' (crítico)' : r.falhaCritica ? ' (falha crítica)' : ''
-    setNotice(TRAIT_LABEL[key] + ': ' + r.total + flag + ' · dados ' + r.rolls.join(', '))
+    setNotice(null)
+    setTraitRoll({ id: Date.now(), who: currentParticipant?.name ?? '', trait: TRAIT_LABEL[key], rolls: r.rolls, kept: r.kept, modifier: r.modifier, total: r.total, crit: r.critico, fumble: r.falhaCritica })
   }
+  useEffect(() => {
+    if (!traitRoll) return
+    const t = setTimeout(() => setTraitRoll(null), 6000)
+    return () => clearTimeout(t)
+  }, [traitRoll])
 
   async function endBattle() {
     if (!battle || busy) return
@@ -550,6 +591,18 @@ export default function Vtt() {
   if (isMestre && !map) return <VttSetup mode="map" battleId={battle.id} onDone={reload} />
 
   const tokenAt = (participantId: string): TokenRow | undefined => tokens.find((t) => t.participant_id === participantId)
+  // Quem está dentro do círculo: vivos, do mesmo lado do alvo escolhido.
+  const areaInfo = (() => {
+    if (!areaPick || !selectedId) return null
+    const radius = AREAS[areaPick.ability.abilities.definition?.area ?? 'media']?.radius ?? 0.12
+    const side = participantsById.get(selectedId)?.side
+    const inside = tokens.filter((t) => {
+      const p = participantsById.get(t.participant_id)
+      if (!p || p.side !== side || (targets.get(p.id)?.hpCurrent ?? 0) <= 0) return false
+      return Math.hypot((t.x - areaPick.cx) * mapRect.w, (t.y - areaPick.cy) * mapRect.h) <= radius * mapRect.w
+    }).map((t) => t.participant_id)
+    return { radiusPx: radius * mapRect.w, inside }
+  })()
   const currentToken = currentId ? tokenAt(currentId) : undefined
   const pingToken = pingId ? tokenAt(pingId) : undefined
   const pingR = pingId ? tokenRadius(mapRect.w, (() => { const p = participantsById.get(pingId); return p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null })()) : 0
@@ -676,6 +729,11 @@ export default function Vtt() {
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-red-500 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
+                    {/* Mestre: vida e energia em números (para decidir se o inimigo ainda tem PE). */}
+                    {masterView && t && (() => {
+                      const inst = p.enemy_instance_id ? instancesById[p.enemy_instance_id] : null
+                      return <p className="mt-0.5 font-body text-[10px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV{inst ? <> · <span className="text-sky-300">{inst.ep_current}/{enemyEpMax(inst)} PE</span></> : null}</p>
+                    })()}
                     <FxRow fx={cardFx(p.id)} showEffects />
                   </div>
                   <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-7 short:w-7">
@@ -758,7 +816,49 @@ export default function Vtt() {
           </div>
         )}
 
-        {canAct && selectedTarget && (
+        {/* Teste de traço: um card só, com quem testou, os dados (o maior em destaque) e o total. */}
+        {traitRoll && (
+          <div className="pointer-events-auto absolute left-1/2 top-12 z-30 -translate-x-1/2 short:top-9">
+            <button key={traitRoll.id} onClick={() => setTraitRoll(null)} className={'vtt-summary block rounded-xl border px-4 py-2.5 text-center short:px-3 short:py-1.5 ' + hud + ' ' + (traitRoll.crit ? 'border-amber-400/70' : traitRoll.fumble ? 'border-red-500/60' : 'border-neutral-700')}>
+              <p className="font-body text-[11px] uppercase tracking-wide text-neutral-400">{traitRoll.who} · {traitRoll.trait}</p>
+              <div className="mt-1.5 flex items-center justify-center gap-3 short:mt-1">
+                <div className="flex flex-wrap justify-center gap-1">
+                  {traitRoll.rolls.map((v, i) => (
+                    <span key={i} className={'flex h-7 w-7 items-center justify-center rounded-md border font-title text-sm tabular-nums short:h-6 short:w-6 ' + (i === traitRoll.rolls.indexOf(traitRoll.kept) ? 'border-violet-400 bg-violet-500/20 text-white' : 'border-neutral-800 text-neutral-500')}>{v}</span>
+                  ))}
+                </div>
+                <span className="font-body text-xs text-neutral-500">{traitRoll.modifier >= 0 ? '+' : '−'}{Math.abs(traitRoll.modifier)}</span>
+                <span className={'font-title text-3xl font-bold tabular-nums short:text-2xl ' + (traitRoll.crit ? 'text-amber-300' : traitRoll.fumble ? 'text-red-400' : 'text-white')}>{traitRoll.total}</span>
+              </div>
+              {(traitRoll.crit || traitRoll.fumble) && <p className={'mt-1 font-body text-[11px] font-semibold ' + (traitRoll.crit ? 'text-amber-300' : 'text-red-400')}>{traitRoll.crit ? 'Crítico!' : 'Falha crítica'}</p>}
+            </button>
+          </div>
+        )}
+
+        {/* Habilidade em área: círculo no mapa, alvos marcados e confirmação. */}
+        {areaPick && areaInfo && (
+          <>
+            <div className="pointer-events-none absolute z-20 rounded-full border-2 border-dashed border-violet-300 bg-violet-500/15 transition-[left,top] duration-150" aria-hidden
+              style={{ left: mapRect.x + areaPick.cx * mapRect.w - areaInfo.radiusPx, top: mapRect.y + areaPick.cy * mapRect.h - areaInfo.radiusPx, width: areaInfo.radiusPx * 2, height: areaInfo.radiusPx * 2 }} />
+            {areaInfo.inside.map((id) => {
+              const tk = tokenAt(id)
+              if (!tk) return null
+              const inst = participantsById.get(id)?.enemy_instance_id
+              const r = tokenRadius(mapRect.w, inst ? instancesById[inst]?.enemies.tier ?? null : null) + 7
+              return <div key={id} className="pointer-events-none absolute z-20 rounded-full border-2 border-violet-300" aria-hidden style={{ left: mapRect.x + tk.x * mapRect.w - r, top: mapRect.y + tk.y * mapRect.h - r, width: r * 2, height: r * 2 }} />
+            })}
+            <div className={'pointer-events-auto absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-violet-400/60 py-1.5 pl-4 pr-1.5 font-body text-xs text-neutral-300 short:bottom-1.5 ' + hud}>
+              <span className="whitespace-nowrap"><span className="text-white">{areaPick.ability.abilities.name}</span> · {areaInfo.inside.length} {areaInfo.inside.length === 1 ? 'alvo' : 'alvos'}<span className="short:hidden"> · toque no mapa para mover</span></span>
+              <button onClick={() => setAreaPick(null)} className="rounded-full px-2 py-1 text-neutral-400 hover:text-white">Cancelar</button>
+              <button disabled={busy || !areaInfo.inside.length} onClick={() => {
+                const primary = selectedId && areaInfo.inside.includes(selectedId) ? selectedId : areaInfo.inside[0]
+                void runAction(areaPick.ability, areaPick.pontoVital, areaPick.estourar, { primary, extras: areaInfo.inside.filter((id) => id !== primary) })
+              }} className="rounded-full bg-white px-4 py-1.5 font-semibold text-neutral-950 disabled:opacity-40">Lançar</button>
+            </div>
+          </>
+        )}
+
+        {canAct && selectedTarget && !areaPick && (
           <VttActionPanel
             target={selectedTarget}
             actorLabel={currentParticipant?.name ?? ''}

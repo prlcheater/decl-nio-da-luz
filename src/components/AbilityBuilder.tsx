@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import GlowCard from './GlowCard'
-import { ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, validateDefinition, isCombatSupported, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
+import { AREAS, ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, validateDefinition, isCombatSupported, type AbilityArea, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
 import { GameIcon } from '@/lib/abilityIcons'
 import IconPicker from './IconPicker'
 import EffectChips from './EffectChips'
@@ -49,13 +49,14 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
   const [effects, setEffects] = useState<Effect[]>(initial?.definition.effects ?? [defaultEffect()])
   const [condicoes, setCondicoes] = useState<ConditionId[]>(initial?.definition.condicoes ?? [])
   const [particulas, setParticulas] = useState(initial?.definition.particulas ?? false)
+  const [area, setArea] = useState<AbilityArea | null>(initial?.definition.area ?? null)
   const [icon, setIcon] = useState<string | null>(initial?.icon ?? null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const element = effects[0]?.element ?? null
   const particle = particleForElement(element)
   const dotBonus = dotBonusForTier(tier)
-  const definition: AbilityDefinition = { version: 1, effects, condicoes, particulas }
+  const definition: AbilityDefinition = { version: 1, effects, condicoes, particulas, ...(area ? { area } : {}) }
   const ready = isCombatSupported(definition)
   const close = () => { if (onCancel) onCancel(); else setOpen(false) }
   function update(index: number, patch: Partial<Effect>) {
@@ -82,7 +83,7 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
     try {
       await onAdd({ name: name.trim(), description: description.trim(), tier, level, definition, icon })
       if (editing) { close(); return }
-      setName(''); setDescription(''); setTier('comum'); setLevel(1); setEffects([defaultEffect()]); setCondicoes([]); setParticulas(false); setIcon(null); setOpen(false)
+      setName(''); setDescription(''); setTier('comum'); setLevel(1); setEffects([defaultEffect()]); setCondicoes([]); setParticulas(false); setArea(null); setIcon(null); setOpen(false)
     } catch (cause) {
       setError((cause as { message?: string })?.message ?? 'Não foi possível salvar. Seus campos foram preservados.')
     } finally { setSaving(false) }
@@ -103,6 +104,7 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label>Tier<select aria-label="Tier" value={tier} onChange={e => setTier(e.target.value as AbilityTier)} className={input}><option value="comum">Comum</option><option value="especial">Especial</option><option value="suprema">Suprema</option></select></label>
         <label>Nível<input type="number" min={1} max={10} step={1} value={level} onChange={e => setLevel(Number(e.target.value))} className={input} /></label>
+        <label title="Em área, cada alvo dentro do círculo recebe o efeito inteiro." className="sm:col-span-2">Alcance<select aria-label="Alcance" value={area ?? ''} onChange={e => setArea((e.target.value || null) as AbilityArea | null)} className={input}><option value="">Alvo único</option>{Object.entries(AREAS).map(([id, a]) => <option key={id} value={id}>{a.label}</option>)}</select></label>
       </div>
       {effects.map((effect, index) => <fieldset key={index} className="min-w-0 rounded border border-neutral-700 p-3">
         <legend className="px-2">{index === 0 ? 'Efeito principal' : 'Efeito adicional ' + index}</legend>

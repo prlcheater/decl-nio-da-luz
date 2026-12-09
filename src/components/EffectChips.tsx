@@ -1,5 +1,5 @@
-import { Crosshair, HeartPulse, Lock, Move, Shield, Sparkles, Swords, Timer, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
-import { ATTRIBUTES, EFFECTS, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
+import { CircleDashed, Crosshair, HeartPulse, Lock, Move, Shield, Sparkles, Swords, Timer, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { AREAS, ATTRIBUTES, EFFECTS, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
 import { CONDITIONS } from '@/lib/conditions'
 import { gradientColors } from '@/lib/iconGradients'
 
@@ -35,6 +35,7 @@ export default function EffectChips({ definition, fallbackKind }: { definition: 
   const particleElement = definition.particulas ? definition.effects.find((e) => e.element)?.element ?? null : null
   return (
     <div className="flex flex-wrap gap-1">
+      {definition.area && <Chip Icon={CircleDashed} color="#c4b5fd" label={AREAS[definition.area]?.label ?? 'Área'} />}
       {definition.effects.map((e, i) => {
         const meta = KIND[e.kind] ?? KIND.dano
         const detail = e.attribute && e.amount

@@ -180,4 +180,23 @@ await as(M)
 await db.query(`select combat_next_turn($1,$2)`, [S, await cur()])
 console.log('OK: patch 21 aplica; 3ª ação barrada; só o mestre passa o turno')
 
+// Beta 2.7 (patch 22): habilidade em área atinge o principal e os extras do mesmo lado.
+await db.exec(sql('22_beta-2.7-area.sql'))
+await db.exec(sql('22_beta-2.7-area.sql'))
+const defArea = JSON.stringify({ version: 1, area: 'media', effects: [{ kind: 'dano', scaler: 'attack', element: null, appliesElement: false, target: 'enemy', attribute: null, amount: null, duration: null, state: null }] })
+const onda = await val(`select create_structured_ability('character',$1,'Onda','',$2,1,$3::jsonb)`, [A, 'comum', defArea])
+await db.query(`update abilities set combat_enabled = true where id = $1`, [onda])
+const I2 = await val(`insert into enemy_instances(enemy_id,label,hp_current,ep_current) values ('${E}','Sentinela 2',5000,600) returning id`)
+const pI2 = await part(null, I2, 'Sentinela 2', 'inimigo', 10)
+for (let i = 0; i < 4 && (await val(`select combat_current_participant($1)`, [S])) !== pA; i++) await db.query(`select combat_next_turn($1,$2)`, [S, await cur()])
+await as(P1)
+const hpI2 = () => val(`select hp_current from enemy_instances where id = $1`, [I2])
+const [h1, h2] = [await hp(), await hpI2()]
+const ra = await rpc(`select combat_use_ability($1,$2,$3,$4,null,false,null,$5::uuid[]) as r`, [uuid(), pA, onda, pI, [pI2]])
+assert.deepEqual(ra.targets, [pI, pI2])
+assert.ok(await hp() < h1 && await hpI2() < h2, 'área tira vida dos dois')
+await fails(`select combat_use_ability($1,$2,$3,$4,null,false,null,$5::uuid[])`, [uuid(), pA, fire, pI, [pI2]], /não é em área/)
+await fails(`select combat_use_ability($1,$2,$3,$4,null,false,null,$5::uuid[])`, [uuid(), pA, onda, pI, [pA]], /mesmo lado/)
+console.log('OK: patch 22 aplica; área acerta os dois e recusa alvo de outro lado')
+
 console.log('\nTodos os testes da 2.2 e 2.4 passaram.')

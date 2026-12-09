@@ -23,7 +23,15 @@ export type Effect = {
 // as do elemento escolhido no formulário.
 // `particulas` (2.1) = a habilidade aplica as Partículas do seu elemento no alvo.
 // A quantidade vem do tier; o estouro é uma opção do leque de ações no VTT.
-export type AbilityDefinition = { version: 1; effects: Effect[]; condicoes?: ConditionId[]; particulas?: boolean }
+// 2.7: alcance em área. Raio em fração da largura do mapa; "mapa" pega todos do lado do alvo.
+export type AbilityArea = 'pequena' | 'media' | 'grande' | 'mapa'
+export const AREAS: Record<AbilityArea, { label: string; radius: number | null }> = {
+  pequena: { label: 'Área pequena', radius: 0.07 },
+  media: { label: 'Área média', radius: 0.12 },
+  grande: { label: 'Área grande', radius: 0.2 },
+  mapa: { label: 'Mapa todo', radius: null },
+}
+export type AbilityDefinition = { version: 1; effects: Effect[]; condicoes?: ConditionId[]; particulas?: boolean; area?: AbilityArea | null }
 export type AbilityConfig = { definition?: AbilityDefinition | null; tipo_efeito: string; combat_enabled?: boolean | null }
 export function defaultEffect(kind: EffectKind = 'dano'): Effect {
   return {
@@ -64,6 +72,7 @@ export function validateDefinition(value: unknown): string | null {
     if (!Array.isArray(d.condicoes) || d.condicoes.length > 3) return 'Informe no máximo 3 danos contínuos.'
     for (const id of d.condicoes) if (!CONDITION_IDS.includes(id)) return 'Dano contínuo inválido.'
   }
+  if (d.area != null && !Object.hasOwn(AREAS, d.area)) return 'Alcance inválido.'
   return null
 }
 // Efeitos que o motor do servidor resolve (fases 2 e 3). Espelha combat_ability_supported no SQL.

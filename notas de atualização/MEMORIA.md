@@ -375,3 +375,8 @@ Requer `supabase/20_beta-2.5-dano-e-icones.sql` (antes de publicar o front: a te
 
 Requer `supabase/21_beta-2.6-turno-do-mestre.sql`.
 (1) **Token limpo:** a bolinha de partículas e os pontinhos de marca saíram do token. (2) **Cards:** inimigos com card maior (rola se forem muitos); partículas (ícone do elemento + número) e marcas (ícone tracejado) para todos; buffs, debuffs, condições e escudo só para o mestre, quem aplicou e o dono do alvo (`VttFx.tsx`). (3) **Avisos sobre o token:** nome da reação no gradiente do primeiro elemento (a marca consumida), escudo, buff/debuff e condição, além de dano e cura (+N). (4) **Regras:** até 2 ações por turno, o ataque básico conta (gatilho `battle_actions_limit`); só o mestre passa o turno (`combat_next_turn`). Versão **2.6.0**.
+
+### 09/12/2026 — Beta 2.7.0: habilidades em área
+
+Requer `supabase/22_beta-2.7-area.sql` (antes de publicar o front: a tela manda `p_extra_targets`).
+(1) **Área:** campo "Alcance" no formulário (`definition.area`: pequena 7%, média 12%, grande 20% da largura do mapa, ou mapa todo). No VTT, ao escolher a habilidade abre um círculo no alvo; tocar no mapa ou num token move o centro; "Lançar" manda o principal + extras. Servidor: cada alvo recebe o valor cheio de dano/cura/escudo; condições, marcas e partículas valem para cada um; custo, recarga e ação contam uma vez. (2) **Teste de traço:** card único no topo (quem, traço, dados com o maior em destaque, modificador e total; crítico/falha). (3) **Inimigo:** ficha mostra Vida e Energia máximas (com o tier); no VTT o mestre vê PV e PE em números no card. Simulação (6 jogadores nv2–3 x Tanque elite + 2 marionetes nv3): vitória em ~3 rodadas, ~0,1 jogador caído. Versão **2.7.0**.

@@ -106,6 +106,9 @@ with checks (ord, item, ok) as (
   select 26, '2.6 · limite de 2 ações por turno e só o mestre passa o turno',
          exists (select 1 from pg_trigger where tgname = 'battle_actions_limit')
          and exists (select 1 from pg_proc where proname = 'combat_next_turn' and pg_get_functiondef(oid) like '%Só o mestre passa o turno%')
+  union all
+  select 27, '2.7 · habilidades em área (alvos extras)',
+         exists (select 1 from pg_proc where proname = 'combat_use_ability' and pg_get_functiondef(oid) like '%p_extra_targets%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,
