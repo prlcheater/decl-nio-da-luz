@@ -10,7 +10,7 @@ import VttSummary from '@/components/vtt/VttSummary'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, damageSeverity, resolveTest } from '@/lib/diceEngine'
-import { ELEMENTS } from '@/lib/gameData'
+import { FxRow, REACTION_NAME, effectLabel, elementInfo, type ParticipantFx } from '@/components/vtt/VttFx'
 import { clamp01, type TokenRow } from '@/lib/vttTypes'
 import VttSetup from '@/components/vtt/VttSetup'
 import VttActionPanel, { type ParticleChip } from '@/components/vtt/VttActionPanel'
@@ -38,11 +38,6 @@ const TOUCH_SCALE = IS_TOUCH ? 1.15 : 1
 if (typeof window !== 'undefined') Konva.pixelRatio = Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.5 : 2)
 const DRAG_BROADCAST_MS = 33
 const TOAST_MS = 4200
-const DEFAULT_PARTICLE_COLORS: [string, string] = ['#8b5cf6', '#6d28d9']
-
-// Partículas usam o slug sem acento ("glacis"); nome e gradiente vêm do gameData.
-const slugify = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-const ELEMENT_BY_SLUG = new Map(ELEMENTS.map((e) => [slugify(e.name), { name: e.name, colors: e.gradient ?? DEFAULT_PARTICLE_COLORS }]))
 
 // Mesma ordem do servidor (combat_current_participant): iniciativa, nome em
 // ordem de bytes (collate "C") e id. localeCompare divergiria em empates.
@@ -83,7 +78,9 @@ function RotateHint() {
   )
 }
 
-type Toast = { id: string; targetId: string; amount: number; color: string }
+// Aviso flutuante sobre o token: número (dano/cura) ou texto (reação, buff, escudo, condição).
+// `gradient` pinta o texto com o gradiente do elemento (reações).
+type Toast = { id: string; targetId: string; text: string; color: string; gradient?: [string, string]; small?: boolean }
 
 function useElementSize<T extends HTMLElement>() {
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -137,12 +134,17 @@ export default function Vtt() {
 
   // Números flutuantes: soma dano (e cura) por alvo num número só por ação.
   // Cada resultado tem uma chave; quem agiu vê na hora e os demais pelo Realtime.
-  const showResult = useCallback((key: string, entries: ActionEffect[]) => {
+  // Quem vê buff/debuff/condição: mestre, quem aplicou e o dono do alvo (atualizado a cada render).
+  const fxVisibleRef = useRef<(source: string | null, target: string) => boolean>(() => false)
+  const showResult = useCallback((key: string, entries: ActionEffect[], actorId: string | null = null) => {
     if (seenToasts.current.has(key)) return
     seenToasts.current.add(key)
     if (seenToasts.current.size > 200) seenToasts.current = new Set([key])
     const damage = new Map<string, { amount: number; hpMax: number }>()
     const heal = new Map<string, number>()
+    const labels: Toast[] = []
+    const label = (targetId: string, text: string, color: string, gradient?: [string, string]) =>
+      labels.push({ id: crypto.randomUUID(), targetId, text, color, gradient, small: true })
     const walk = (list: ActionEffect[]) => {
       for (const e of list) {
         if (!e.target) continue
@@ -153,13 +155,24 @@ export default function Vtt() {
         } else if ((e.healed ?? 0) > 0) {
           heal.set(e.target, (heal.get(e.target) ?? 0) + (e.healed ?? 0))
         }
+        // Reação: nome no gradiente do primeiro elemento (a marca que já estava no alvo).
+        if (e.reaction) {
+          const colors = elementInfo(e.reaction.consumed).colors
+          label(e.target, REACTION_NAME[e.reaction.name] ?? e.reaction.name, colors[0], colors)
+        }
+        if (e.kind === 'escudo' && e.raw) label(e.target, `Escudo +${e.raw}`, '#e5e7eb')
+        else if ((e.kind === 'buff' || e.kind === 'debuff' || e.kind === 'condicao') && fxVisibleRef.current(actorId, e.target)) {
+          const l = effectLabel({ kind: e.kind, attribute: e.attribute ?? '', amount: e.amount ?? 0, label: null, condition_id: e.condition ?? null })
+          label(e.target, l.text, l.color)
+        }
         if (e.reaction?.secondary?.length) walk(e.reaction.secondary)
       }
     }
     walk(entries)
     const list: Toast[] = [
-      ...[...damage].map(([targetId, d]) => ({ id: crypto.randomUUID(), targetId, amount: d.amount, color: damageSeverity({ amount: d.amount, hpMax: d.hpMax }).color })),
-      ...[...heal].map(([targetId, amount]) => ({ id: crypto.randomUUID(), targetId, amount, color: '#22c55e' })),
+      ...labels,
+      ...[...damage].map(([targetId, d]) => ({ id: crypto.randomUUID(), targetId, text: String(d.amount), color: damageSeverity({ amount: d.amount, hpMax: d.hpMax }).color })),
+      ...[...heal].map(([targetId, amount]) => ({ id: crypto.randomUUID(), targetId, text: '+' + amount, color: '#22c55e' })),
     ]
     if (!list.length) return
     setToasts((prev) => [...prev, ...list])
@@ -170,7 +183,7 @@ export default function Vtt() {
   const onAction = useCallback((row: ActionLogRow) => {
     setActionSeq((n) => n + 1)
     if (row.kind === 'turn') showResult(`turn:${row.round_number}:${row.actor_participant_id}`, (row.result.ticks as ActionEffect[] | undefined) ?? [])
-    else showResult(row.id, (row.result.effects as ActionEffect[] | undefined) ?? [])
+    else showResult(row.id, (row.result.effects as ActionEffect[] | undefined) ?? [], row.actor_participant_id)
   }, [showResult])
 
   const { battle, patchBattle, broadcastMove, map, tokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects } = useVttData(!authLoading, onAction)
@@ -233,19 +246,19 @@ export default function Vtt() {
 
   // Marcas e partículas por participante, calculadas uma vez por mudança de efeitos.
   const fxByParticipant = useMemo(() => {
-    const out = new Map<string, { marks: number; particles: Map<string, number> }>()
+    const out = new Map<string, ParticipantFx>()
     const get = (id: string) => {
       let v = out.get(id)
-      if (!v) { v = { marks: 0, particles: new Map() }; out.set(id, v) }
+      if (!v) { v = { marks: [], particles: new Map(), effects: [] }; out.set(id, v) }
       return v
     }
     for (const e of effects) {
-      if (e.kind === 'marca') get(e.target_participant_id).marks += 1
+      if (e.kind === 'marca') get(e.target_participant_id).marks.push(e.element ?? '')
       else if (e.kind === 'condicao' && e.condition_id?.startsWith('particula_')) {
         const fx = get(e.target_participant_id)
         const slug = e.condition_id.slice('particula_'.length)
         fx.particles.set(slug, (fx.particles.get(slug) ?? 0) + Math.max(1, e.stacks ?? 1))
-      }
+      } else get(e.target_participant_id).effects.push(e)
     }
     return out
   }, [effects])
@@ -266,6 +279,15 @@ export default function Vtt() {
   }, [participantsById, charactersById, userId])
 
   const myParticipant = participants.find((p) => ownsParticipant(p.id)) ?? null
+  const canSeeEffect = useCallback((source: string | null, target: string) =>
+    masterView || ownsParticipant(target) || (!!source && ownsParticipant(source)), [masterView, ownsParticipant])
+  fxVisibleRef.current = canSeeEffect
+  // Card: partículas e marcas para todos; o resto só para quem pode ver.
+  const cardFx = useCallback((participantId: string): ParticipantFx | undefined => {
+    const fx = fxByParticipant.get(participantId)
+    if (!fx || masterView) return fx
+    return { ...fx, effects: fx.effects.filter((e) => canSeeEffect(e.source_participant_id, participantId)) }
+  }, [fxByParticipant, masterView, canSeeEffect])
   const allies = participants.filter((p) => p.side === 'aliado')
   const enemies = participants.filter((p) => p.side === 'inimigo')
   const canAct = masterView || (!!currentId && currentId === myParticipant?.id)
@@ -321,8 +343,8 @@ export default function Vtt() {
     const fx = selectedId ? fxByParticipant.get(selectedId) : undefined
     if (!fx) return []
     return [...fx.particles].map(([slug, count]) => {
-      const info = ELEMENT_BY_SLUG.get(slug)
-      return { element: slug, name: info?.name ?? slug, count, colors: info?.colors ?? DEFAULT_PARTICLE_COLORS }
+      const info = elementInfo(slug)
+      return { element: slug, name: info.name, count, colors: info.colors }
     })
   }, [fxByParticipant, selectedId])
 
@@ -451,7 +473,7 @@ export default function Vtt() {
           })
       if (error) { setNotice('Ação não realizada: ' + error.message); return }
       if (!ability) setBasicUsed((prev) => new Set(prev).add(basicKey))
-      showResult(actionId, (data as { effects?: ActionEffect[] } | null)?.effects ?? [])
+      showResult(actionId, (data as { effects?: ActionEffect[] } | null)?.effects ?? [], currentId)
       setSelectedId(null)
       setActionSeq((n) => n + 1)
       refreshVitals()
@@ -570,8 +592,6 @@ export default function Vtt() {
               const participant = participantsById.get(t.participant_id)
               const inst = participant?.enemy_instance_id ? instancesById[participant.enemy_instance_id] : null
               const ring = inst ? (ENEMY_RING[inst.enemies.tier] ?? ENEMY_RING.comum) : ALLY_RING
-              const fx = fxByParticipant.get(t.participant_id)
-              const particleSlugs = fx ? [...fx.particles.keys()] : []
               return (
                 <VttToken
                   key={t.id}
@@ -585,9 +605,6 @@ export default function Vtt() {
                   hpPct={target && target.hpMax > 0 ? Math.max(0, Math.min(1, target.hpCurrent / target.hpMax)) : 0}
                   isCurrent={currentId === t.participant_id}
                   isSelected={selectedId === t.participant_id}
-                  markCount={fx?.marks ?? 0}
-                  particleCount={fx ? [...fx.particles.values()].reduce((a, b) => a + b, 0) : 0}
-                  particleColor={ELEMENT_BY_SLUG.get(particleSlugs[0] ?? '')?.colors[0] ?? DEFAULT_PARTICLE_COLORS[0]}
                   // Mestre move qualquer um a qualquer hora; jogador, só o próprio e na própria vez.
                   draggable={masterView || (currentId === t.participant_id && ownsParticipant(t.participant_id))}
                   onSelect={onTokenSelect}
@@ -602,9 +619,15 @@ export default function Vtt() {
         {toasts.map((t) => {
           const tk = tokenAt(t.targetId)
           if (!tk) return null
+          // Vários avisos no mesmo alvo empilham para cima (textos acima do número).
+          const stack = toasts.filter((o) => o.targetId === t.targetId)
+          const lift = (stack.length - 1 - stack.indexOf(t)) * 26
           return (
-            <div key={t.id} className="vtt-toast pointer-events-none absolute z-40 font-title text-3xl font-bold" style={{ left: mapRect.x + tk.x * mapRect.w, top: mapRect.y + tk.y * mapRect.h - 24, color: t.color, textShadow: '0 0 10px #000' }}>
-              {t.amount}
+            <div key={t.id} className={'vtt-toast pointer-events-none absolute z-40 whitespace-nowrap font-title font-bold ' + (t.small ? 'text-lg short:text-base' : 'text-3xl short:text-2xl')}
+              style={{ left: mapRect.x + tk.x * mapRect.w, top: mapRect.y + tk.y * mapRect.h - 24 - lift, color: t.color, textShadow: t.gradient ? undefined : '0 0 10px #000', filter: t.gradient ? 'drop-shadow(0 0 4px #000)' : undefined }}>
+              {t.gradient
+                ? <span style={{ backgroundImage: `linear-gradient(90deg, ${t.gradient[0]}, ${t.gradient[1]})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{t.text}</span>
+                : t.text}
             </div>
           )
         })}
@@ -641,23 +664,27 @@ export default function Vtt() {
               <Link to="/player" aria-label="Voltar" className="rounded-full p-2 text-neutral-400 transition-colors hover:text-white short:p-1.5"><ArrowLeft size={15} /></Link>
             )}
           </div>
-          {enemies.map((p) => {
-            const t = targets.get(p.id)
-            const down = !!t && t.hpCurrent <= 0
-            return (
-              <div key={p.id} className={'flex items-center gap-2 rounded-lg border px-2 py-1 short:gap-1.5 short:px-1.5 short:py-0.5 ' + hud + ' ' + (currentId === p.id ? 'border-violet-400' : 'border-red-500/30') + (down ? ' opacity-40' : '')}>
-                <div className="min-w-[78px] text-right short:min-w-[60px]">
-                  <p className="truncate font-body text-[12px] text-neutral-200">{p.name}</p>
-                  <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-neutral-800">
-                    <div className="h-full bg-red-500 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
+          {/* Cards dos inimigos: vida, partículas, marcas e (para quem pode ver) efeitos. Rola se forem muitos. */}
+          <div className="pointer-events-auto flex min-h-0 flex-col items-end gap-1 overflow-y-auto short:gap-0.5" style={{ scrollbarWidth: 'none' }}>
+            {enemies.map((p) => {
+              const t = targets.get(p.id)
+              const down = !!t && t.hpCurrent <= 0
+              return (
+                <div key={p.id} className={'flex items-start gap-2 rounded-lg border px-2.5 py-1.5 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (currentId === p.id ? 'border-violet-400' : 'border-red-500/30') + (down ? ' opacity-40' : '')}>
+                  <div className="flex min-w-[120px] flex-col items-end short:min-w-[96px]">
+                    <p className="max-w-[160px] truncate font-body text-[13px] text-neutral-100 short:text-[12px]">{p.name}</p>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
+                      <div className="h-full bg-red-500 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
+                    </div>
+                    <FxRow fx={cardFx(p.id)} showEffects />
+                  </div>
+                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-7 short:w-7">
+                    <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
                   </div>
                 </div>
-                <div className="h-7 w-7 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-6 short:w-6">
-                  <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
-                </div>
-              </div>
-            )
-          })}
+              )
+            })}
+          </div>
         </div>
 
         {/* Base esquerda: o grupo (o seu personagem com PV/PE em números). */}
@@ -689,6 +716,7 @@ export default function Vtt() {
                       {mine && <span className="font-body text-[10px] tabular-nums text-neutral-400">{c.ep_current}</span>}
                     </div>
                   )}
+                  <FxRow fx={cardFx(p.id)} showEffects />
                 </div>
               </div>
             )
@@ -713,11 +741,14 @@ export default function Vtt() {
                   <button onClick={() => setTraitsOpen((v) => !v)} aria-expanded={traitsOpen} title="Testar traço" aria-label="Testar traço" className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors short:h-9 short:w-9 ' + hud + ' ' + (traitsOpen ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
                     <Dices size={18} />
                   </button>
-                  <button onClick={nextTurn} disabled={busy} className="h-11 rounded-full bg-white px-5 font-body text-sm font-semibold text-neutral-950 shadow-lg transition-transform active:scale-95 disabled:opacity-50 short:h-9 short:px-4 short:text-xs">
-                    {masterView ? 'Próximo turno' : 'Encerrar meu turno'}
-                  </button>
+                  {/* 2.6: só o mestre passa o turno (o servidor também barra). */}
+                  {masterView && (
+                    <button onClick={nextTurn} disabled={busy} className="h-11 rounded-full bg-white px-5 font-body text-sm font-semibold text-neutral-950 shadow-lg transition-transform active:scale-95 disabled:opacity-50 short:h-9 short:px-4 short:text-xs">
+                      Próximo turno
+                    </button>
+                  )}
                 </div>
-                {!masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir</p>}
+                {!masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir · até 2 ações</p>}
               </>
             ) : (
               <p className={'rounded-full border border-neutral-800 px-3 py-1.5 font-body text-xs text-neutral-400 ' + hud}>

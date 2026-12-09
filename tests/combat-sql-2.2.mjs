@@ -165,4 +165,19 @@ assert.equal(await hp(), hp25 - r25.effects[0].hp_loss)
 assert.ok(r25.effects[0].raw >= Math.round((3 + 40) * 1.8) && r25.effects[0].raw <= Math.round((3 + 80) * 1.8), 'básico = 60% da comum x3 (Ataque 4)')
 console.log('OK: patch 20 aplica; básico com a nova conta')
 
+// Beta 2.6 (patch 21): até 2 ações por turno e só o mestre passa o turno.
+await db.exec(sql('21_beta-2.6-turno-do-mestre.sql'))
+await db.exec(sql('21_beta-2.6-turno-do-mestre.sql'))
+const cur = () => val(`select current_turn_index from battle_sessions where id = $1`, [S])
+await as(P1)
+await fails(`select combat_next_turn($1,$2)`, [S, await cur()], /Só o mestre passa o turno/)
+const rn = await val(`select round_number from battle_sessions where id = $1`, [S])
+const insAct = `insert into battle_actions(id, battle_session_id, actor_participant_id, kind, round_number, result) values ($1,$2,$3,'ability',$4,'{}')`
+const used = Number(await val(`select count(*) from battle_actions where battle_session_id = $1 and actor_participant_id = $2 and round_number = $3 and kind = 'ability'`, [S, pA, rn]))
+for (let i = used; i < 2; i++) await db.query(insAct, [uuid(), S, pA, rn])
+await fails(insAct, [uuid(), S, pA, rn], /Limite de 2 ações por turno/)
+await as(M)
+await db.query(`select combat_next_turn($1,$2)`, [S, await cur()])
+console.log('OK: patch 21 aplica; 3ª ação barrada; só o mestre passa o turno')
+
 console.log('\nTodos os testes da 2.2 e 2.4 passaram.')

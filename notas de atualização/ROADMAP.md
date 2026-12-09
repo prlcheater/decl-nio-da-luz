@@ -12,6 +12,8 @@
 
 **Feito na 2.3 e 2.4 (mesa):** VTT pensado para o celular na horizontal, movimento ao vivo, **fila de turnos** e tela reorganizada no estilo Star Rail, **resumo do combate com MVP** e token movido só na própria vez (patch `19_beta-2.4-mover-na-vez.sql`). Ideias seguintes, incluindo a **Quebra por fraqueza com escudos elementais**, em [PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md).
 
+**Feito na 2.6:** token limpo; partículas, marcas e efeitos nos cards (efeitos só para o mestre, quem aplicou e o dono do alvo); avisos flutuantes de reação (gradiente do 1º elemento), escudo, buff, debuff e condição; até 2 ações por turno e só o mestre passa o turno. Patch `21_beta-2.6-turno-do-mestre.sql`.
+
 **Feito na 2.5:** dano rebalanceado (potência x3, básico a 60%) e habilidades e itens com ícone de RPG no gradiente do elemento, edição pelo mestre e etiquetas de efeito. Patch `20_beta-2.5-dano-e-icones.sql`.
 
 **Próximo passo:** aplicar os patches `16`, `17`, `18`, `19` e `20` no Supabase (nesta ordem), rodar o `99_verificar-instalacao.sql` e testar em mesa. Dívida técnica conhecida: fórmula do PV máximo repetida no SQL e no TS (centralizar numa função SQL), `MinhaFicha.tsx` grande demais, React Router 6 → 7 (vulnerabilidade no site) e Vite 5 → atual. Depois, o motor ganha o que o catálogo já descreve mas ainda não executa: **fragilidade** (+10% de dano recebido), **enfraquecimento** (−2 causado), **brasa/maldição** (impedem cura), **julgamento** (fura barreira), **drenagem** (devolve metade), a **detonação** (consumir acúmulos de uma vez) e os estados de controle (**congelado/espasmo/petrificação** impedindo a ação). Fase 5 (reações) em seguida.

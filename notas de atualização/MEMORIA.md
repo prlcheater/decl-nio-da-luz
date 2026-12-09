@@ -370,3 +370,8 @@ Requer `supabase/20_beta-2.5-dano-e-icones.sql` (antes de publicar o front: a te
 (4) **Formulários mais limpos:** prévia com ícone e etiquetas no topo, seletor de ícones em grade, textos de explicação viraram dicas ao passar o mouse.
 (5) **Etiquetas de efeito:** o texto "Dano · Atordoamento…" virou etiquetas com ícone e cor por tipo (dano, cura, escudo, fortalecimento, enfraquecimento, controle…), com os danos contínuos e as partículas na cor do elemento.
 (6) **Combate:** o painel de ação mostra as habilidades em **grade de ícones** (nome curto e custo), com "Ponto vital" num botão único. Versão **2.5.0**.
+
+### 08/12/2026 — Beta 2.6.0: efeitos nos cards e turno do mestre
+
+Requer `supabase/21_beta-2.6-turno-do-mestre.sql`.
+(1) **Token limpo:** a bolinha de partículas e os pontinhos de marca saíram do token. (2) **Cards:** inimigos com card maior (rola se forem muitos); partículas (ícone do elemento + número) e marcas (ícone tracejado) para todos; buffs, debuffs, condições e escudo só para o mestre, quem aplicou e o dono do alvo (`VttFx.tsx`). (3) **Avisos sobre o token:** nome da reação no gradiente do primeiro elemento (a marca consumida), escudo, buff/debuff e condição, além de dano e cura (+N). (4) **Regras:** até 2 ações por turno, o ataque básico conta (gatilho `battle_actions_limit`); só o mestre passa o turno (`combat_next_turn`). Versão **2.6.0**.

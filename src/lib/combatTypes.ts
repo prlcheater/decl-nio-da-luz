@@ -51,6 +51,8 @@ export type ActionEffect = {
   hp_max?: number
   mark?: string
   mark_turns?: number
+  /** Condição aplicada (itens kind = 'condicao'). */
+  condition?: string
   reaction?: ReactionInfo
 }
 
