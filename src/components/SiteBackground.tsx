@@ -11,7 +11,7 @@ export default function SiteBackground() {
   return (
     <div className="site-bg">
       <Topography
-        color="#b497cf"
+        color="#ececec"
         lineCount={lite ? 14 : 18}
         lineWidth={1.2}
         elevation={1}

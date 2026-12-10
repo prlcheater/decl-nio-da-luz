@@ -9,11 +9,11 @@
   --fundo-veu: 0.26;
 }
 
-/* Sombra moderada no texto solto sobre o fundo (2 camadas: borda dissolvida). */
+/* Sem sombra em nenhum texto do site. */
 body {
   @apply bg-base text-neutral-100 font-body font-normal;
   background-color: #101010;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72), 0 1px 1px rgba(0, 0, 0, 0.55);
+  text-shadow: none;
 }
 
 h1,

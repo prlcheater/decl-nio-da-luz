@@ -644,7 +644,7 @@ export default function Vtt() {
       {!masterView && <RotateHint />}
       {summaryModal}
       {myTurnFlash && (
-        <div className="vtt-myturn pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center font-title text-4xl font-bold text-violet-200 short:text-3xl" style={{ textShadow: '0 0 18px rgba(82,39,255,0.9)' }} role="status">
+        <div className="vtt-myturn pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center font-title text-4xl font-bold text-violet-200 short:text-3xl" role="status">
           Sua vez!
         </div>
       )}
@@ -708,7 +708,7 @@ export default function Vtt() {
           const lift = (stack.length - 1 - stack.indexOf(t)) * 26
           return (
             <div key={t.id} className={'vtt-toast pointer-events-none absolute z-40 whitespace-nowrap font-title font-bold ' + (t.small ? 'text-lg short:text-base' : 'text-3xl short:text-2xl')}
-              style={{ left: mapRect.x + tk.x * mapRect.w, top: mapRect.y + tk.y * mapRect.h - 24 - lift, color: t.color, textShadow: t.gradient ? undefined : '0 0 10px #000', filter: t.gradient ? 'drop-shadow(0 0 4px #000)' : undefined }}>
+              style={{ left: mapRect.x + tk.x * mapRect.w, top: mapRect.y + tk.y * mapRect.h - 24 - lift, color: t.color }}>
               {t.gradient
                 ? <span style={{ backgroundImage: `linear-gradient(90deg, ${t.gradient[0]}, ${t.gradient[1]})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{t.text}</span>
                 : t.text}

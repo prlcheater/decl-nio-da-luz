@@ -24,7 +24,7 @@ export default function DiceResult({ roll }: { roll: RollRecord }) {
         <p className="font-body text-xs uppercase tracking-[0.25em] text-neutral-300">
           {roll.character_name ?? roll.username}{diff ? ' · ' + diff.label : ''}
         </p>
-        <div style={{ color }} className="font-title text-[96px] font-bold leading-none drop-shadow-[0_0_24px_rgba(0,0,0,0.85)]">
+        <div style={{ color }} className="font-title text-[96px] font-bold leading-none">
           <CountUp from={0} to={roll.total} duration={DICE_ANIM_S} />
         </div>
         <div className="mt-2 flex items-center gap-3">
