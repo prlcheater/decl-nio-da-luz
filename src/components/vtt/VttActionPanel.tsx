@@ -24,8 +24,10 @@ function AbilityTile({ ability, cost, busy, onUse }: { ability: AbilityRow; cost
 /** 2.8: invocação de quem está na vez, com o ataque padrão ainda disponível ou não. */
 export type SummonChip = { id: string; name: string; tier: string; available: boolean }
 
-export default function VttActionPanel({ target, actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, summons = [], onSummonAttack, onUse, onClose }: {
+export default function VttActionPanel({ target, actorSide = 'aliado', actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, summons = [], onSummonAttack, onUse, onClose }: {
   target: Target
+  /** Lado de quem age: o alvo é hostil quando está do outro lado (inimigo atacando elementalista também). */
+  actorSide?: 'aliado' | 'inimigo'
   actorLabel: string
   abilities: AbilityRow[]
   epCurrent: number
@@ -41,7 +43,7 @@ export default function VttActionPanel({ target, actorLabel, abilities, epCurren
   onUse: (ability: AbilityRow | null, pontoVital: boolean, estourar: string | null) => void
   onClose: () => void
 }) {
-  const hostileTarget = target.side === 'inimigo'
+  const hostileTarget = target.side !== actorSide
   const [estourar, setEstourar] = useState<string | null>(null)
   const [pontoVital, setPontoVital] = useState(false)
   const ready = abilities.filter((a) => isAbilityReady(a.abilities))

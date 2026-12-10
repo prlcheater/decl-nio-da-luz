@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, ImagePlus, Minus } from 'lucide-react'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, rollInitiative, type EnemyTier } from '@/lib/diceEngine'
 import { supabase } from '@/lib/supabase'
+import HudCorners from '@/components/HudCorners'
 import { uploadBattleMap } from '@/lib/mapUpload'
 
 type RosterEntry = { id: string; name: string; level: number; portrait_url: string | null }
@@ -10,7 +11,7 @@ type Participante = { id: string; name: string; side: 'aliado' | 'inimigo' }
 
 const TOKEN_SIZE = 0.06
 const MAX_COPIES = 20
-const TIER_RING: Record<EnemyTier, string> = { comum: 'ring-red-300/70', elite: 'ring-red-500', boss: 'ring-red-600' }
+const TIER_TEXT: Record<EnemyTier, string> = { comum: 'text-red-300', elite: 'text-red-500', boss: 'text-red-600' }
 
 function tokenPosition(side: 'aliado' | 'inimigo', index: number, total: number) {
   const x = side === 'aliado' ? 0.2 : 0.8
@@ -141,7 +142,7 @@ export default function VttSetup({ mode, battleId, onDone }: { mode: 'create' | 
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="vtt-root vtt-setup mx-auto max-w-5xl px-4 py-8">
       <h1 className="font-title font-bold text-2xl">{mode === 'create' ? 'Preparar mesa de combate' : 'Definir mapa do combate'}</h1>
       <p className="mt-2 font-body text-sm text-neutral-400">
         {mode === 'create'
@@ -183,9 +184,10 @@ export default function VttSetup({ mode, battleId, onDone }: { mode: 'create' | 
                   const on = selectedChars.includes(c.id)
                   return (
                     <button key={c.id} type="button" onClick={() => toggleChar(c.id)} aria-pressed={on} title={`${c.name} · Nv. ${c.level}`} className="flex flex-col items-center gap-1.5">
-                      <span className={'relative h-16 w-16 overflow-hidden rounded-full bg-neutral-900 ring-2 transition ' + (on ? 'ring-sky-400 shadow-[0_0_16px_rgba(56,189,248,0.55)]' : 'opacity-55 ring-neutral-700 grayscale hover:opacity-90')}>
-                        <Portrait url={c.portrait_url} name={c.name} />
-                        {on && <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-sky-400 text-neutral-950"><Check size={13} strokeWidth={3} /></span>}
+                      <span className={'relative h-16 w-16 rounded-[3px] bg-neutral-900 p-1 transition ' + (on ? 'vtt-pick-on text-sky-400' : 'opacity-55 grayscale hover:opacity-90 text-neutral-600')}>
+                        <span className="block h-full w-full overflow-hidden rounded-[2px]"><Portrait url={c.portrait_url} name={c.name} /></span>
+                        <HudCorners color="currentColor" />
+                        {on && <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-[2px] bg-sky-400 text-neutral-950"><Check size={13} strokeWidth={3} /></span>}
                       </span>
                       <span className={'w-full truncate text-center font-body text-[12px] ' + (on ? 'text-white' : 'text-neutral-500')}>{c.name.split(/\s+/)[0]}</span>
                     </button>
@@ -202,12 +204,13 @@ export default function VttSetup({ mode, battleId, onDone }: { mode: 'create' | 
                   const n = enemyCounts[en.id] ?? 0
                   return (
                     <div key={en.id} className="relative flex flex-col items-center gap-1.5">
-                      <button type="button" onClick={() => addCopies(en.id, 1)} title={`${en.name} · ${ENEMY_TIER_CONFIG[en.tier].label} Nv. ${en.level} (toque para somar)`} className={'relative h-16 w-16 overflow-hidden rounded-full bg-neutral-900 ring-2 transition ' + (n ? TIER_RING[en.tier] + ' shadow-[0_0_16px_rgba(239,68,68,0.5)]' : 'opacity-55 ring-neutral-700 grayscale hover:opacity-90')}>
-                        <Portrait url={en.portrait_url} name={en.name} />
+                      <button type="button" onClick={() => addCopies(en.id, 1)} title={`${en.name} · ${ENEMY_TIER_CONFIG[en.tier].label} Nv. ${en.level} (toque para somar)`} className={'relative h-16 w-16 rounded-[3px] bg-neutral-900 p-1 transition ' + (n ? 'vtt-pick-on ' + TIER_TEXT[en.tier] : 'opacity-55 grayscale hover:opacity-90 text-neutral-600')}>
+                        <span className="block h-full w-full overflow-hidden rounded-[2px]"><Portrait url={en.portrait_url} name={en.name} /></span>
+                        <HudCorners color="currentColor" />
                       </button>
                       {n > 0 && (
                         <>
-                          <span className="absolute -right-0.5 top-0 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-500 px-1 font-body text-[12px] font-bold text-white">{n}</span>
+                          <span className="absolute -right-0.5 top-0 flex h-6 min-w-6 items-center justify-center rounded-[2px] bg-red-500 px-1 font-body text-[12px] font-bold text-white">{n}</span>
                           <button type="button" onClick={() => addCopies(en.id, -1)} aria-label={`Remover uma cópia de ${en.name}`} className="absolute -left-0.5 top-0 flex h-6 w-6 items-center justify-center rounded-full border border-neutral-600 bg-neutral-950 text-neutral-300 hover:text-white">
                             <Minus size={12} />
                           </button>

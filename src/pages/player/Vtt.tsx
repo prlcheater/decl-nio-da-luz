@@ -662,7 +662,7 @@ export default function Vtt() {
         </div>
       )}
 
-      <div ref={containerRef} className={'relative w-full overflow-hidden bg-neutral-950 ' + (fullBleed ? 'h-[calc(100dvh-0.5rem)] rounded-xl border border-neutral-800 short:h-[100dvh] short:rounded-none short:border-0' : 'aspect-[16/9] rounded-xl border border-neutral-800')}>
+      <div ref={containerRef} className={'vtt-stage-bg relative w-full overflow-hidden bg-neutral-950 ' + (fullBleed ? 'h-[calc(100dvh-0.5rem)] rounded-xl border border-neutral-800 short:h-[100dvh] short:rounded-none short:border-0' : 'aspect-[16/9] rounded-xl border border-neutral-800')}>
         <Stage width={stageW} height={stageH} onMouseDown={onStagePointer} onTouchStart={onStagePointer}>
           <Layer listening={false}>
             {mapImage
@@ -892,6 +892,7 @@ export default function Vtt() {
         {canAct && selectedTarget && !areaPick && (
           <VttActionPanel
             target={selectedTarget}
+            actorSide={currentParticipant?.side ?? 'aliado'}
             actorLabel={currentParticipant?.name ?? ''}
             abilities={abilities}
             epCurrent={actorEpCurrent}

@@ -204,3 +204,30 @@ h6 {
 .character-sheet :where(input, select, textarea) { border-radius: 3px; }
 /* VTT: painéis do HUD com a mesma linha (borda fina e acento violeta no topo). */
 .vtt-root :where(.rounded-xl, .rounded-lg)[class*='border'] { border-radius: 3px; }
+
+/* 2.9 — VTT e escolha de personagens no estilo HUD (estático: nada anima).
+   Botões com cantos retos, borda fina violeta e filete claro no topo; o palco
+   ganha a grade fina do console do mestre. Retratos redondos da fila ficam. */
+.vtt-root :where(button, a).rounded-full:not(.vtt-round) { border-radius: 3px; }
+.vtt-root :where(button, a)[class*='border-neutral-']:not(.vtt-round) {
+  border-color: rgba(196, 181, 253, 0.28);
+  box-shadow: inset 0 1px 0 rgba(196, 181, 253, 0.18);
+}
+.vtt-root :where(button, a)[class*='border-neutral-']:not(.vtt-round):hover { border-color: rgba(196, 181, 253, 0.6); }
+.vtt-root :where(button, a).bg-white {
+  background-color: #ececec;
+  border: 1px solid #f4f4f4;
+  border-radius: 3px;
+  box-shadow: none;
+  letter-spacing: 0.04em;
+}
+.vtt-root :where(button, a).bg-white:hover { background-color: #f7f7f7; }
+.vtt-stage-bg {
+  background-image:
+    linear-gradient(rgba(139, 92, 246, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.06) 1px, transparent 1px),
+    radial-gradient(120% 120% at 50% 0%, rgba(124, 58, 237, 0.16), transparent 60%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+}
+.vtt-setup .vtt-pick-on { box-shadow: inset 0 0 0 1px currentColor; }
+.vtt-setup .vtt-pick-on > .hud-corners { opacity: 1; }

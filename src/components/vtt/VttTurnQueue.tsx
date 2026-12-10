@@ -49,7 +49,7 @@ export const VttTurnQueue = memo(function VttTurnQueue({ order, turnIndex, round
               onClick={() => onPick(item.entry.id)}
               title={item.entry.name}
               aria-current={item.current ? 'step' : undefined}
-              className={'group flex items-center gap-2 rounded-full transition-opacity ' + (item.entry.down ? 'opacity-35' : '')}
+              className={'vtt-round group flex items-center gap-2 rounded-full transition-opacity ' + (item.entry.down ? 'opacity-35' : '')}
             >
               <span
                 className={'block overflow-hidden rounded-full border-2 bg-neutral-900 ' +
