@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { Home, BookOpen, BookText, Orbit } from 'lucide-react'
+import { Home, BookOpen, BookText, User } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import GlassSurface from '@/components/GlassSurface'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1.5 font-body text-xs sm:text-sm tracking-wide transition-colors duration-300 ${
+  `flex min-h-9 items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 font-body text-xs sm:text-sm tracking-wide transition-colors duration-300 ${
     isActive ? 'bg-white/15 text-white' : 'text-neutral-300 hover:bg-white/10 hover:text-white'
   }`
 
@@ -17,7 +17,7 @@ const IS_TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: non
 const GLASS_PILL = {
   width: 'auto',
   height: 'auto',
-  borderRadius: 999,
+  borderRadius: 4,
   borderWidth: 0.06,
   brightness: 55,
   opacity: 0.9,
@@ -79,7 +79,7 @@ export default function Navbar() {
           to={session ? '/player' : '/login'}
           className="flex min-h-9 min-w-0 max-w-full items-center gap-1.5 px-3 py-1 font-body text-xs sm:text-sm text-neutral-200 transition-colors duration-300 hover:text-white"
         >
-          {session && <Orbit size={16} strokeWidth={1.75} className="shrink-0" style={{ stroke: 'url(#player-icon-gradient)' }} />}
+          {session && <User size={16} strokeWidth={1.75} className="shrink-0" style={{ stroke: 'url(#player-icon-gradient)' }} />}
           <span className="text-silver truncate font-semibold">{firstName ?? 'Área do Player'}</span>
         </NavLink>
       </GlassSurface>
