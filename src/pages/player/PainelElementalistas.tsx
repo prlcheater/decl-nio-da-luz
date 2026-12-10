@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Users, Plus, Trash2 } from 'lucide-react'
+import { Users, Plus, Trash2, UserRound } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
@@ -11,6 +11,7 @@ type CharacterSummary = {
   name: string
   title: string | null
   level: number
+  portrait_url: string | null
 }
 
 function FichaCard({ character, onDeleted }: { character: CharacterSummary; onDeleted: (id: string) => void }) {
@@ -29,10 +30,19 @@ function FichaCard({ character, onDeleted }: { character: CharacterSummary; onDe
   return (
     <GlowCard contentClassName="p-0">
       <div className="p-5">
-        <Link to={`/player/ficha/${character.id}`} className="block">
-          <p className="font-title font-semibold text-lg text-neutral-100">{character.name}</p>
-          {character.title && <p className="font-body text-xs italic text-neutral-500">{character.title}</p>}
-          <p className="mt-2 font-body text-xs text-neutral-500">Nível {character.level}</p>
+        <Link to={`/player/ficha/${character.id}`} className="flex items-center gap-3">
+          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-neutral-700 bg-neutral-900">
+            {character.portrait_url ? (
+              <img src={character.portrait_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center"><UserRound size={20} strokeWidth={1.25} className="text-neutral-600" /></div>
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-title font-semibold text-lg text-neutral-100">{character.name}</p>
+            {character.title && <p className="truncate font-body text-xs italic text-neutral-500">{character.title}</p>}
+            <p className="mt-0.5 font-body text-xs text-neutral-500">Nível {character.level}</p>
+          </div>
         </Link>
 
         {deleteError && <p role="alert" className="mt-3 text-sm text-red-400">{deleteError}</p>}
@@ -80,7 +90,7 @@ export default function PainelElementalistas({ npc = false }: { npc?: boolean })
     let cancelled = false
     const query = supabase
       .from('characters')
-      .select('id, name, title, level')
+      .select('id, name, title, level, portrait_url')
       .order('name')
     const filtered = npc ? query.is('user_id', null) : query.not('user_id', 'is', null)
     filtered.then(({ data, error }) => { if (!cancelled) { setLoadError(!!error); setCharacters(data ?? []) } })

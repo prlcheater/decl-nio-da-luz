@@ -3,7 +3,6 @@ import { useLocation, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from '@/lib/AuthContext'
 import Navbar from '@/components/Navbar'
 import VersionBadge from '@/components/VersionBadge'
-import SmoothScroll from '@/components/SmoothScroll'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { DiceFeedHost } from '@/components/DiceOverlay'
@@ -70,7 +69,6 @@ export default function App() {
     <AuthProvider>
       <RoutePrefetch />
       <IconGradientDefs />
-      {!inVtt && <SmoothScroll />}
       {!inVtt && <Suspense fallback={null}><SiteBackground /></Suspense>}
       <DiceFeedHost />
       {!inVtt && <Navbar />}

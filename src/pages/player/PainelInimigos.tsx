@@ -47,7 +47,7 @@ function EnemyCard({ enemy }: { enemy: EnemyRow }) {
       <GlowCard contentClassName="flex items-center gap-3 p-4">
         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-neutral-700 bg-neutral-900">
           {enemy.portrait_url ? (
-            <img src={enemy.portrait_url} alt="" className="h-full w-full object-cover" />
+            <img src={enemy.portrait_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
               <UserRound size={20} strokeWidth={1.25} className="text-neutral-600" />
