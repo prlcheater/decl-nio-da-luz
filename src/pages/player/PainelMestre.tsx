@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { ChevronRight, Dices, LogOut, Skull, Sparkles, Swords, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
+import HudCorners from '@/components/HudCorners'
 
 type Item = { to: string; label: string; desc: string; icon: LucideIcon; code: string; color: string }
 
@@ -13,19 +14,6 @@ const ROSTER: Item[] = [
   { to: '/player/mestre/inimigos', label: 'Inimigos', desc: 'Cadastro e instâncias.', icon: Skull, code: '03', color: '#f87171' },
   { to: '/player/mestre/dados', label: 'Central de Dados', desc: 'Rolagens da mesa.', icon: Dices, code: '04', color: '#fbbf24' },
 ]
-
-/** Cantos de HUD (quatro "colchetes") em volta de um bloco. */
-function HudCorners({ color }: { color: string }) {
-  const c = 'pointer-events-none absolute h-3 w-3 border-current'
-  return (
-    <span aria-hidden style={{ color }}>
-      <span className={c + ' left-0 top-0 border-l-2 border-t-2'} />
-      <span className={c + ' right-0 top-0 border-r-2 border-t-2'} />
-      <span className={c + ' bottom-0 left-0 border-b-2 border-l-2'} />
-      <span className={c + ' bottom-0 right-0 border-b-2 border-r-2'} />
-    </span>
-  )
-}
 
 function Tile({ item }: { item: Item }) {
   return (
@@ -53,7 +41,7 @@ export default function PainelMestre() {
       <Reveal trigger="mount" className="flex items-start justify-between">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">Console do mestre</p>
-          <h1 className="text-silver font-title font-bold text-3xl">Área do Mestre</h1>
+          <h1 className="font-title font-bold text-3xl text-white">Área do Mestre</h1>
           <p className="mt-1 font-body text-sm text-neutral-500">Acesso de mestre{profile ? `, ${profile.username}` : ''}.</p>
         </div>
         <button onClick={signOut} className="flex items-center gap-1.5 font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-neutral-300">

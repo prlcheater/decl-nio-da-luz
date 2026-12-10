@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { Home, BookOpen, BookText, ShieldUser } from 'lucide-react'
+import { Home, BookOpen, BookText, Orbit } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import GlassSurface from '@/components/GlassSurface'
 
@@ -79,7 +79,7 @@ export default function Navbar() {
           to={session ? '/player' : '/login'}
           className="flex min-h-9 min-w-0 max-w-full items-center gap-1.5 px-3 py-1 font-body text-xs sm:text-sm text-neutral-200 transition-colors duration-300 hover:text-white"
         >
-          {session && <ShieldUser size={16} strokeWidth={1.75} className="shrink-0" style={{ stroke: 'url(#player-icon-gradient)' }} />}
+          {session && <Orbit size={16} strokeWidth={1.75} className="shrink-0" style={{ stroke: 'url(#player-icon-gradient)' }} />}
           <span className="text-silver truncate font-semibold">{firstName ?? 'Área do Player'}</span>
         </NavLink>
       </GlassSurface>

@@ -194,3 +194,13 @@ h6 {
 }
 @keyframes vtt-scan { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(320%); } }
 @media (prefers-reduced-motion: reduce) { .vtt-launch-scan { animation: none; opacity: 0; } }
+
+/* 2.8.3 — padrão HUD em todo o site: cantos mais retos (pílulas e avatares
+   redondos ficam como estão), cantos de HUD discretos que acendem no hover. */
+.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl { border-radius: 4px; }
+.rounded-t-xl { border-top-left-radius: 4px; border-top-right-radius: 4px; }
+.hud-corners { opacity: 0.45; transition: opacity 0.3s; }
+.glow-card:hover > .hud-corners, .hud-tile:hover > .hud-corners { opacity: 1; }
+.character-sheet :where(input, select, textarea) { border-radius: 3px; }
+/* VTT: painéis do HUD com a mesma linha (borda fina e acento violeta no topo). */
+.vtt-root :where(.rounded-xl, .rounded-lg)[class*='border'] { border-radius: 3px; }
