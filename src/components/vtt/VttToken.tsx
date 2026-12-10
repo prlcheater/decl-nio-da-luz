@@ -79,7 +79,9 @@ export const VttToken = memo(function VttToken({ participantId, x, y, r, imageUr
       <Circle radius={r + 3} stroke={glow} strokeWidth={5} opacity={0.28} listening={false} perfectDrawEnabled={false} />
       <Circle radius={r} stroke={ringColor} strokeWidth={1.5} listening={false} perfectDrawEnabled={false} />
       <Ring innerRadius={r + 0.75} outerRadius={r + 2.25} stroke={ringColor} strokeWidth={1.5} rotation={-90} angle={hpPct * 360} opacity={0.9} listening={false} />
-      {isCurrent && <Ring innerRadius={r + 3.5} outerRadius={r + 5} stroke="#ffffff" strokeWidth={1.5} opacity={0.9} listening={false} />}
+      {/* Vez: glow branco leve e esmaecido (duas faixas translúcidas, sem shadowBlur). */}
+      {isCurrent && <Ring innerRadius={r + 1} outerRadius={r + 9} fill="#ffffff" opacity={0.07} listening={false} />}
+      {isCurrent && <Ring innerRadius={r + 1} outerRadius={r + 4} fill="#ffffff" opacity={0.12} listening={false} />}
       {/* Alvo escolhido: a mira animada é desenhada por cima, em HTML (Vtt.tsx). */}
     </Group>
   )

@@ -241,3 +241,14 @@ h6 {
 .vtt-reticle { transform: translate(-50%, -50%); animation: vtt-reticle-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .vtt-reticle-breathe { animation: vtt-reticle-breathe 1.6s ease-in-out 320ms infinite; }
 @media (prefers-reduced-motion: reduce) { .vtt-reticle, .vtt-reticle-breathe { animation: none; } }
+
+/* Avisos embaixo do token (cura, escudo, buff): mesma entrada e saída, ancorados
+   pelo topo e descendo um pouco para não invadir o token. */
+@keyframes vtt-toast-fall {
+  0% { transform: translate(-50%, -20%) scale(0.85); opacity: 0; }
+  12% { transform: translate(-50%, 0) scale(1.08); opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(-50%, 60%) scale(1); opacity: 0; }
+}
+.vtt-toast-below { transform: translate(-50%, 0); animation: vtt-toast-fall 4.2s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .vtt-toast-below { animation: none; } }

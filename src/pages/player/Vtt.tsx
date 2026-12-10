@@ -83,7 +83,7 @@ function RotateHint() {
 
 // Aviso flutuante sobre o token: número (dano/cura) ou texto (reação, buff, escudo, condição).
 // `gradient` pinta o texto com o gradiente do elemento (reações).
-type Toast = { id: string; targetId: string; text: string; color: string; gradient?: [string, string]; small?: boolean }
+type Toast = { id: string; targetId: string; text: string; color: string; gradient?: [string, string]; small?: boolean; below?: boolean }
 
 function useElementSize<T extends HTMLElement>() {
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -152,8 +152,9 @@ export default function Vtt() {
     const damage = new Map<string, { amount: number; hpMax: number }>()
     const heal = new Map<string, number>()
     const labels: Toast[] = []
-    const label = (targetId: string, text: string, color: string, gradient?: [string, string]) =>
-      labels.push({ id: crypto.randomUUID(), targetId, text, color, gradient, small: true })
+    // below: escudo, cura, buff e invocação aparecem embaixo do token (em cima fica a seta da vez).
+    const label = (targetId: string, text: string, color: string, gradient?: [string, string], below = false) =>
+      labels.push({ id: crypto.randomUUID(), targetId, text, color, gradient, small: true, below })
     const walk = (list: ActionEffect[]) => {
       for (const e of list) {
         if (!e.target) continue
@@ -171,11 +172,11 @@ export default function Vtt() {
         }
         if (e.kind === 'invocacao') {
           const s = e as ActionEffect & { quantity?: number; summon_name?: string; summon_tier?: string }
-          label(e.target, `Invocou ${s.quantity ?? 1}x ${s.summon_name ?? 'Invocação'}`, SUMMON_ICON[s.summon_tier ?? 'comum']?.color ?? '#cbd5e1')
-        } else if (e.kind === 'escudo' && e.raw) label(e.target, `Escudo +${e.raw}`, '#e5e7eb')
+          label(e.target, `Invocou ${s.quantity ?? 1}x ${s.summon_name ?? 'Invocação'}`, SUMMON_ICON[s.summon_tier ?? 'comum']?.color ?? '#cbd5e1', undefined, true)
+        } else if (e.kind === 'escudo' && e.raw) label(e.target, `Escudo +${e.raw}`, '#e5e7eb', undefined, true)
         else if ((e.kind === 'buff' || e.kind === 'debuff' || e.kind === 'condicao') && fxVisibleRef.current(actorId, e.target)) {
           const l = effectLabel({ kind: e.kind, attribute: e.attribute ?? '', amount: e.amount ?? 0, label: null, condition_id: e.condition ?? null })
-          label(e.target, l.text, l.color)
+          label(e.target, l.text, l.color, undefined, e.kind === 'buff')
         }
         if (e.reaction?.secondary?.length) walk(e.reaction.secondary)
       }
@@ -184,7 +185,7 @@ export default function Vtt() {
     const list: Toast[] = [
       ...labels,
       ...[...damage].map(([targetId, d]) => ({ id: crypto.randomUUID(), targetId, text: String(d.amount), color: damageSeverity({ amount: d.amount, hpMax: d.hpMax }).color })),
-      ...[...heal].map(([targetId, amount]) => ({ id: crypto.randomUUID(), targetId, text: '+' + amount, color: '#22c55e' })),
+      ...[...heal].map(([targetId, amount]) => ({ id: crypto.randomUUID(), targetId, text: '+' + amount, color: '#22c55e', below: true })),
     ]
     if (!list.length) return
     setToasts((prev) => [...prev, ...list])
@@ -705,12 +706,19 @@ export default function Vtt() {
         {toasts.map((t) => {
           const tk = tokenAt(t.targetId)
           if (!tk) return null
-          // Vários avisos no mesmo alvo empilham para cima (textos acima do número).
-          const stack = toasts.filter((o) => o.targetId === t.targetId)
-          const lift = (stack.length - 1 - stack.indexOf(t)) * 26
+          // Em cima (dano, reação, debuff): empilham para cima. Embaixo (cura, escudo, buff):
+          // começam 5 px abaixo da borda do token e empilham para baixo.
+          const stack = toasts.filter((o) => o.targetId === t.targetId && !!o.below === !!t.below)
+          const cy = mapRect.y + tk.y * mapRect.h
+          let top = cy - 24 - (stack.length - 1 - stack.indexOf(t)) * 26
+          if (t.below) {
+            const p = participantsById.get(t.targetId)
+            const r = tokenRadius(mapRect.w, p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null)
+            top = cy + r + 5 + stack.indexOf(t) * 24
+          }
           return (
-            <div key={t.id} className={'vtt-toast pointer-events-none absolute z-40 whitespace-nowrap font-title font-bold ' + (t.small ? 'text-lg short:text-base' : 'text-3xl short:text-2xl')}
-              style={{ left: mapRect.x + tk.x * mapRect.w, top: mapRect.y + tk.y * mapRect.h - 24 - lift, color: t.color }}>
+            <div key={t.id} className={(t.below ? 'vtt-toast-below' : 'vtt-toast') + ' pointer-events-none absolute z-40 whitespace-nowrap font-title font-bold ' + (t.small ? 'text-lg short:text-base' : 'text-3xl short:text-2xl')}
+              style={{ left: mapRect.x + tk.x * mapRect.w, top, color: t.color }}>
               {t.gradient
                 ? <span style={{ backgroundImage: `linear-gradient(90deg, ${t.gradient[0]}, ${t.gradient[1]})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{t.text}</span>
                 : t.text}
@@ -721,12 +729,9 @@ export default function Vtt() {
         {/* Seta de turno: acima do anel do token da vez; acompanha o arraste e os movimentos remotos. */}
         {currentToken && (
           <div ref={markerRef} className="vtt-turn-marker pointer-events-none absolute z-30" style={{ left: mapRect.x + currentToken.x * mapRect.w, top: mapRect.y + currentToken.y * mapRect.h - markerR - 6 }} aria-hidden>
-            {/* Seta reta (padrão HUD): filete em cima + chevron de cantos vivos, branca com contorno escuro. */}
-            <svg width="40" height="30" viewBox="0 0 40 30" fill="none">
-              <path d="M11 2.5h18" stroke="#0a0a0a" strokeOpacity="0.55" strokeWidth="7" />
-              <path d="M5 10l15 15 15-15" stroke="#0a0a0a" strokeOpacity="0.55" strokeWidth="8" strokeLinejoin="miter" />
-              <path d="M11 2.5h18" stroke="#ffffff" strokeWidth="3" />
-              <path d="M5 10l15 15 15-15" stroke="#ffffff" strokeWidth="4.5" strokeLinejoin="miter" />
+            {/* Seta reta (padrão HUD): chevron de cantos vivos, branco com glow leve. */}
+            <svg width="26" height="16" viewBox="0 0 26 16" fill="none" style={{ filter: 'drop-shadow(0 0 4px rgba(255,255,255,0.55))' }}>
+              <path d="M3 3l10 10 10-10" stroke="#ffffff" strokeWidth="3.5" strokeLinejoin="miter" />
             </svg>
           </div>
         )}
