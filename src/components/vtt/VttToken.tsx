@@ -40,7 +40,7 @@ type VttTokenProps = {
 }
 
 // Memoizado: com callbacks estáveis, só o token que mudou é redesenhado.
-export const VttToken = memo(function VttToken({ participantId, x, y, r, imageUrl, ringColor, glow, hpPct, isCurrent, isSelected, draggable, onSelect, onDrag, onMove }: VttTokenProps) {
+export const VttToken = memo(function VttToken({ participantId, x, y, r, imageUrl, ringColor, glow, hpPct, isCurrent, draggable, onSelect, onDrag, onMove }: VttTokenProps) {
   const image = useLoadedImage(imageUrl)
   const groupRef = useRef<Konva.Group>(null)
   const placed = useRef(false)
@@ -79,8 +79,8 @@ export const VttToken = memo(function VttToken({ participantId, x, y, r, imageUr
       <Circle radius={r + 3} stroke={glow} strokeWidth={5} opacity={0.28} listening={false} perfectDrawEnabled={false} />
       <Circle radius={r} stroke={ringColor} strokeWidth={1.5} listening={false} perfectDrawEnabled={false} />
       <Ring innerRadius={r + 0.75} outerRadius={r + 2.25} stroke={ringColor} strokeWidth={1.5} rotation={-90} angle={hpPct * 360} opacity={0.9} listening={false} />
-      {isCurrent && <Ring innerRadius={r + 3.5} outerRadius={r + 5} stroke="#8b5cf6" strokeWidth={1.5} opacity={0.45} listening={false} />}
-      {isSelected && <Ring innerRadius={r + 3.5} outerRadius={r + 5} stroke="#ffffff" strokeWidth={1.5} opacity={0.95} listening={false} />}
+      {isCurrent && <Ring innerRadius={r + 3.5} outerRadius={r + 5} stroke="#ffffff" strokeWidth={1.5} opacity={0.9} listening={false} />}
+      {/* Alvo escolhido: a mira animada é desenhada por cima, em HTML (Vtt.tsx). */}
     </Group>
   )
 })

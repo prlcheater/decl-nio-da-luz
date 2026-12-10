@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ChevronDown, Dices, Maximize, Minimize, Smartphone } from 'lucide-react'
+import { ArrowLeft, Dices, Maximize, Minimize, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Konva from 'konva'
 import { Image as KonvaImage, Layer, Stage, Text as KonvaText } from 'react-konva'
@@ -634,6 +634,8 @@ export default function Vtt() {
     return { radiusPx: radius * mapRect.w, inside }
   })()
   const currentToken = currentId ? tokenAt(currentId) : undefined
+  const selectedToken = selectedId ? tokenAt(selectedId) : undefined
+  const selectedR = selectedId ? tokenRadius(mapRect.w, (() => { const p = participantsById.get(selectedId); return p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null })()) : 0
   const pingToken = pingId ? tokenAt(pingId) : undefined
   const pingR = pingId ? tokenRadius(mapRect.w, (() => { const p = participantsById.get(pingId); return p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null })()) : 0
   const showCluster = !(canAct && selectedTarget)
@@ -719,7 +721,29 @@ export default function Vtt() {
         {/* Seta de turno: acima do anel do token da vez; acompanha o arraste e os movimentos remotos. */}
         {currentToken && (
           <div ref={markerRef} className="vtt-turn-marker pointer-events-none absolute z-30" style={{ left: mapRect.x + currentToken.x * mapRect.w, top: mapRect.y + currentToken.y * mapRect.h - markerR - 6 }} aria-hidden>
-            <ChevronDown size={34} strokeWidth={3.25} className="text-violet-400" style={{ filter: 'drop-shadow(0 0 7px rgba(82,39,255,0.95))' }} />
+            {/* Seta reta (padrão HUD): filete em cima + chevron de cantos vivos, branca com contorno escuro. */}
+            <svg width="40" height="30" viewBox="0 0 40 30" fill="none">
+              <path d="M11 2.5h18" stroke="#0a0a0a" strokeOpacity="0.55" strokeWidth="7" />
+              <path d="M5 10l15 15 15-15" stroke="#0a0a0a" strokeOpacity="0.55" strokeWidth="8" strokeLinejoin="miter" />
+              <path d="M11 2.5h18" stroke="#ffffff" strokeWidth="3" />
+              <path d="M5 10l15 15 15-15" stroke="#ffffff" strokeWidth="4.5" strokeLinejoin="miter" />
+            </svg>
+          </div>
+        )}
+
+        {/* Alvo escolhido: mira se formando (colchetes fecham sobre o token e ficam respirando). */}
+        {selectedToken && (
+          <div key={selectedId} className="vtt-reticle pointer-events-none absolute z-20" aria-hidden style={{ left: mapRect.x + selectedToken.x * mapRect.w, top: mapRect.y + selectedToken.y * mapRect.h, width: selectedR * 2 + 22, height: selectedR * 2 + 22 }}>
+            <div className="vtt-reticle-breathe relative h-full w-full">
+              <span className="absolute left-0 top-0 h-3 w-3 border-l-2 border-t-2 border-white" />
+              <span className="absolute right-0 top-0 h-3 w-3 border-r-2 border-t-2 border-white" />
+              <span className="absolute bottom-0 left-0 h-3 w-3 border-b-2 border-l-2 border-white" />
+              <span className="absolute bottom-0 right-0 h-3 w-3 border-b-2 border-r-2 border-white" />
+              <span className="absolute left-1/2 top-0 h-2 w-0.5 -translate-x-1/2 -translate-y-1 bg-white" />
+              <span className="absolute bottom-0 left-1/2 h-2 w-0.5 -translate-x-1/2 translate-y-1 bg-white" />
+              <span className="absolute left-0 top-1/2 h-0.5 w-2 -translate-x-1 -translate-y-1/2 bg-white" />
+              <span className="absolute right-0 top-1/2 h-0.5 w-2 translate-x-1 -translate-y-1/2 bg-white" />
+            </div>
           </div>
         )}
 
