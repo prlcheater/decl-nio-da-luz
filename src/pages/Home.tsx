@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Compass, Flame, Lock, ScrollText } from 'lucide-react'
+import { ArrowRight, BellRing, Compass, Flame, MessageCircle, ScrollText } from 'lucide-react'
 import SplitText from '@/components/SplitText'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
 import GradientText from '@/components/GradientText'
-import { ELEMENTS, CLASSES, ROADMAP } from '@/lib/gameData'
+import { ROADMAP } from '@/lib/gameData'
+import HudCorners from '@/components/HudCorners'
+
+const DISCORD_URL = 'https://discord.gg/PkgYCgRQAc'
 
 const SEASONS = [
   {
@@ -29,35 +32,6 @@ const SEASONS = [
 const BUTTONS_START_MS = 1450
 const BUTTONS_FADE_S = 0.4
 const CONTENT_UNLOCK_MS = BUTTONS_START_MS + BUTTONS_FADE_S * 1000
-
-// Elemento restrito (Aura): cadeado no canto do card; passar o mouse ou tocar explica.
-function RestrictedLock() {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
-        onBlur={() => setOpen(false)}
-        aria-label="Elemento restrito"
-        aria-expanded={open}
-        className="absolute right-2.5 top-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-950/70 text-red-500 transition-colors duration-300 hover:text-red-400"
-      >
-        <Lock size={13} strokeWidth={2.25} />
-      </button>
-      {open && (
-        <span
-          role="tooltip"
-          className="absolute inset-x-2 top-10 z-20 rounded-lg border border-red-500/30 bg-neutral-950 p-2.5 text-left font-body text-[12px] leading-relaxed text-neutral-300"
-        >
-          <span className="font-semibold text-red-400">Elemento restrito.</span> Concedido a pouquíssimos Vigias, só pelo mestre.
-        </span>
-      )}
-    </>
-  )
-}
 
 function Hero({ onContentUnlock }: { onContentUnlock: () => void }) {
   const [buttonsVisible, setButtonsVisible] = useState(false)
@@ -154,40 +128,57 @@ function RoadmapGrid({ active }: { active: boolean }) {
   )
 }
 
+// "Me avise quando sair": por enquanto só confirma (ainda não há lista de avisos).
+function NotifyModal({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-950/80 px-6" onClick={onClose} role="presentation">
+      <div role="dialog" aria-modal="true" aria-labelledby="notify-title" onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-sm border border-violet-400/50 bg-neutral-950 p-6 text-center">
+        <HudCorners color="#c4b5fd" />
+        <BellRing size={26} strokeWidth={1.5} className="mx-auto text-violet-300" />
+        <p id="notify-title" className="mt-3 font-title text-xl font-bold text-white">Tudo certo!</p>
+        <p className="mt-2 font-body text-sm text-neutral-400">Você será avisado quando houver atualizações do Livro.</p>
+        <button onClick={onClose} className="mt-5 rounded-[3px] bg-white px-5 py-2 font-body text-sm font-semibold text-neutral-950">Fechar</button>
+      </div>
+    </div>
+  )
+}
+
 export default function Home() {
   const [contentUnlocked, setContentUnlocked] = useState(false)
+  const [notify, setNotify] = useState(false)
 
   return (
     <div className="flex flex-col">
       <Hero onContentUnlock={() => setContentUnlocked(true)} />
+      {notify && <NotifyModal onClose={() => setNotify(false)} />}
 
-      {/* O UNIVERSO */}
+      {/* O UNIVERSO (resumo; o resto mora no Codex) */}
       <section className="px-6 py-20 border-t border-neutral-900">
         <div className="mx-auto max-w-5xl">
           <Reveal active={contentUnlocked} className="mx-auto max-w-3xl text-center">
             <h2 className="font-title font-bold text-[35px] md:text-[41px]">O Universo</h2>
             <p className="mt-5 font-body text-neutral-400 leading-relaxed">
-              No ano de 2220, a humanidade viveu o auge da Era Dourada a bordo da estação Pandora.
-              Dois anos depois, o núcleo da estação cedeu — e explodiu. Da explosão nasceu a{' '}
-              <span className="text-neutral-200">Matéria Negra</span>, um veneno estelar que se
-              espalhou pelo sistema solar, corrompeu mundos e abriu caminho para forças que a
-              humanidade nunca soube que existiam.
-            </p>
-            <p className="mt-4 font-body text-neutral-400 leading-relaxed">
-              Mais de dois séculos depois, resta um único reduto: a{' '}
-              <span className="text-neutral-200">Última Cidade</span>. É dali que o{' '}
-              <span className="text-neutral-200">Firmamento</span> organiza os{' '}
-              <span className="text-neutral-200">Vigias</span> — elementalistas capazes de
-              manipular as forças fundamentais do universo — na última linha de defesa contra o
-              colapso.
+              Em 2222, o núcleo da estação Pandora explodiu e espalhou a{' '}
+              <span className="text-neutral-200">Matéria Negra</span> pelo sistema solar. Hoje, em{' '}
+              <span className="text-neutral-200">2476</span>, 254 anos depois, resta a{' '}
+              <span className="text-neutral-200">Última Cidade</span> e os{' '}
+              <span className="text-neutral-200">Vigias</span>: elementalistas que nasceram em
+              afinidade com as energias do universo e são a última linha contra o colapso.
             </p>
             <Link
               to="/codex"
-              className="mt-6 inline-flex items-center gap-1.5 font-body text-sm text-neutral-300 hover:text-white transition-colors duration-300"
+              className="mt-6 inline-flex items-center gap-2 rounded-[3px] bg-white px-6 py-3 font-body text-sm font-semibold text-neutral-950"
             >
-              Ver cosmologia completa no Codex
-              <ArrowRight size={14} strokeWidth={2} />
+              Conheça o sistema no Codex
+              <ArrowRight size={16} strokeWidth={2} />
             </Link>
+            <p className="mt-3 font-body text-xs text-neutral-500">Elementos, classes, regras e a história completa do mundo.</p>
           </Reveal>
 
           <Reveal
@@ -218,74 +209,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ELEMENTOS */}
-      <section className="px-6 py-20 border-t border-neutral-900">
-        <div className="mx-auto max-w-5xl">
-          <Reveal active={contentUnlocked} className="mx-auto max-w-3xl text-center">
-            <h2 className="font-title font-bold text-[35px] md:text-[41px]">Os Vigias e seus Elementos</h2>
-            <p className="mt-4 font-body text-neutral-400 leading-relaxed">
-              Cada Vigia controla um dos nove elementos primordiais do universo — forças que vão
-              além da tecnologia e da razão. Oito são conhecidos entre os elementalistas. O nono é
-              lenda.
-            </p>
-          </Reveal>
-
-          <svg width="0" height="0" className="absolute" aria-hidden>
-            <defs>
-              {ELEMENTS.map((el, i) => {
-                const grad = el.gradient ?? ['#a3a3a3', '#737373']
-                return (
-                  <linearGradient key={el.name} id={`el-grad-${i}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor={grad[0]} />
-                    <stop offset="100%" stopColor={grad[1]} />
-                  </linearGradient>
-                )
-              })}
-            </defs>
-          </svg>
-
-          <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {ELEMENTS.map((el, i) => (
-              <Reveal key={el.name} active={contentUnlocked} delay={i * 40}>
-                <GlowCard gradient={el.gradient ?? ['#a3a3a3', '#737373']} contentClassName="relative p-4">
-                  {el.restricted && <RestrictedLock />}
-                  <el.icon size={20} strokeWidth={1.5} style={{ stroke: `url(#el-grad-${i})` }} />
-                  <p className="mt-3 font-title font-semibold text-neutral-100">{el.name}</p>
-                  <p className="font-body text-xs text-neutral-500 italic">{el.epithet}</p>
-                  <p className="mt-2 font-body text-xs text-neutral-500 leading-relaxed">{el.desc}</p>
-                </GlowCard>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CLASSES */}
-      <section className="px-6 py-20 border-t border-neutral-900">
-        <div className="mx-auto max-w-5xl">
-          <Reveal active={contentUnlocked} className="mx-auto max-w-3xl text-center">
-            <h2 className="font-title font-bold text-[35px] md:text-[41px]">Classes</h2>
-            <p className="mt-4 font-body text-neutral-400 leading-relaxed">
-              Cinco caminhos táticos moldam como cada Vigia atua em campo. Nenhuma magia pura —
-              apenas conversão de energia e manipulação científica da matéria.
-            </p>
-          </Reveal>
-
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-            {CLASSES.map((c, i) => (
-              <Reveal key={c.name} active={contentUnlocked} delay={i * 60}>
-                <GlowCard contentClassName="p-5">
-                  <c.icon size={20} strokeWidth={1.5} className="text-neutral-400" />
-                  <p className="mt-3 font-title font-semibold text-neutral-100">{c.name}</p>
-                  <p className="mt-1.5 font-body text-sm text-neutral-500 leading-relaxed">{c.desc}</p>
-                </GlowCard>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ROADMAP EXPRESSO ASTRAL */}
+      {/* PRIMEIRA TEMPORADA: a travessia (lore da temporada fica aqui, não no Codex) */}
       <section className="px-6 py-20 border-t border-neutral-900">
         <div className="mx-auto max-w-5xl">
           <Reveal active={contentUnlocked} className="mx-auto max-w-3xl text-center">
@@ -316,40 +240,51 @@ export default function Home() {
             <ScrollText size={22} strokeWidth={1.5} className="text-neutral-500" />
             <h2 className="mt-3 font-title font-bold text-[35px] md:text-[41px]">O Livro</h2>
             <p className="mt-5 font-body text-neutral-400 leading-relaxed">
-              2446. Um chamado geral reúne quatro Vigias na Última Cidade para escoltar uma missão
+              Um chamado geral reúne quatro Vigias na Última Cidade para escoltar uma missão
               de recuperação até o Cosmódromo. A emboscada que quase os mata revela algo raro: um
-              elementalista de <span className="text-neutral-200">Aura</span>, a luz que quase
-              ninguém consegue manejar — e o primeiro fio de uma traição dentro do próprio
-              Firmamento.
+              elementalista de <span className="text-neutral-200">Aura</span>, a luz que muitos
+              juram ser mito — e o primeiro fio de uma traição dentro do próprio Firmamento.
             </p>
-            <Link
-              to="/livro"
-              className="mt-6 flex items-center gap-2 rounded-md border border-neutral-700 px-6 py-3 font-body text-sm text-neutral-200 transition-all duration-300 ease-out hover:border-neutral-500 hover:text-white hover:scale-[1.03]"
+            <button
+              type="button"
+              onClick={() => setNotify(true)}
+              className="mt-6 flex items-center gap-2 rounded-[3px] bg-white px-6 py-3 font-body text-sm font-semibold text-neutral-950"
             >
-              Ir para o Livro
-              <ArrowRight size={16} strokeWidth={2} />
-            </Link>
+              <BellRing size={16} strokeWidth={2} />
+              Me avise quando sair
+            </button>
           </Reveal>
         </div>
       </section>
 
-      {/* CTA FINAL */}
+      {/* CONVITE: jogar ou assistir */}
       <section className="px-6 py-24 border-t border-neutral-900">
-        <Reveal active={contentUnlocked} className="mx-auto max-w-xl flex flex-col items-center text-center">
+        <Reveal active={contentUnlocked} className="mx-auto max-w-2xl flex flex-col items-center text-center">
           <Flame size={22} strokeWidth={1.5} className="text-neutral-500" />
           <h2 className="mt-3 font-title font-bold text-2xl md:text-3xl">
-            Pronto para se tornar um Vigia?
+            Venha para a mesa
           </h2>
           <p className="mt-3 font-body text-neutral-400">
-            Crie sua ficha e junte-se à campanha na área do player.
+            Torne-se um Vigia e jogue a campanha, ou entre no Discord para assistir às sessões.
           </p>
-          <Link
-            to="/player"
-            className="mt-6 flex items-center gap-2 rounded-md bg-white px-6 py-3 font-body text-sm font-semibold text-neutral-950 transition-all duration-300 ease-out hover:bg-neutral-200 hover:scale-[1.03]"
-          >
-            Área do Player
-            <ArrowRight size={16} strokeWidth={2} />
-          </Link>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/player"
+              className="flex items-center gap-2 rounded-[3px] bg-white px-6 py-3 font-body text-sm font-semibold text-neutral-950"
+            >
+              Quero ser jogador
+              <ArrowRight size={16} strokeWidth={2} />
+            </Link>
+            <a
+              href={DISCORD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-[3px] border border-neutral-700 px-6 py-3 font-body text-sm"
+            >
+              <MessageCircle size={16} strokeWidth={2} />
+              Assistir no Discord
+            </a>
+          </div>
         </Reveal>
       </section>
     </div>

@@ -7,7 +7,7 @@ import { describeBonuses, describeTraitBonuses, ITEM_QUALITIES, ITEM_TRAITS, qua
 import { conditionsForElement, dotBonusForQuality, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
 import { ABILITY_ELEMENTS, ATTRIBUTES, defaultEffect, isAbilityReady, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   UserRound,
@@ -631,13 +631,53 @@ export default function MinhaFicha() {
   )
 }
 
-function LoreTab({ character, canEdit, onSave }: { character: CharacterRow; canEdit: boolean; onSave: (value: string) => void }) {
+function LoreTab({ character, canEdit, onSave }: { character: CharacterRow; canEdit: boolean; onSave: (value: string) => Promise<void> | void }) {
+  // 3.0: salva sozinho (1,5 s depois de parar de digitar, ao sair da aba e ao fechar a página).
   const [draft, setDraft] = useState(character.lore ?? '')
-  const dirty = draft !== (character.lore ?? '')
+  const [status, setStatus] = useState<'idle' | 'pending' | 'saving' | 'saved'>('idle')
+  const saved = useRef(character.lore ?? '')
+  const latest = useRef(draft)
+  latest.current = draft
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // onSave chega como função nova a cada render: guardada numa ref para o flush ser estável.
+  const saveRef = useRef(onSave)
+  saveRef.current = onSave
 
+  // Só reinicia o rascunho ao trocar de ficha (não a cada salvamento, para não engolir o que está sendo digitado).
   useEffect(() => {
     setDraft(character.lore ?? '')
-  }, [character.id, character.lore])
+    saved.current = character.lore ?? ''
+    setStatus('idle')
+  }, [character.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const flush = useCallback(async () => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null }
+    const value = latest.current
+    if (!canEdit || value === saved.current) return
+    saved.current = value
+    setStatus('saving')
+    await saveRef.current(value)
+    setStatus(latest.current === value ? 'saved' : 'pending')
+  }, [canEdit])
+
+  useEffect(() => {
+    if (!canEdit || draft === saved.current) return
+    setStatus('pending')
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => { void flush() }, 1500)
+  }, [draft, canEdit, flush])
+
+  // Sair da aba/página ou esconder o app: salva o que ficou.
+  useEffect(() => {
+    const onHide = () => { void flush() }
+    window.addEventListener('pagehide', onHide)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.removeEventListener('pagehide', onHide)
+      document.removeEventListener('visibilitychange', onHide)
+      void flush()
+    }
+  }, [flush])
 
   return (
     <div className="mt-4">
@@ -645,6 +685,7 @@ function LoreTab({ character, canEdit, onSave }: { character: CharacterRow; canE
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => { void flush() }}
           disabled={!canEdit}
           rows={16}
           spellCheck={false}
@@ -652,17 +693,9 @@ function LoreTab({ character, canEdit, onSave }: { character: CharacterRow; canE
           className="w-full resize-y rounded-lg border border-neutral-800 bg-neutral-950/80 px-4 py-3 font-body text-base leading-relaxed text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-500 focus:outline-none disabled:opacity-70"
         />
         {canEdit ? (
-          <div className="mt-3 flex items-center justify-end gap-3">
-            {dirty && <span className="font-body text-xs text-neutral-500">Alteracoes nao salvas</span>}
-            <button
-              type="button"
-              onClick={() => onSave(draft)}
-              disabled={!dirty}
-              className="rounded-lg bg-white px-4 py-2 font-body text-sm font-semibold text-neutral-950 transition-colors duration-300 hover:bg-neutral-200 disabled:opacity-40"
-            >
-              Salvar lore
-            </button>
-          </div>
+          <p className="mt-2 text-right font-body text-xs text-neutral-500" aria-live="polite">
+            {status === 'saving' ? 'Salvando…' : status === 'pending' ? 'Alterações serão salvas automaticamente…' : status === 'saved' ? 'Salvo automaticamente' : 'A lore é salva automaticamente.'}
+          </p>
         ) : (
           <p className="mt-2 font-body text-xs text-neutral-600">Somente o dono da ficha ou o mestre editam a lore.</p>
         )}

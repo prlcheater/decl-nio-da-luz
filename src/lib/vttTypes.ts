@@ -5,6 +5,8 @@ export type BattleMapRow = {
   battle_session_id: string
   name: string | null
   image_url: string | null
+  grid_cols?: number
+  grid_rows?: number
 }
 
 export type TokenRow = {

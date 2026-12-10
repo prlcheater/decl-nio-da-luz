@@ -223,11 +223,8 @@ h6 {
 }
 .vtt-root :where(button, a).bg-white:hover { background-color: #f7f7f7; }
 .vtt-stage-bg {
-  background-image:
-    linear-gradient(rgba(139, 92, 246, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(139, 92, 246, 0.06) 1px, transparent 1px),
-    radial-gradient(120% 120% at 50% 0%, rgba(124, 58, 237, 0.16), transparent 60%);
-  background-size: 28px 28px, 28px 28px, 100% 100%;
+  /* 3.0: a grade agora é desenhada por cima do mapa (no canvas); aqui fica só o brilho. */
+  background-image: radial-gradient(120% 120% at 50% 0%, rgba(124, 58, 237, 0.16), transparent 60%);
 }
 .vtt-setup .vtt-pick-on { box-shadow: inset 0 0 0 1px currentColor; }
 .vtt-setup .vtt-pick-on > .hud-corners { opacity: 1; }
@@ -252,3 +249,14 @@ h6 {
 }
 .vtt-toast-below { transform: translate(-50%, 0); animation: vtt-toast-fall 4.2s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { .vtt-toast-below { animation: none; } }
+
+/* 3.0 — aviso de tela cheia (pisca devagar) e alvos de toque maiores no VTT,
+   sem mudar o desenho: só a área clicável cresce. */
+@keyframes vtt-nudge-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.vtt-nudge { animation: vtt-nudge-blink 1.6s ease-in-out infinite; }
+@media (orientation: portrait) and (pointer: coarse) { .vtt-nudge { display: none; } }
+@media (prefers-reduced-motion: reduce) { .vtt-nudge { animation: none; } }
+@media (pointer: coarse) {
+  .vtt-root :where(button, a):not([class*='absolute']):not([class*='fixed']) { position: relative; }
+  .vtt-root :where(button, a)::after { content: ''; position: absolute; inset: -7px; }
+}

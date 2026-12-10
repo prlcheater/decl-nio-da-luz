@@ -63,7 +63,7 @@ export const ELEMENTS: ElementEntry[] = [
   {
     name: 'Aura',
     epithet: 'a plenitude',
-    desc: 'Potencial supremo e raridade.',
+    desc: 'A própria luz. Raríssima, tida por muitos como mito: um poder antigo e primordial.',
     icon: Sun,
     restricted: true,
     gradient: ['#D4AF37', '#F5E1A4'],

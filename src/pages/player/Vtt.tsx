@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Dices, Maximize, Minimize, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Konva from 'konva'
-import { Image as KonvaImage, Layer, Stage, Text as KonvaText } from 'react-konva'
+import { Image as KonvaImage, Layer, Shape, Stage, Text as KonvaText } from 'react-konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { summarizeCombat, type CombatSummary, type SummaryAction, type SummaryAlly } from '@/lib/combatSummary'
 import { VttTurnQueue, type QueueEntry } from '@/components/vtt/VttTurnQueue'
@@ -56,12 +56,58 @@ function enemyEpMax(i: EnemyInstanceData) {
   return Math.round(calculateEpMax({ intellect: i.enemies.intellect, level: i.enemies.level }) * vidaMult(i.enemies.tier))
 }
 const pct = (cur: number, max: number) => String(max > 0 ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0) + '%'
+type HudRect = { x: number; y: number; w: number; h: number }
+/** Empurra um ponto (px) para fora das caixas do HUD, pelo lado livre mais perto, sem sair do mapa. */
+function pushOutOfHud(x: number, y: number, r: number, rects: HudRect[], map: HudRect): { x: number; y: number } {
+  const pad = r + 4
+  for (let pass = 0; pass < 4; pass++) {
+    const hit = rects.find((b) => x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad)
+    if (!hit) break
+    const options = [
+      { x: hit.x - pad, y }, { x: hit.x + hit.w + pad, y },
+      { x, y: hit.y - pad }, { x, y: hit.y + hit.h + pad },
+    ].filter((o) => o.x >= map.x + r && o.x <= map.x + map.w - r && o.y >= map.y + r && o.y <= map.y + map.h - r)
+    if (!options.length) break
+    options.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+    x = options[0].x; y = options[0].y
+  }
+  return { x, y }
+}
 function tokenRadius(mapWidth: number, tier: string | null) {
   return Math.max(12, mapWidth * BASE_TOKEN_RADIUS * (tier ? TIER_TOKEN_MULT[tier] ?? 1 : 1)) * TOUCH_SCALE
 }
 
 // Celular em pé: a mesa pede para girar (o layout é pensado na horizontal).
 // Só CSS decide quando aparece (.vtt-rotate em index.css), então reage na hora.
+/** Tela cheia + horizontal (Android deixa; iPhone ignora o travamento). */
+async function enterLandscapeFullscreen() {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen()
+    const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+    await orientation.lock?.('landscape')
+  } catch { /* sem suporte (iPhone): fica o aviso */ }
+}
+
+// 3.0: no toque, a mesa tenta entrar em tela cheia na horizontal no primeiro
+// toque (o navegador exige um gesto). Sem tela cheia, pisca um aviso no topo.
+function useTouchFullscreen(isFull: boolean) {
+  useEffect(() => {
+    if (!IS_TOUCH || isFull) return
+    const once = () => { void enterLandscapeFullscreen() }
+    window.addEventListener('touchend', once, { once: true })
+    return () => window.removeEventListener('touchend', once)
+  }, [isFull])
+}
+function FullscreenNudge({ isFull }: { isFull: boolean }) {
+  if (!IS_TOUCH || isFull) return null
+  return (
+    <button onClick={() => void enterLandscapeFullscreen()}
+      className="vtt-nudge fixed left-1/2 top-2 z-[85] -translate-x-1/2 rounded-[3px] border border-violet-400/70 bg-neutral-950/95 px-3 py-1.5 text-center font-body text-[12px] text-violet-100">
+      Para uma melhor experiência, gire o celular e toque aqui para a tela cheia
+    </button>
+  )
+}
+
 function RotateHint() {
   async function goLandscape() {
     try {
@@ -121,6 +167,7 @@ export default function Vtt() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [isFull, setIsFull] = useState(false)
+  useTouchFullscreen(isFull)
   const [actionSeq, setActionSeq] = useState(0)
   const [basicUsed, setBasicUsed] = useState<Set<string>>(() => new Set())
   const [traitsOpen, setTraitsOpen] = useState(false)
@@ -199,7 +246,7 @@ export default function Vtt() {
     else showResult(row.id, (row.result.effects as ActionEffect[] | undefined) ?? [], row.actor_participant_id)
   }, [showResult])
 
-  const { battle, patchBattle, broadcastMove, map, tokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects } = useVttData(!authLoading, onAction)
+  const { battle, patchBattle, broadcastMove, map, tokens: rawTokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects } = useVttData(!authLoading, onAction)
 
   const { ref: containerRef, size } = useElementSize<HTMLDivElement>()
   // Fallback garante que o Stage nunca nasce 0x0 (evita o erro de drawImage).
@@ -217,6 +264,41 @@ export default function Vtt() {
     return { x: 0, y: (stageH - h) / 2, w: stageW, h }
   }, [stageW, stageH])
   const mapImage = useLoadedImage(map?.image_url ?? null)
+
+  // 3.0: ZONA SEGURA. As caixas fixas do HUD (fila, cards de inimigos, grupo e
+  // ações) são medidas; nenhum token é desenhado nem solto embaixo delas.
+  const [hudRects, setHudRects] = useState<HudRect[]>([])
+  const stageRootRef = useRef<HTMLDivElement | null>(null)
+  const setStageRoot = useCallback((el: HTMLDivElement | null) => { containerRef(el); stageRootRef.current = el }, [containerRef])
+  useLayoutEffect(() => {
+    const root = stageRootRef.current
+    if (!root) return
+    const measure = () => {
+      const base = root.getBoundingClientRect()
+      const next: HudRect[] = []
+      root.querySelectorAll<HTMLElement>('[data-hud] > *').forEach((el) => {
+        if (el.querySelector('.vtt-action-card') || el.classList.contains('vtt-action-card')) return
+        const r = el.getBoundingClientRect()
+        if (r.width < 2 || r.height < 2) return
+        next.push({ x: Math.round(r.left - base.left), y: Math.round(r.top - base.top), w: Math.round(r.width), h: Math.round(r.height) })
+      })
+      setHudRects((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    root.querySelectorAll<HTMLElement>('[data-hud] > *').forEach((el) => ro.observe(el))
+    ro.observe(root)
+    return () => ro.disconnect()
+  }, [stageW, stageH, rawTokens.length, participants.length, battle?.id, battle?.status])
+  const safeR = tokenRadius(mapRect.w, null) * 1.25
+  const safeNorm = useCallback((x: number, y: number) => {
+    const p = pushOutOfHud(mapRect.x + x * mapRect.w, mapRect.y + y * mapRect.h, safeR, hudRects, mapRect)
+    return { x: clamp01((p.x - mapRect.x) / Math.max(1, mapRect.w)), y: clamp01((p.y - mapRect.y) / Math.max(1, mapRect.h)) }
+  }, [mapRect, hudRects, safeR])
+  const tokens = useMemo(() => rawTokens.map((t) => {
+    const s = safeNorm(t.x, t.y)
+    return s.x === t.x && s.y === t.y ? t : { ...t, ...s }
+  }), [rawTokens, safeNorm])
 
   // Jogador: sempre tela cheia (a página é o palco). Mestre: palco com cabeçalho,
   // a menos que entre em tela cheia pelo botão/F11.
@@ -396,8 +478,8 @@ export default function Vtt() {
   // sem re-render): `markerR` é o raio desse token, para a seta ficar acima do anel.
   const markerR = tokenRadius(mapRect.w, actorEnemy ? actorEnemy.enemies.tier : null)
   const markerRef = useRef<HTMLDivElement>(null)
-  const live = useRef({ canAct, mapRect, tokens, currentId, markerR })
-  live.current = { canAct, mapRect, tokens, currentId, markerR }
+  const live = useRef({ canAct, mapRect, tokens, currentId, markerR, safeNorm })
+  live.current = { canAct, mapRect, tokens, currentId, markerR, safeNorm }
 
   const onTokenSelect = useCallback((participantId: string) => {
     if (!live.current.canAct) { setNotice('Aguarde o seu turno.'); return }
@@ -439,8 +521,10 @@ export default function Vtt() {
   }, [toNormalized, broadcastMove, placeMarker])
 
   const onTokenMove = useCallback((participantId: string, px: number, py: number) => {
-    const n = toNormalized(participantId, px, py)
-    if (!n) return
+    const raw = toNormalized(participantId, px, py)
+    if (!raw) return
+    // Soltou embaixo do HUD: vai para a borda livre mais próxima.
+    const n = { ...raw, ...live.current.safeNorm(raw.x, raw.y) }
     const before = { x: n.token.x, y: n.token.y }
     broadcastMove(n.token.id, n.x, n.y, false)
     setTokens((prev) => prev.map((t) => (t.id === n.token.id ? { ...t, x: n.x, y: n.y } : t)))
@@ -646,6 +730,7 @@ export default function Vtt() {
   return (
     <div className={'vtt-root ' + (fullBleed ? 'relative flex min-h-[100dvh] w-full flex-col justify-center p-1 short:p-0' : 'mx-auto flex min-h-[100dvh] max-w-7xl flex-col justify-center px-2 py-3 sm:px-4')}>
       {!masterView && <RotateHint />}
+      <FullscreenNudge isFull={isFull} />
       {summaryModal}
       {myTurnFlash && (
         <div className="vtt-myturn pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center font-title text-4xl font-bold text-violet-200 short:text-3xl" role="status">
@@ -666,12 +751,25 @@ export default function Vtt() {
         </div>
       )}
 
-      <div ref={containerRef} className={'vtt-stage-bg relative w-full overflow-hidden bg-neutral-950 ' + (fullBleed ? 'h-[calc(100dvh-0.5rem)] rounded-xl border border-neutral-800 short:h-[100dvh] short:rounded-none short:border-0' : 'aspect-[16/9] rounded-xl border border-neutral-800')}>
+      <div ref={setStageRoot} className={'vtt-stage-bg relative w-full overflow-hidden bg-neutral-950 ' + (fullBleed ? 'h-[calc(100dvh-0.5rem)] rounded-xl border border-neutral-800 short:h-[100dvh] short:rounded-none short:border-0' : 'h-[calc(100dvh-9rem)] min-h-[260px] rounded-xl border border-neutral-800')}>
         <Stage width={stageW} height={stageH} onMouseDown={onStagePointer} onTouchStart={onStagePointer}>
           <Layer listening={false}>
             {mapImage
               ? <KonvaImage image={mapImage} x={mapRect.x} y={mapRect.y} width={mapRect.w} height={mapRect.h} />
               : <KonvaText text="Sem mapa: o mestre ainda não enviou uma imagem." x={stageW / 2 - 160} y={stageH / 2} width={320} align="center" fill="#525252" fontSize={13} />}
+            {/* 3.0: grade por cima da imagem, cinza bem clarinho em gradiente. */}
+            <Shape listening={false} perfectDrawEnabled={false} sceneFunc={(konvaCtx) => {
+              const ctx = (konvaCtx as unknown as { _context: CanvasRenderingContext2D })._context
+              const cols = map?.grid_cols ?? 16, rows = map?.grid_rows ?? 9
+              const g = ctx.createLinearGradient(mapRect.x, mapRect.y, mapRect.x + mapRect.w, mapRect.y + mapRect.h)
+              g.addColorStop(0, 'rgba(229,231,235,0.16)')
+              g.addColorStop(0.5, 'rgba(163,163,163,0.08)')
+              g.addColorStop(1, 'rgba(229,231,235,0.14)')
+              ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.beginPath()
+              for (let i = 1; i < cols; i++) { const x = Math.round(mapRect.x + (mapRect.w * i) / cols) + 0.5; ctx.moveTo(x, mapRect.y); ctx.lineTo(x, mapRect.y + mapRect.h) }
+              for (let j = 1; j < rows; j++) { const y = Math.round(mapRect.y + (mapRect.h * j) / rows) + 0.5; ctx.moveTo(mapRect.x, y); ctx.lineTo(mapRect.x + mapRect.w, y) }
+              ctx.stroke(); ctx.restore()
+            }} />
           </Layer>
           <Layer>
             {tokens.map((t) => {
@@ -759,7 +857,7 @@ export default function Vtt() {
         )}
 
         {/* Esquerda: fila de turnos. */}
-        <div className="pointer-events-none absolute left-3 top-3 z-20 short:left-1.5 short:top-1.5">
+        <div data-hud className="pointer-events-none absolute left-3 top-3 z-20 short:left-1.5 short:top-1.5">
           <VttTurnQueue order={queue} turnIndex={turnIndex} round={battle.round_number} onPick={pingParticipant} />
         </div>
 
@@ -769,7 +867,7 @@ export default function Vtt() {
         )}
 
         {/* Direita do topo: controles e inimigos. */}
-        <div className="pointer-events-none absolute right-3 top-3 z-20 flex max-h-[60%] max-w-[40%] flex-col items-end gap-1 short:right-1.5 short:top-1.5 short:gap-0.5">
+        <div data-hud className="pointer-events-none absolute right-3 top-3 z-20 flex max-h-[60%] max-w-[40%] flex-col items-end gap-1 short:right-1.5 short:top-1.5 short:gap-0.5">
           <div className={'pointer-events-auto mb-1 flex items-center rounded-full border border-neutral-800 ' + hud}>
             <button onClick={toggleFullscreen} title="Tela cheia (F11)" aria-label="Tela cheia" className="rounded-full p-2 text-neutral-300 transition-colors hover:text-white short:p-1.5">
               {isFull ? <Minimize size={15} /> : <Maximize size={15} />}
@@ -807,7 +905,7 @@ export default function Vtt() {
         </div>
 
         {/* Base: o grupo numa linha só e, ao lado, o card de ação (horizontal) quando há alvo. */}
-        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex items-end gap-2 short:bottom-1.5 short:left-1.5 short:right-1.5 short:gap-1.5">
+        <div data-hud className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex items-end gap-2 short:bottom-1.5 short:left-1.5 short:right-1.5 short:gap-1.5">
         <div className="flex shrink-0 flex-nowrap items-end gap-1.5 short:gap-1">
           {allies.map((p) => {
             const t = targets.get(p.id)
@@ -880,7 +978,7 @@ export default function Vtt() {
 
         {/* Base direita: ações do turno (como os botões de habilidade do Star Rail). */}
         {showCluster && (
-          <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 short:bottom-1.5 short:right-1.5 short:gap-1.5">
+          <div data-hud className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 short:bottom-1.5 short:right-1.5 short:gap-1.5">
             {canAct ? (
               <>
                 {traitsOpen && (

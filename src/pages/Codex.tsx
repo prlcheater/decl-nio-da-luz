@@ -29,14 +29,16 @@ function VisaoGeral() {
         sistema solar inteiro vibrava com a atividade humana.
       </p>
       <p>
-        Dois anos depois, em 2222, o impensável aconteceu: um cataclismo devastador na estação{' '}
-        <span className="text-neutral-200">Pandora</span> desencadeou uma reação em cadeia que
-        abalou todo o cosmos conhecido. Estações caíram do céu como estrelas mortas. Colônias
+        Dois anos depois, em 2222, o impensável aconteceu: o núcleo da estação{' '}
+        <span className="text-neutral-200">Pandora</span> cedeu e explodiu. Da explosão nasceu a{' '}
+        <span className="text-neutral-200">Matéria Negra</span>, um veneno estelar que se espalhou
+        pelo sistema solar e corrompeu mundos inteiros. Estações caíram do céu como estrelas mortas. Colônias
         entraram em colapso total. A humanidade, que havia conquistado as estrelas, viu seu
         império desmoronar em questão de anos.
       </p>
       <p>
-        Durante os 200 anos seguintes, a Era das Trevas consumiu o que restou da civilização. Mas
+        Nos séculos seguintes, a Era das Trevas consumiu o que restou da civilização. Hoje, em{' '}
+        <span className="text-neutral-200">2476</span>, já se passaram 254 anos da queda. Mas
         não foi apenas a queda tecnológica que transformou o mundo — o cataclismo revelou uma
         verdade oculta: a humanidade nunca esteve sozinha. Alienígenas, seres humanoides e
         criaturas de origens desconhecidas emergiram das sombras, revelando que sempre habitaram
@@ -57,9 +59,10 @@ function VisaoGeral() {
           delicado equilíbrio entre ordem e caos.
         </p>
         <p className="mt-3">
-          Importante: todas as habilidades funcionam com base em princípios físicos, químicos e
-          biológicos — não existe magia pura, apenas conversão de energia e manipulação científica
-          da matéria.
+          De onde vem esse poder: cada Vigia nasce com uma <span className="text-neutral-200">afinidade</span>.
+          Os elementos são energias próprias do universo, que se manifestam na natureza e nos planetas
+          como forças naturais. O elementalista não cria o elemento: ele sintoniza a energia com a
+          qual nasceu em afinidade e a conduz.
         </p>
       </div>
     </div>
@@ -72,7 +75,9 @@ function Elementos() {
       <p className="mx-auto max-w-3xl font-body text-neutral-400 leading-relaxed">
         Existem nove elementos primordiais que os Vigias podem controlar. Cada elemento representa
         conceitos e filosofias únicas, podendo conter variações em suas cores e funcionamento. Oito
-        estão disponíveis para jogadores; o nono é um elemento restrito, concedido a pouquíssimos.
+        são conhecidos entre os elementalistas. O nono, a{' '}
+        <span className="text-neutral-200">Aura</span>, é raríssimo: há quem diga que é mito, que
+        ninguém controla a própria luz. É visto como um poder antigo e primordial, e só o mestre o concede.
       </p>
       <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
         {ELEMENTS.map((el) => (
