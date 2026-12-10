@@ -640,7 +640,7 @@ export default function Vtt() {
   const hud = 'bg-neutral-950/80' // sem backdrop-blur: sobre o canvas ele é refeito a cada quadro do arraste
 
   return (
-    <div className={fullBleed ? 'relative flex min-h-[100dvh] w-full flex-col justify-center p-1 short:p-0' : 'mx-auto flex min-h-[100dvh] max-w-7xl flex-col justify-center px-2 py-3 sm:px-4'}>
+    <div className={'vtt-root ' + (fullBleed ? 'relative flex min-h-[100dvh] w-full flex-col justify-center p-1 short:p-0' : 'mx-auto flex min-h-[100dvh] max-w-7xl flex-col justify-center px-2 py-3 sm:px-4')}>
       {!masterView && <RotateHint />}
       {summaryModal}
       {myTurnFlash && (

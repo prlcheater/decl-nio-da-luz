@@ -13,14 +13,14 @@ const SEASONS = [
     title: 'O Prólogo',
     status: 'Finalizada',
     year: '2025',
-    statusGradient: ['#6ee7b7', '#10b981', '#047857'],
+    statusGradient: ['#7dd3fc', '#3b82f6', '#1d4ed8'],
   },
   {
     label: 'Segunda Temporada',
     title: 'A Caça',
-    status: 'Iniciando',
+    status: 'Iniciada',
     year: '2026',
-    statusGradient: ['#a78bfa', '#818cf8', '#6366f1'],
+    statusGradient: ['#d8b4fe', '#a855f7', '#7e22ce'],
   },
 ] as const
 
@@ -50,7 +50,7 @@ function RestrictedLock() {
       {open && (
         <span
           role="tooltip"
-          className="absolute inset-x-2 top-10 z-20 rounded-lg border border-red-500/30 bg-neutral-950/95 p-2.5 text-left font-body text-[12px] leading-relaxed text-neutral-300 shadow-xl backdrop-blur"
+          className="absolute inset-x-2 top-10 z-20 rounded-lg border border-red-500/30 bg-neutral-950 p-2.5 text-left font-body text-[12px] leading-relaxed text-neutral-300"
         >
           <span className="font-semibold text-red-400">Elemento restrito.</span> Concedido a pouquíssimos Vigias, só pelo mestre.
         </span>
@@ -135,7 +135,7 @@ function RoadmapGrid({ active }: { active: boolean }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ROADMAP.map((stop, i) => (
           <Reveal key={stop.order} active={active} delay={i * 60}>
-            <GlowCard contentClassName="p-5">
+            <GlowCard gradient={stop.gradient} contentClassName="p-5">
               <div className="flex items-center gap-3">
                 <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-neutral-700 bg-neutral-900/60">
                   <stop.icon size={26} strokeWidth={1.5} style={{ stroke: `url(#planet-gradient-${stop.order})` }} />
@@ -196,7 +196,7 @@ export default function Home() {
             className="mx-auto mt-10 grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-2"
           >
             {SEASONS.map((season) => (
-              <GlowCard key={season.label} contentClassName="p-6 text-center">
+              <GlowCard key={season.label} glow={season.statusGradient[1]} contentClassName="p-6 text-center">
                 <span className="font-body text-xs uppercase tracking-[0.2em] text-neutral-500">
                   {season.label}
                 </span>
@@ -247,7 +247,7 @@ export default function Home() {
           <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {ELEMENTS.map((el, i) => (
               <Reveal key={el.name} active={contentUnlocked} delay={i * 40}>
-                <GlowCard contentClassName="relative p-4">
+                <GlowCard gradient={el.gradient ?? ['#a3a3a3', '#737373']} contentClassName="relative p-4">
                   {el.restricted && <RestrictedLock />}
                   <el.icon size={20} strokeWidth={1.5} style={{ stroke: `url(#el-grad-${i})` }} />
                   <p className="mt-3 font-title font-semibold text-neutral-100">{el.name}</p>

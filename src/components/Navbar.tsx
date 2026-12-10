@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { Home, BookOpen, BookText, Sparkles } from 'lucide-react'
+import { Home, BookOpen, BookText, ShieldUser } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import GlassSurface from '@/components/GlassSurface'
-import { GRADIENT_COLORS } from '@/lib/gameData'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1.5 font-body text-xs sm:text-sm tracking-wide transition-colors duration-300 ${
@@ -51,9 +50,9 @@ export default function Navbar() {
       <svg width="0" height="0" className="absolute" aria-hidden>
         <defs>
           <linearGradient id="player-icon-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={GRADIENT_COLORS[0]} />
-            <stop offset="50%" stopColor={GRADIENT_COLORS[1]} />
-            <stop offset="100%" stopColor={GRADIENT_COLORS[2]} />
+            <stop offset="0%" stopColor="#f5f5f5" />
+            <stop offset="50%" stopColor="#c9ccd3" />
+            <stop offset="100%" stopColor="#9ca3af" />
           </linearGradient>
         </defs>
       </svg>
@@ -80,8 +79,8 @@ export default function Navbar() {
           to={session ? '/player' : '/login'}
           className="flex min-h-9 min-w-0 max-w-full items-center gap-1.5 px-3 py-1 font-body text-xs sm:text-sm text-neutral-200 transition-colors duration-300 hover:text-white"
         >
-          <Sparkles size={15} strokeWidth={1.75} className="shrink-0" style={{ stroke: 'url(#player-icon-gradient)' }} />
-          <span className="truncate">{firstName ?? 'Área do Player'}</span>
+          {session && <ShieldUser size={16} strokeWidth={1.75} className="shrink-0" style={{ stroke: 'url(#player-icon-gradient)' }} />}
+          <span className="text-silver truncate font-semibold">{firstName ?? 'Área do Player'}</span>
         </NavLink>
       </GlassSurface>
     </nav>
