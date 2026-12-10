@@ -640,6 +640,7 @@ export default function Vtt() {
   const pingToken = pingId ? tokenAt(pingId) : undefined
   const pingR = pingId ? tokenRadius(mapRect.w, (() => { const p = participantsById.get(pingId); return p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null })()) : 0
   const showCluster = !(canAct && selectedTarget)
+  const panelOpen = canAct && !!selectedTarget && !areaPick
   const hud = 'bg-neutral-950/80' // sem backdrop-blur: sobre o canvas ele é refeito a cada quadro do arraste
 
   return (
@@ -805,14 +806,28 @@ export default function Vtt() {
           </div>
         </div>
 
-        {/* Base esquerda: o grupo (o seu personagem com PV/PE em números). */}
-        <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-w-[62%] flex-wrap items-end gap-1.5 short:bottom-1.5 short:left-1.5 short:gap-1">
+        {/* Base: o grupo numa linha só e, ao lado, o card de ação (horizontal) quando há alvo. */}
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex items-end gap-2 short:bottom-1.5 short:left-1.5 short:right-1.5 short:gap-1.5">
+        <div className="flex shrink-0 flex-nowrap items-end gap-1.5 short:gap-1">
           {allies.map((p) => {
             const t = targets.get(p.id)
             const c = p.character_id ? charactersById[p.character_id] : null
             const mine = p.id === myParticipant?.id
             const acting = currentId === p.id
             const down = !!t && t.hpCurrent <= 0
+            // Muitos aliados (ou card de ação aberto): os demais viram retrato com vida, sem quebrar linha.
+            if (!mine && !acting && (allies.length > 3 || panelOpen)) {
+              return (
+                <div key={p.id} title={p.name + (t ? ` · ${t.hpCurrent}/${t.hpMax} PV` : '')} className={'flex flex-col items-center gap-1 rounded-[3px] border border-white/10 p-1 ' + hud + (down ? ' opacity-40' : '')}>
+                  <div className="h-8 w-8 overflow-hidden rounded-full border border-neutral-600 bg-neutral-900 short:h-6 short:w-6">
+                    <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
+                  </div>
+                  <div className="h-1 w-8 overflow-hidden rounded-full bg-neutral-800 short:w-6">
+                    <div className="h-full bg-emerald-400 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
+                  </div>
+                </div>
+              )
+            }
             return (
               <div key={p.id} className={'flex items-center gap-2 rounded-xl border px-2 py-1.5 transition-transform duration-300 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (acting ? '-translate-y-1 border-violet-400' : mine ? 'border-sky-500/60' : 'border-neutral-800') + (down ? ' opacity-40' : '')}>
                 <div className={'overflow-hidden rounded-full border bg-neutral-900 ' + (mine ? 'h-10 w-10 border-sky-400/70 short:h-8 short:w-8' : 'h-8 w-8 border-neutral-600 short:h-6 short:w-6')}>
@@ -839,6 +854,28 @@ export default function Vtt() {
               </div>
             )
           })}
+        </div>
+        {panelOpen && selectedTarget && (
+          <div className="pointer-events-auto min-w-0">
+            <VttActionPanel
+              target={selectedTarget}
+              actorSide={currentParticipant?.side ?? 'aliado'}
+              actorLabel={currentParticipant?.name ?? ''}
+              abilities={abilities}
+              epCurrent={actorEpCurrent}
+              epMax={actorEpMax}
+              cooldowns={cooldowns}
+              currentRound={battle.round_number}
+              busy={busy}
+              particles={selectedParticles}
+              basicAvailable={basicAvailable}
+              summons={summonsReady}
+              onSummonAttack={summonAttack}
+              onUse={runAction}
+              onClose={() => setSelectedId(null)}
+            />
+          </div>
+        )}
         </div>
 
         {/* Base direita: ações do turno (como os botões de habilidade do Star Rail). */}
@@ -918,25 +955,6 @@ export default function Vtt() {
           </>
         )}
 
-        {canAct && selectedTarget && !areaPick && (
-          <VttActionPanel
-            target={selectedTarget}
-            actorSide={currentParticipant?.side ?? 'aliado'}
-            actorLabel={currentParticipant?.name ?? ''}
-            abilities={abilities}
-            epCurrent={actorEpCurrent}
-            epMax={actorEpMax}
-            cooldowns={cooldowns}
-            currentRound={battle.round_number}
-            busy={busy}
-            particles={selectedParticles}
-            basicAvailable={basicAvailable}
-            summons={summonsReady}
-            onSummonAttack={summonAttack}
-            onUse={runAction}
-            onClose={() => setSelectedId(null)}
-          />
-        )}
       </div>
     </div>
   )
