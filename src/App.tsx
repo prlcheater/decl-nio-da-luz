@@ -7,6 +7,7 @@ import ProtectedRoute from '@/components/ProtectedRoute'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { DiceFeedHost } from '@/components/DiceOverlay'
 import { IconGradientDefs } from '@/lib/iconGradients'
+import { RouteMeta } from '@/lib/seo'
 // Home fica no bundle inicial (primeira dobra); o resto entra por rota.
 import Home from '@/pages/Home'
 
@@ -68,6 +69,7 @@ export default function App() {
   return (
     <AuthProvider>
       <RoutePrefetch />
+      <RouteMeta />
       <IconGradientDefs />
       {!inVtt && <Suspense fallback={null}><SiteBackground /></Suspense>}
       <DiceFeedHost />
