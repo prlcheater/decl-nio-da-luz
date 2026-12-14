@@ -36,7 +36,7 @@ export type ReactionInfo = { name: ReactionId; consumed: string; element: string
 
 /** Um item de `effects` do resultado de uma ação (ou de `ticks` do turno). */
 export type ActionEffect = {
-  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula' | 'invocacao'
+  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula' | 'invocacao' | 'energia' | 'controle' | 'purificacao'
   target: string
   target_name: string
   raw?: number
@@ -53,6 +53,10 @@ export type ActionEffect = {
   mark_turns?: number
   /** Condição aplicada (itens kind = 'condicao'). */
   condition?: string
+  /** 3.1: PE restaurado (energia), controle aplicado e efeitos removidos (purificação). */
+  restored?: number
+  state?: string
+  removed?: number
   reaction?: ReactionInfo
 }
 

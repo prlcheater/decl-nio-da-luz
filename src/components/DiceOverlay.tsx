@@ -5,8 +5,8 @@ import { subscribeLocalRolls, subscribeRemoteRolls, type RollRecord } from '@/li
 const loadResult = () => import('@/components/DiceResult')
 const DiceResult = lazy(loadResult)
 
-// Contagem do número (1,3 s, em DiceResult) + tempo que o resultado fica na tela.
-const VISIBLE_MS = 1300 + 3000
+// Contagem do número (0,45 s, em DiceResult) + tempo que o resultado fica na tela.
+const VISIBLE_MS = 450 + 3000
 
 // Fica montado no App: mostra o resultado de quem rola na mesa (inclusive o mestre).
 // Só escuta (e só baixa o visual) quando há alguém logado: visitante não abre canal.

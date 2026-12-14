@@ -42,8 +42,8 @@ describe('abilityDefinition', () => {
     expect(abilitySummary({ tipo_efeito: 'escudo', definition: selfShield })).toMatch(/barreira/)
   })
 
-  it('controle, purificação, preparação e movimento são válidos mas ainda não entram no combate', () => {
-    const states: Partial<Record<EffectKind, Effect['state']>> = { controle: 'medo', preparacao: 'marca', purificacao: 'remover_penalidade', movimento: null }
+  it('preparação e movimento são válidos mas ainda não entram no combate', () => {
+    const states: Partial<Record<EffectKind, Effect['state']>> = { preparacao: 'marca', movimento: null }
     for (const [k, state] of Object.entries(states) as [EffectKind, Effect['state']][]) {
       const e: Effect = { ...defaultEffect(k), state, duration: ['controle', 'preparacao'].includes(k) ? 1 : null }
       expect(validateDefinition(definition([e])), k).toBeNull()

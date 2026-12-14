@@ -1,4 +1,4 @@
-import { Bot, CircleDashed, Crosshair, HeartPulse, Lock, Move, Shield, Sparkles, Swords, Timer, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { BatteryCharging, Bot, CircleDashed, Crosshair, HeartPulse, Lock, Move, Shield, Sparkles, Swords, Timer, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import { AREAS, ATTRIBUTES, EFFECTS, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
 import { CONDITIONS } from '@/lib/conditions'
 import { gradientColors } from '@/lib/iconGradients'
@@ -14,6 +14,7 @@ const KIND: Record<EffectKind, { Icon: LucideIcon; color: string }> = {
   preparacao: { Icon: Crosshair, color: '#a3e635' },
   movimento: { Icon: Move, color: '#22d3ee' },
   invocacao: { Icon: Bot, color: '#94a3b8' },
+  energia: { Icon: BatteryCharging, color: '#60a5fa' },
 }
 
 function Chip({ Icon, color, label, detail }: { Icon: LucideIcon; color: string; label: string; detail?: string | null }) {

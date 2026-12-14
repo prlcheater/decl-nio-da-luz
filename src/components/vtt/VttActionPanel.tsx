@@ -26,13 +26,15 @@ function AbilityTile({ ability, cost, busy, blocked, onUse }: { ability: Ability
 /** 2.8: invocação de quem está na vez, com o ataque padrão ainda disponível ou não. */
 export type SummonChip = { id: string; name: string; tier: string; available: boolean }
 
-export default function VttActionPanel({ target, actorSide = 'aliado', actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, summons = [], onSummonAttack, onUse, onClose }: {
+export default function VttActionPanel({ target, actorSide = 'aliado', actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, summons = [], onSummonAttack, onUse, onClose, locked = null }: {
   target: Target
   /** Lado de quem age: o alvo é hostil quando está do outro lado (inimigo atacando elementalista também). */
   actorSide?: 'aliado' | 'inimigo'
   actorLabel: string
   abilities: AbilityRow[]
   epCurrent: number
+  /** 3.1: controle no ator — 'acao' (incapacitado) trava tudo; 'habilidade' (silenciado) deixa o básico. */
+  locked?: 'acao' | 'habilidade' | null
   epMax: number
   cooldowns: CooldownRow[]
   currentRound: number
@@ -54,6 +56,8 @@ export default function VttActionPanel({ target, actorSide = 'aliado', actorLabe
     const tier = a.abilities.type as AbilityTier
     const effects = abilityEffects(a.abilities)
     const fits = hostileTarget ? effects.some((e) => e.target === 'enemy') : effects.some((e) => e.target === 'ally' || e.target === 'self')
+    if (locked === 'acao') return 'incapacitado'
+    if (locked === 'habilidade') return 'silenciado'
     if (!fits) return hostileTarget ? 'só em aliados' : 'só em adversários'
     if (energyCost(tier, epMax) > epCurrent) return 'sem energia'
     const cd = cooldowns.find((c) => c.ability_id === a.ability_id)

@@ -12,6 +12,8 @@
 
 **Feito na 2.3 e 2.4 (mesa):** VTT pensado para o celular na horizontal, movimento ao vivo, **fila de turnos** e tela reorganizada no estilo Star Rail, **resumo do combate com MVP** e token movido só na própria vez (patch `19_beta-2.4-mover-na-vez.sql`). Ideias seguintes, incluindo a **Quebra por fraqueza com escudos elementais**, em [PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md).
 
+**Feito na 3.1:** duração de efeitos, condições e invocações conta a cada passe do mestre, em todos; troca de turno com pedido e aceite; anel único azul/vermelho no token; mira do alvo na cor do anel e mira branca giratória na vez; dados mais rápidos; controle de grupo (incapacitado, preso, silenciado) e purificação; efeito Energia; inimigo sem PE; suprema a cada 2 rodadas; regeneração por rodada; caídos fora da fila; jogador offline some e volta no lugar; trilha sonora do combate. Patches `24`, `25` e `26`.
+
 **Feito na 2.9:** VTT no padrão HUD (botões retos, grade no palco, escolha de personagens em moldura), seta da vez reta e branca com glow, glow leve na vez, mira animada no alvo, avisos de cura/escudo/buff embaixo do token, card de ação horizontal (preto 50%) ao lado do grupo com todas as habilidades e aliados numa linha só. Correção: habilidades ofensivas de inimigo miram elementalistas.
 
 **Feito na 2.8:** invocações. Novo efeito "Invocação" no criador (nome e duração; quantidade pela qualidade + nível); a unidade vira um participante fora da fila de turnos, com token no VTT ao lado do invocador e ícone padrão por nível (`GiRobotHelmet` Comum, `GiMechaHead` Especial, `GiCyborgFace` Suprema). Um ataque padrão por turno; o resto é narrativa do mestre. Patch `23_beta-2.8-invocacoes.sql`.

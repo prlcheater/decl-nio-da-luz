@@ -115,6 +115,21 @@ with checks (ord, item, ok) as (
                   where table_schema = 'public' and table_name = 'battle_participants' and column_name = 'summoner_participant_id')
          and exists (select 1 from pg_proc where proname = 'combat_summon_attack')
          and exists (select 1 from pg_proc where proname = 'valid_ability_definition' and pg_get_functiondef(oid) like '%invocacao%')
+  union all
+  select 29, '3.1 · duração contada a cada passe do mestre e troca de turno',
+         exists (select 1 from pg_trigger where tgname = 'battle_effects_fresh')
+         and exists (select 1 from pg_proc where proname = 'combat_condition_tick_all')
+         and exists (select 1 from pg_proc where proname = 'combat_swap_answer')
+         and exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'battle_turn_swaps')
+  union all
+  select 30, '3.1 · controle de grupo, energia, regeneração e fila estável',
+         exists (select 1 from pg_proc where proname = 'combat_has_flag')
+         and exists (select 1 from pg_trigger where tgname = 'battle_participants_keep_turn')
+         and exists (select 1 from pg_trigger where tgname = 'battle_effects_purify')
+  union all
+  select 31, '3.1 · trilha do combate (tabela e bucket)',
+         exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'battle_music_tracks')
+         and exists (select 1 from storage.buckets where id = 'trilhas')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

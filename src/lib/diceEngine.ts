@@ -181,7 +181,7 @@ export function rollInitiative(level: number): InitiativeResult {
 export const ABILITY_COOLDOWN_ROUNDS: Record<AbilityTier, number> = {
   comum: 0,
   especial: 1,
-  suprema: 3,
+  suprema: 2, // 3.1: suprema a cada 2 rodadas (espelha o patch 25)
 }
 
 export function isAbilityAvailable({

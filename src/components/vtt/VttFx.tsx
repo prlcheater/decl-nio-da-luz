@@ -26,12 +26,15 @@ export type ParticipantFx = { marks: string[]; particles: Map<string, number>; e
 
 const ATTR_SHORT: Record<string, string> = { attack: 'ATQ', resistance: 'RES', agility: 'AGI', intellect: 'INT', charisma: 'CAR' }
 
+// 3.1: controles das habilidades (não estão no catálogo do front).
+const CONTROL_NAME: Record<string, string> = { medo: 'Medo', imobilizacao: 'Imobilização', silencio: 'Silêncio' }
+
 export function effectLabel(e: Pick<EffectRow, 'kind' | 'attribute' | 'amount' | 'label' | 'condition_id'>): { text: string; color: string } {
   if (e.kind === 'barreira') return { text: `Escudo ${e.amount}`, color: '#e5e7eb' }
   if (e.kind === 'condicao') {
     const c = CONDITIONS[e.condition_id as ConditionId]
     const color = c?.element ? elementInfo(c.element).colors[0] : c?.beneficial ? '#34d399' : '#f87171'
-    return { text: c?.name ?? e.condition_id ?? 'Condição', color }
+    return { text: c?.name ?? CONTROL_NAME[e.condition_id ?? ''] ?? e.condition_id ?? 'Condição', color }
   }
   const up = e.kind === 'buff'
   return { text: e.label ?? `${ATTR_SHORT[e.attribute] ?? e.attribute} ${up ? '+' : '−'}${Math.abs(e.amount)}`, color: up ? '#34d399' : '#f87171' }

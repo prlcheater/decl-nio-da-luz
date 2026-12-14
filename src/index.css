@@ -114,10 +114,10 @@ h6 {
   0%, 100% { transform: translate(-50%, -100%); opacity: 0.85; }
   50% { transform: translate(-50%, calc(-100% - 9px)); opacity: 1; }
 }
-.vtt-turn-marker {
-  transform: translate(-50%, -100%);
-  animation: vtt-turn-bob 1.6s ease-in-out infinite;
-}
+/* 3.1: mira da vez, centrada no token; o anel gira devagar. */
+.vtt-turn-marker { transform: translate(-50%, -50%); }
+@keyframes vtt-turn-spin { to { transform: rotate(360deg); } }
+.vtt-turn-spin { transform-origin: 50px 50px; animation: vtt-turn-spin 7s linear infinite; }
 
 /* Celular em pé: aviso para girar (só jogador; ver RotateHint em Vtt.tsx). */
 .vtt-rotate { display: none; }
@@ -163,7 +163,7 @@ h6 {
 .vtt-summary-card:nth-child(3) { animation-delay: 120ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vtt-turn-marker, .vtt-queue, .vtt-ping, .vtt-toast, .vtt-summary, .vtt-summary-card, .vtt-myturn, .vtt-rotate-icon { animation: none !important; }
+  .vtt-turn-spin, .vtt-queue, .vtt-ping, .vtt-toast, .vtt-summary, .vtt-summary-card, .vtt-myturn, .vtt-rotate-icon { animation: none !important; }
 }
 
 @media (max-width: 639px) { .character-sheet .border-glow-card, .combat-page .border-glow-card { --glow-padding: 12px !important; } }

@@ -1,11 +1,35 @@
+import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import CountUp from '@/components/CountUp'
 import TextType from '@/components/TextType'
 import { DIFFICULTIES } from '@/lib/diceEngine'
 import type { RollRecord } from '@/lib/diceFeed'
 
-// Duração da contagem do número (o DiceFeedHost soma o tempo de exibição).
-const DICE_ANIM_S = 1.3
+// 3.1: contagem curta e com fim exato (a mola antiga se arrastava nos últimos
+// números e o jogador lia o valor errado). O DiceFeedHost soma o tempo de exibição.
+export const DICE_ANIM_MS = 450
+
+/** Conta de 0 até `to` em DICE_ANIM_MS (desacelerando) e crava o valor final. */
+function QuickCount({ to }: { to: number }) {
+  const [n, setN] = useState(0)
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    let raf = 0
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / DICE_ANIM_MS)
+      setN(Math.round(to * (1 - Math.pow(1 - k, 3))))
+      if (k < 1) raf = requestAnimationFrame(step)
+      else setDone(true)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to])
+  return (
+    <motion.span className="inline-block" animate={done ? { scale: [1, 1.15, 1] } : undefined} transition={{ duration: 0.25 }}>
+      {done ? to : n}
+    </motion.span>
+  )
+}
 
 // Visual do resultado de uma rolagem. Carregado sob demanda (motion + CountUp +
 // TextType só entram no navegador de quem está logado e rola dados).
@@ -25,7 +49,7 @@ export default function DiceResult({ roll }: { roll: RollRecord }) {
           {roll.character_name ?? roll.username}{diff ? ' · ' + diff.label : ''}
         </p>
         <div style={{ color }} className="font-title text-[96px] font-bold leading-none">
-          <CountUp from={0} to={roll.total} duration={DICE_ANIM_S} />
+          <QuickCount to={roll.total} />
         </div>
         <div className="mt-2 flex items-center gap-3">
           <TextType text={[roll.label]} typingSpeed={22} showCursor={false} loop={false} className="font-body text-sm uppercase tracking-wide text-neutral-300" />

@@ -29,8 +29,8 @@ describe('catálogo de condições', () => {
   })
 
   it('dano periódico usa fração do PV máximo do alvo', () => {
-    expect(conditionTickValue(CONDITIONS.queimadura, 1000)).toBe(50)
-    expect(conditionTickValue(CONDITIONS.veneno, 1000)).toBe(40)
+    expect(conditionTickValue(CONDITIONS.queimadura, 1000)).toBe(25)
+    expect(conditionTickValue(CONDITIONS.veneno, 1000)).toBe(20)
   })
 
   it('buff/debuff de atributo conta o modificador fixo (em módulo)', () => {
@@ -84,19 +84,19 @@ describe('condições: dano contínuo e escalonamento da fonte', () => {
     expect(dotBonusForTier('suprema')).toBe(0.02)
   })
 
-  it('queimadura (5%) em arma exótica (+4%) tira 9% do PV por turno', () => {
-    expect(conditionTickDamage(CONDITIONS.queimadura, 1000, dotBonusForQuality('exotico'))).toBe(90)
-    expect(conditionDamagePct(CONDITIONS.queimadura, 0.04)).toBeCloseTo(0.09, 5)
+  it('queimadura (2,5%) em arma exótica (+4%) tira 6,5% do PV por turno', () => {
+    expect(conditionTickDamage(CONDITIONS.queimadura, 1000, dotBonusForQuality('exotico'))).toBe(65)
+    expect(conditionDamagePct(CONDITIONS.queimadura, 0.04)).toBeCloseTo(0.065, 5)
   })
 
   it('acúmulos multiplicam e condição escalonada dobra a cada turno', () => {
-    expect(conditionTickDamage(CONDITIONS.veneno, 1000, 0, 2)).toBe(80)
-    expect(conditionTickDamage(CONDITIONS.crepitacao, 1000, 0, 1, 2)).toBe(80)
+    expect(conditionTickDamage(CONDITIONS.veneno, 1000, 0, 2)).toBe(40)
+    expect(conditionTickDamage(CONDITIONS.crepitacao, 1000, 0, 1, 2)).toBe(40)
   })
 
   it('sangramento soma o valor fixo; regeneração cura pelo % do PV', () => {
-    expect(conditionTickDamage(CONDITIONS.sangramento, 1000)).toBe(21)
-    expect(conditionTickHeal(CONDITIONS.regeneracao, 1000)).toBe(50)
+    expect(conditionTickDamage(CONDITIONS.sangramento, 1000)).toBe(11)
+    expect(conditionTickHeal(CONDITIONS.regeneracao, 1000)).toBe(25)
   })
 
   it('condição que não é dano periódico não tira PV', () => {

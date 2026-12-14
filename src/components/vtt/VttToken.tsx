@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type Konva from 'konva'
-import { Circle, Group, Image as KonvaImage, Ring } from 'react-konva'
+import { Circle, Group, Image as KonvaImage } from 'react-konva'
 
 const imageCache = new Map<string, HTMLImageElement>()
 
@@ -27,11 +27,8 @@ type VttTokenProps = {
   y: number
   r: number
   imageUrl: string | null
+  /** 3.1: anel único — azul (aliado) ou vermelho do tier (inimigo). */
   ringColor: string
-  glow: string
-  hpPct: number
-  isCurrent: boolean
-  isSelected: boolean
   draggable: boolean
   onSelect: (participantId: string) => void
   /** Durante o arraste (para transmitir a posição ao vivo). */
@@ -40,7 +37,7 @@ type VttTokenProps = {
 }
 
 // Memoizado: com callbacks estáveis, só o token que mudou é redesenhado.
-export const VttToken = memo(function VttToken({ participantId, x, y, r, imageUrl, ringColor, glow, hpPct, isCurrent, draggable, onSelect, onDrag, onMove }: VttTokenProps) {
+export const VttToken = memo(function VttToken({ participantId, x, y, r, imageUrl, ringColor, draggable, onSelect, onDrag, onMove }: VttTokenProps) {
   const image = useLoadedImage(imageUrl)
   const groupRef = useRef<Konva.Group>(null)
   const placed = useRef(false)
@@ -67,7 +64,6 @@ export const VttToken = memo(function VttToken({ participantId, x, y, r, imageUr
       onDragMove={(e) => onDrag(participantId, e.target.x(), e.target.y())}
       onDragEnd={(e) => onMove(participantId, e.target.x(), e.target.y())}
     >
-      <Circle radius={r + 2.5} fill="#000000" opacity={0.5} listening={false} />
       {ok ? (
         <Group clipFunc={(ctx) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.closePath() }}>
           <KonvaImage image={image} crop={{ x: (image.width - sq) / 2, y: (image.height - sq) / 2, width: sq, height: sq }} x={-r} y={-r} width={r * 2} height={r * 2} />
@@ -75,14 +71,8 @@ export const VttToken = memo(function VttToken({ participantId, x, y, r, imageUr
       ) : (
         <Circle radius={r} fill={ringColor} opacity={0.85} />
       )}
-      {/* Brilho sem shadowBlur (desfoque é caro no canvas e era refeito a cada quadro do arraste). */}
-      <Circle radius={r + 3} stroke={glow} strokeWidth={5} opacity={0.28} listening={false} perfectDrawEnabled={false} />
-      <Circle radius={r} stroke={ringColor} strokeWidth={1.5} listening={false} perfectDrawEnabled={false} />
-      <Ring innerRadius={r + 0.75} outerRadius={r + 2.25} stroke={ringColor} strokeWidth={1.5} rotation={-90} angle={hpPct * 360} opacity={0.9} listening={false} />
-      {/* Vez: glow branco leve e esmaecido (duas faixas translúcidas, sem shadowBlur). */}
-      {isCurrent && <Ring innerRadius={r + 1} outerRadius={r + 9} fill="#ffffff" opacity={0.07} listening={false} />}
-      {isCurrent && <Ring innerRadius={r + 1} outerRadius={r + 4} fill="#ffffff" opacity={0.12} listening={false} />}
-      {/* Alvo escolhido: a mira animada é desenhada por cima, em HTML (Vtt.tsx). */}
+      {/* Um anel só. A vez e o alvo são miras em HTML por cima (Vtt.tsx). */}
+      <Circle radius={r + 1} stroke={ringColor} strokeWidth={2.5} listening={false} perfectDrawEnabled={false} />
     </Group>
   )
 })

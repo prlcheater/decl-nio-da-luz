@@ -40,6 +40,8 @@ function sharedChannel() {
   if (!shared) {
     const channel = supabase.channel(TOPIC)
     channel.on('broadcast', { event: 'roll' }, ({ payload }) => {
+      // Versões antigas ainda podem mandar teste de inimigo: ignora.
+      if ((payload as RollRecord)?.source === 'enemy') return
       for (const cb of remote) cb(payload as RollRecord)
     })
     const ready = new Promise<void>((resolve) => {
@@ -86,7 +88,8 @@ export async function publishRoll(input: NewRoll): Promise<void> {
   }).select().single()
   const record: RollRecord = (data as RollRecord | null) ?? { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }
   for (const cb of local) cb(record)
-  void broadcast(record)
+  // 3.1: teste de inimigo fica só com o mestre (não vai para a mesa).
+  if (record.source !== 'enemy') void broadcast(record)
 }
 
 async function broadcast(record: RollRecord) {

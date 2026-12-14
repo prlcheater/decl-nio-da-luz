@@ -28,6 +28,10 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 20 | `20_beta-2.5-dano-e-icones.sql` | Potência x3 (dano/cura/escudo), básico a 60% da comum e ícones de habilidade/item — Beta 2.5 | Reaplicável |
 | 21 | `21_beta-2.6-turno-do-mestre.sql` | Até 2 ações por turno (básico conta) e só o mestre passa o turno — Beta 2.6 | Reaplicável |
 | 22 | `22_beta-2.7-area.sql` | Habilidades em área: `combat_use_ability` aceita alvos extras (valor cheio em cada) — Beta 2.7 | Reaplicável |
+| 23 | `23_beta-2.8-invocacoes.sql` | Invocações: efeito, participante fora da fila e ataque padrão — Beta 2.8 | Reaplicável |
+| 24 | `24_beta-3.1-turno-global-e-troca.sql` | Duração de efeitos, condições e invocações conta a cada passe do mestre (em todos); troca de turno com aceite — Beta 3.1 | Reaplicável |
+| 25 | `25_beta-3.1-controle-energia-e-fila.sql` | Controle de grupo (incapacitado, preso, silenciado), purificação, efeito Energia, inimigo sem PE, suprema a cada 2 rodadas, regeneração por rodada, durações x2 (dano por turno / 2), caídos fora da fila e fila estável — Beta 3.1 | Reaplicável |
+| 26 | `26_beta-3.1-musica.sql` | Trilha do combate: tabela `battle_music_tracks` e bucket `trilhas` (Storage) — Beta 3.1 | Reaplicável |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

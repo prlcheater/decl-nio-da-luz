@@ -18,13 +18,21 @@ import { clamp01, type TokenRow } from '@/lib/vttTypes'
 import VttSetup from '@/components/vtt/VttSetup'
 import VttActionPanel, { type ParticleChip } from '@/components/vtt/VttActionPanel'
 import { VttToken, useLoadedImage } from '@/components/vtt/VttToken'
+import { SwapMenu, SwapPrompt, useTurnSwaps } from '@/components/vtt/VttTurnSwap'
+import VttMusic from '@/components/vtt/VttMusic'
 import { useVttData, type ActionLogRow } from '@/components/vtt/useVttData'
-import type { AbilityRow, ActionEffect, CharacterData, CooldownRow, EnemyInstanceData, Target } from '@/lib/combatTypes'
+import type { AbilityRow, ActionEffect, CharacterData, CooldownRow, Target } from '@/lib/combatTypes'
 
 type TraitKey = 'attack' | 'resistance' | 'agility' | 'intellect' | 'charisma'
 const TRAIT_LABEL: Record<TraitKey, string> = { attack: 'Ataque', resistance: 'Resistência', agility: 'Agilidade', intellect: 'Intelecto', charisma: 'Carisma' }
 const TRAIT_KEYS = Object.keys(TRAIT_LABEL) as TraitKey[]
 
+// 3.1: aviso do controle aplicado (em cima do token, como debuff).
+const CONTROL_TOAST: Record<string, string> = { medo: 'Medo', imobilizacao: 'Imobilizado', silencio: 'Silenciado' }
+// 3.1: estados que travam ação ou movimento (espelha as flags do catálogo no patch 25).
+const BLOCKS_ACTION = new Set(['petrificacao', 'congelado', 'espasmo'])
+const BLOCKS_MOVE = new Set(['petrificacao', 'congelado', 'espasmo', 'enraizado', 'imobilizacao'])
+const BLOCKS_ABILITY = new Set(['silencio', 'medo'])
 const ALLY_RING = { color: '#38bdf8', glow: '#0ea5e9' }
 const ENEMY_RING: Record<string, { color: string; glow: string }> = {
   comum: { color: '#fca5a5', glow: '#f87171' },
@@ -51,9 +59,6 @@ function vidaMult(tier: string): number {
 }
 function charEpMax(c: CharacterData) {
   return calculateEpMax({ intellect: c.intellect, level: c.level })
-}
-function enemyEpMax(i: EnemyInstanceData) {
-  return Math.round(calculateEpMax({ intellect: i.enemies.intellect, level: i.enemies.level }) * vidaMult(i.enemies.tier))
 }
 const pct = (cur: number, max: number) => String(max > 0 ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0) + '%'
 type HudRect = { x: number; y: number; w: number; h: number }
@@ -221,6 +226,9 @@ export default function Vtt() {
           const s = e as ActionEffect & { quantity?: number; summon_name?: string; summon_tier?: string }
           label(e.target, `Invocou ${s.quantity ?? 1}x ${s.summon_name ?? 'Invocação'}`, SUMMON_ICON[s.summon_tier ?? 'comum']?.color ?? '#cbd5e1', undefined, true)
         } else if (e.kind === 'escudo' && e.raw) label(e.target, `Escudo +${e.raw}`, '#e5e7eb', undefined, true)
+        else if (e.kind === 'energia' && (e.restored ?? 0) > 0) label(e.target, `+${e.restored} PE`, '#60a5fa', undefined, true)
+        else if (e.kind === 'purificacao') label(e.target, 'Purificado', '#f5f5f5', undefined, true)
+        else if (e.kind === 'controle') label(e.target, CONTROL_TOAST[e.state ?? ''] ?? 'Controle', '#f472b6')
         else if ((e.kind === 'buff' || e.kind === 'debuff' || e.kind === 'condicao') && fxVisibleRef.current(actorId, e.target)) {
           const l = effectLabel({ kind: e.kind, attribute: e.attribute ?? '', amount: e.amount ?? 0, label: null, condition_id: e.condition ?? null })
           label(e.target, l.text, l.color, undefined, e.kind === 'buff')
@@ -377,6 +385,25 @@ export default function Vtt() {
     return !!c && !!userId && c.user_id === userId
   }, [participantsById, charactersById, userId])
 
+  // 3.1: presença na mesa. Quem fechou o VTT ou caiu da conexão some para os
+  // outros (token e card); o lugar na fila fica salvo e ele volta ao reconectar.
+  const [online, setOnline] = useState<Set<string> | null>(null)
+  const battleId = battle?.id ?? null
+  useEffect(() => {
+    if (!battleId || !userId) return
+    const ch = supabase.channel('vtt-presence:' + battleId, { config: { presence: { key: userId } } })
+    ch.on('presence', { event: 'sync' }, () => setOnline(new Set(Object.keys(ch.presenceState()))))
+      .subscribe((st) => { if (st === 'SUBSCRIBED') void ch.track({ at: Date.now() }) })
+    return () => { setOnline(null); void supabase.removeChannel(ch) }
+  }, [battleId, userId])
+  const isOffline = useCallback((participantId: string) => {
+    if (!online) return false
+    const raw = participantsById.get(participantId)
+    const p = raw?.summoner_participant_id ? participantsById.get(raw.summoner_participant_id) : raw
+    const c = p?.character_id ? charactersById[p.character_id] : null
+    return !!c?.user_id && !online.has(c.user_id)
+  }, [online, participantsById, charactersById])
+
   const myParticipant = participants.find((p) => !p.summoner_participant_id && ownsParticipant(p.id)) ?? null
   const canSeeEffect = useCallback((source: string | null, target: string) =>
     masterView || ownsParticipant(target) || (!!source && ownsParticipant(source)), [masterView, ownsParticipant])
@@ -399,6 +426,21 @@ export default function Vtt() {
     const t = targets.get(p.id)
     return { id: p.id, name: p.name, portraitUrl: t?.portraitUrl ?? null, side: p.side, down: !!t && t.hpCurrent <= 0, mine: p.id === myParticipant?.id }
   }), [sorted, targets, myParticipant?.id])
+
+  // 3.1: troca de turno (pedido na vez de quem pede; o aliado responde num pop-up).
+  const nameOfP = useCallback((id: string) => participantsById.get(id)?.name ?? 'Aliado', [participantsById])
+  const { swaps } = useTurnSwaps(battle?.id ?? null, battle?.round_number ?? 0, (s) => {
+    if (s.status === 'accepted') { reload(); setNotice(nameOfP(s.from_participant_id) + ' e ' + nameOfP(s.to_participant_id) + ' trocaram de turno.') }
+    else if (s.status === 'declined' && ownsParticipant(s.from_participant_id)) setNotice(nameOfP(s.to_participant_id) + ' recusou a troca.')
+  })
+  const pendingSwap = swaps.find((s) => s.status === 'pending') ?? null
+  const incomingSwap = pendingSwap && !masterView && ownsParticipant(pendingSwap.to_participant_id) ? pendingSwap : null
+  const swapped = (id: string) => swaps.some((s) => s.status === 'accepted' && (s.from_participant_id === id || s.to_participant_id === id))
+  const swapAllies = canAct && !masterView && myParticipant && !swapped(myParticipant.id)
+    ? sorted.slice(turnIndex + 1)
+        .filter((p) => p.side === myParticipant.side && !!p.character_id && (targets.get(p.id)?.hpCurrent ?? 0) > 0 && !swapped(p.id))
+        .map((p) => ({ id: p.id, name: p.name }))
+    : []
 
   // Resumo do fim do combate: guarda o elenco enquanto o combate existe; quando a
   // sessão some (o mestre encerrou), soma o log de ações e abre o pop-up para todos.
@@ -434,8 +476,14 @@ export default function Vtt() {
 
   const actorChar = currentParticipant?.character_id ? charactersById[currentParticipant.character_id] : null
   const actorEnemy = currentParticipant?.enemy_instance_id ? instancesById[currentParticipant.enemy_instance_id] : null
-  const actorEpCurrent = actorChar?.ep_current ?? actorEnemy?.ep_current ?? 0
-  const actorEpMax = actorChar ? charEpMax(actorChar) : actorEnemy ? enemyEpMax(actorEnemy) : 0
+  // 3.1: inimigo não gasta energia (custo 0 no servidor); só o elementalista conta PE.
+  const actorEpCurrent = actorChar?.ep_current ?? 0
+  const actorEpMax = actorChar ? charEpMax(actorChar) : 0
+  // 3.1: controle em quem está na vez (incapacitado / silenciado / preso).
+  const controlsOf = (participantId: string | null) => effects.filter((e) => e.kind === 'condicao' && e.target_participant_id === participantId).map((e) => e.condition_id ?? '')
+  const actorControls = controlsOf(currentId)
+  const actorLock: 'acao' | 'habilidade' | null = actorControls.some((c) => BLOCKS_ACTION.has(c)) ? 'acao' : actorControls.some((c) => BLOCKS_ABILITY.has(c)) ? 'habilidade' : null
+  const actorStuck = actorControls.some((c) => BLOCKS_MOVE.has(c))
 
   const basicKey = battle && currentId ? `${battle.id}:${battle.round_number}:${currentId}` : ''
   const basicAvailable = !!basicKey && !basicUsed.has(basicKey)
@@ -505,7 +553,7 @@ export default function Vtt() {
     if (!el || participantId !== live.current.currentId) return
     el.style.transition = dragging ? 'none' : ''
     el.style.left = px + 'px'
-    el.style.top = py - live.current.markerR - 6 + 'px'
+    el.style.top = py + 'px'
   }, [])
 
   // Enquanto arrasta, a posição vai por broadcast (~30x/s, sem passar pelo banco);
@@ -638,10 +686,10 @@ export default function Vtt() {
     try {
       const { data, error } = await supabase.rpc('combat_next_turn', { p_battle_id: battle.id, p_expected_index: battle.current_turn_index })
       if (error) { setNotice('Não foi possível passar o turno: ' + error.message); return }
-      const res = data as { index?: number; skipped?: boolean; ticks?: ActionEffect[] } | null
+      const res = data as { index?: number; round?: number; skipped?: boolean; ticks?: ActionEffect[] } | null
       if (res && !res.skipped && typeof res.index === 'number') {
-        // Aplica o turno novo na hora; o Realtime confirma depois.
-        patchBattle({ current_turn_index: res.index, round_number: res.index === 0 ? battle.round_number + 1 : battle.round_number })
+        // Aplica o turno novo na hora; o Realtime confirma depois (3.1: o servidor pula caídos e devolve a rodada).
+        patchBattle({ current_turn_index: res.index, round_number: res.round ?? (res.index === 0 ? battle.round_number + 1 : battle.round_number) })
       }
       showResult(`turn:${battle.round_number}:${currentId}`, res?.ticks ?? [])
       setSelectedId(null)
@@ -718,8 +766,16 @@ export default function Vtt() {
     }).map((t) => t.participant_id)
     return { radiusPx: radius * mapRect.w, inside }
   })()
+  const ringOf = (participantId: string) => {
+    const p = participantsById.get(participantId)
+    if (p?.summoner_participant_id) { const c = (SUMMON_ICON[p.summon_tier ?? 'comum'] ?? SUMMON_ICON.comum).color; return { color: c, glow: c } }
+    const inst = p?.enemy_instance_id ? instancesById[p.enemy_instance_id] : null
+    return inst ? (ENEMY_RING[inst.enemies.tier] ?? ENEMY_RING.comum) : ALLY_RING
+  }
   const currentToken = currentId ? tokenAt(currentId) : undefined
   const selectedToken = selectedId ? tokenAt(selectedId) : undefined
+  // 3.1: a mira do alvo pega a cor do anel (azul aliado, vermelho do tier do inimigo).
+  const selectedColor = selectedId ? ringOf(selectedId).color : '#ffffff'
   const selectedR = selectedId ? tokenRadius(mapRect.w, (() => { const p = participantsById.get(selectedId); return p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null })()) : 0
   const pingToken = pingId ? tokenAt(pingId) : undefined
   const pingR = pingId ? tokenRadius(mapRect.w, (() => { const p = participantsById.get(pingId); return p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null })()) : 0
@@ -732,6 +788,7 @@ export default function Vtt() {
       {!masterView && <RotateHint />}
       <FullscreenNudge isFull={isFull} />
       {summaryModal}
+      {incomingSwap && <SwapPrompt swap={incomingSwap} fromName={nameOfP(incomingSwap.from_participant_id)} onError={setNotice} />}
       {myTurnFlash && (
         <div className="vtt-myturn pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center font-title text-4xl font-bold text-violet-200 short:text-3xl" role="status">
           Sua vez!
@@ -772,12 +829,12 @@ export default function Vtt() {
             }} />
           </Layer>
           <Layer>
-            {tokens.map((t) => {
+            {tokens.filter((t) => masterView || !isOffline(t.participant_id)).map((t) => {
               const target = targets.get(t.participant_id)
               const participant = participantsById.get(t.participant_id)
               const inst = participant?.enemy_instance_id ? instancesById[participant.enemy_instance_id] : null
               const summon = participant?.summoner_participant_id ? SUMMON_ICON[participant.summon_tier ?? 'comum'] ?? SUMMON_ICON.comum : null
-              const ring = summon ? { color: summon.color, glow: summon.color } : inst ? (ENEMY_RING[inst.enemies.tier] ?? ENEMY_RING.comum) : ALLY_RING
+              const ring = ringOf(t.participant_id)
               return (
                 <VttToken
                   key={t.id}
@@ -787,12 +844,8 @@ export default function Vtt() {
                   r={tokenRadius(mapRect.w, inst ? inst.enemies.tier : null) * (summon ? 0.75 : 1)}
                   imageUrl={target?.portraitUrl ?? null}
                   ringColor={ring.color}
-                  glow={ring.glow}
-                  hpPct={target && target.hpMax > 0 ? Math.max(0, Math.min(1, target.hpCurrent / target.hpMax)) : 0}
-                  isCurrent={currentId === t.participant_id}
-                  isSelected={selectedId === t.participant_id}
                   // Mestre move qualquer um a qualquer hora; jogador, só o próprio e na própria vez.
-                  draggable={masterView || (currentId === (participant?.summoner_participant_id ?? t.participant_id) && ownsParticipant(t.participant_id))}
+                  draggable={masterView || (currentId === (participant?.summoner_participant_id ?? t.participant_id) && ownsParticipant(t.participant_id) && !controlsOf(t.participant_id).some((c) => BLOCKS_MOVE.has(c)))}
                   onSelect={onTokenSelect}
                   onDrag={onTokenDrag}
                   onMove={onTokenMove}
@@ -825,28 +878,28 @@ export default function Vtt() {
           )
         })}
 
-        {/* Seta de turno: acima do anel do token da vez; acompanha o arraste e os movimentos remotos. */}
+        {/* Vez: mira branca giratória (anel em 4 arcos + duas setas). Todos veem; acompanha o arraste. */}
         {currentToken && (
-          <div ref={markerRef} className="vtt-turn-marker pointer-events-none absolute z-30" style={{ left: mapRect.x + currentToken.x * mapRect.w, top: mapRect.y + currentToken.y * mapRect.h - markerR - 6 }} aria-hidden>
-            {/* Seta reta (padrão HUD): chevron de cantos vivos, branco com glow leve. */}
-            <svg width="26" height="16" viewBox="0 0 26 16" fill="none" style={{ filter: 'drop-shadow(0 0 4px rgba(255,255,255,0.55))' }}>
-              <path d="M3 3l10 10 10-10" stroke="#ffffff" strokeWidth="3.5" strokeLinejoin="miter" />
+          <div ref={markerRef} className="vtt-turn-marker pointer-events-none absolute z-30" style={{ left: mapRect.x + currentToken.x * mapRect.w, top: mapRect.y + currentToken.y * mapRect.h, width: (markerR + 4) * 2.5, height: (markerR + 4) * 2.5 }} aria-hidden>
+            <svg viewBox="0 0 100 100" className="h-full w-full overflow-visible" style={{ filter: 'drop-shadow(0 0 3px rgba(255,255,255,0.6))' }}>
+              <circle className="vtt-turn-spin" cx="50" cy="50" r="40" fill="none" stroke="#ffffff" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeDasharray="45.8 17" />
+              <path d="M43 0h14l-7 8z M43 100h14l-7-8z" fill="#ffffff" />
             </svg>
           </div>
         )}
 
         {/* Alvo escolhido: mira se formando (colchetes fecham sobre o token e ficam respirando). */}
         {selectedToken && (
-          <div key={selectedId} className="vtt-reticle pointer-events-none absolute z-20" aria-hidden style={{ left: mapRect.x + selectedToken.x * mapRect.w, top: mapRect.y + selectedToken.y * mapRect.h, width: selectedR * 2 + 22, height: selectedR * 2 + 22 }}>
+          <div key={selectedId} className="vtt-reticle pointer-events-none absolute z-20" aria-hidden style={{ color: selectedColor, left: mapRect.x + selectedToken.x * mapRect.w, top: mapRect.y + selectedToken.y * mapRect.h, width: selectedR * 2 + 22, height: selectedR * 2 + 22 }}>
             <div className="vtt-reticle-breathe relative h-full w-full">
-              <span className="absolute left-0 top-0 h-3 w-3 border-l-2 border-t-2 border-white" />
-              <span className="absolute right-0 top-0 h-3 w-3 border-r-2 border-t-2 border-white" />
-              <span className="absolute bottom-0 left-0 h-3 w-3 border-b-2 border-l-2 border-white" />
-              <span className="absolute bottom-0 right-0 h-3 w-3 border-b-2 border-r-2 border-white" />
-              <span className="absolute left-1/2 top-0 h-2 w-0.5 -translate-x-1/2 -translate-y-1 bg-white" />
-              <span className="absolute bottom-0 left-1/2 h-2 w-0.5 -translate-x-1/2 translate-y-1 bg-white" />
-              <span className="absolute left-0 top-1/2 h-0.5 w-2 -translate-x-1 -translate-y-1/2 bg-white" />
-              <span className="absolute right-0 top-1/2 h-0.5 w-2 translate-x-1 -translate-y-1/2 bg-white" />
+              <span className="absolute left-0 top-0 h-3 w-3 border-l-2 border-t-2 border-current" />
+              <span className="absolute right-0 top-0 h-3 w-3 border-r-2 border-t-2 border-current" />
+              <span className="absolute bottom-0 left-0 h-3 w-3 border-b-2 border-l-2 border-current" />
+              <span className="absolute bottom-0 right-0 h-3 w-3 border-b-2 border-r-2 border-current" />
+              <span className="absolute left-1/2 top-0 h-2 w-0.5 -translate-x-1/2 -translate-y-1 bg-current" />
+              <span className="absolute bottom-0 left-1/2 h-2 w-0.5 -translate-x-1/2 translate-y-1 bg-current" />
+              <span className="absolute left-0 top-1/2 h-0.5 w-2 -translate-x-1 -translate-y-1/2 bg-current" />
+              <span className="absolute right-0 top-1/2 h-0.5 w-2 translate-x-1 -translate-y-1/2 bg-current" />
             </div>
           </div>
         )}
@@ -869,6 +922,7 @@ export default function Vtt() {
         {/* Direita do topo: controles e inimigos. */}
         <div data-hud className="pointer-events-none absolute right-3 top-3 z-20 flex max-h-[60%] max-w-[40%] flex-col items-end gap-1 short:right-1.5 short:top-1.5 short:gap-0.5">
           <div className={'pointer-events-auto mb-1 flex items-center rounded-full border border-neutral-800 ' + hud}>
+            <VttMusic isMaster={masterView} hud={hud} />
             <button onClick={toggleFullscreen} title="Tela cheia (F11)" aria-label="Tela cheia" className="rounded-full p-2 text-neutral-300 transition-colors hover:text-white short:p-1.5">
               {isFull ? <Minimize size={15} /> : <Maximize size={15} />}
             </button>
@@ -888,11 +942,8 @@ export default function Vtt() {
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-red-500 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
-                    {/* Mestre: vida e energia em números (para decidir se o inimigo ainda tem PE). */}
-                    {masterView && t && (() => {
-                      const inst = p.enemy_instance_id ? instancesById[p.enemy_instance_id] : null
-                      return <p className="mt-0.5 font-body text-[10px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV{inst ? <> · <span className="text-sky-300">{inst.ep_current}/{enemyEpMax(inst)} PE</span></> : null}</p>
-                    })()}
+                    {/* Mestre: vida em números (3.1: inimigo não gasta energia). */}
+                    {masterView && t && <p className="mt-0.5 font-body text-[10px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV</p>}
                     <FxRow fx={cardFx(p.id)} showEffects />
                   </div>
                   <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-7 short:w-7">
@@ -907,7 +958,7 @@ export default function Vtt() {
         {/* Base: o grupo numa linha só e, ao lado, o card de ação (horizontal) quando há alvo. */}
         <div data-hud className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex items-end gap-2 short:bottom-1.5 short:left-1.5 short:right-1.5 short:gap-1.5">
         <div className="flex shrink-0 flex-nowrap items-end gap-1.5 short:gap-1">
-          {allies.map((p) => {
+          {allies.filter((p) => masterView || !isOffline(p.id)).map((p) => {
             const t = targets.get(p.id)
             const c = p.character_id ? charactersById[p.character_id] : null
             const mine = p.id === myParticipant?.id
@@ -961,12 +1012,13 @@ export default function Vtt() {
               actorLabel={currentParticipant?.name ?? ''}
               abilities={abilities}
               epCurrent={actorEpCurrent}
+              locked={actorLock}
               epMax={actorEpMax}
               cooldowns={cooldowns}
               currentRound={battle.round_number}
               busy={busy}
               particles={selectedParticles}
-              basicAvailable={basicAvailable}
+              basicAvailable={basicAvailable && actorLock !== 'acao'}
               summons={summonsReady}
               onSummonAttack={summonAttack}
               onUse={runAction}
@@ -990,7 +1042,11 @@ export default function Vtt() {
                     ))}
                   </div>
                 )}
-                <div className="pointer-events-auto flex items-center gap-2">
+                <div className="pointer-events-auto flex items-end gap-2">
+                  {!masterView && battle && (
+                    <SwapMenu battleId={battle.id} allies={swapAllies} hud={hud} nameOf={nameOfP} onError={setNotice}
+                      pending={pendingSwap && pendingSwap.from_participant_id === myParticipant?.id ? pendingSwap : null} />
+                  )}
                   <button onClick={() => setTraitsOpen((v) => !v)} aria-expanded={traitsOpen} title="Testar traço" aria-label="Testar traço" className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors short:h-9 short:w-9 ' + hud + ' ' + (traitsOpen ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
                     <Dices size={18} />
                   </button>
@@ -1001,11 +1057,15 @@ export default function Vtt() {
                     </button>
                   )}
                 </div>
-                {!masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir · até 2 ações</p>}
+                {masterView && currentId && isOffline(currentId)
+                  ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-amber-300">{currentParticipant?.name} está fora da mesa: passe o turno</p>
+                  : actorLock || actorStuck
+                  ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-pink-300">{actorLock === 'acao' ? 'Incapacitado: não age nem se move' : actorLock === 'habilidade' ? 'Silenciado: só ataque básico' : 'Preso: não pode se mover'}</p>
+                  : !masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir · até 2 ações</p>}
               </>
             ) : (
               <p className={'rounded-full border border-neutral-800 px-3 py-1.5 font-body text-xs text-neutral-400 ' + hud}>
-                Vez de <span className="text-neutral-200">{currentParticipant?.name ?? '-'}</span>
+                Vez de <span className="text-neutral-200">{currentParticipant?.name ?? '-'}</span>{currentId && isOffline(currentId) ? ' (fora da mesa)' : ''}
               </p>
             )}
           </div>

@@ -161,6 +161,8 @@ describe('recarga por rodadas', () => {
     expect(isAbilityAvailable({ tier: 'especial', lastUsedRound: 3, currentRound: 4 })).toBe(true)
     expect(roundsUntilAvailable({ tier: 'especial', lastUsedRound: 3, currentRound: 3 })).toBe(1)
     expect(roundsUntilAvailable({ tier: 'suprema', lastUsedRound: null, currentRound: 5 })).toBe(0)
+    expect(isAbilityAvailable({ tier: 'suprema', lastUsedRound: 3, currentRound: 5 })).toBe(true)
+    expect(isAbilityAvailable({ tier: 'suprema', lastUsedRound: 3, currentRound: 4 })).toBe(false)
   })
 })
 
