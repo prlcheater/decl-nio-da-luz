@@ -125,7 +125,7 @@ describe('partículas: aplicação e estouro', () => {
       expect(p.perTurnPctHp).toBeNull()
       expect(conditionTickDamage(p, 1000)).toBe(0)
     }
-    expect(particleForElement('Aura')?.id).toBe('particula_aura')
+    expect(particleForElement('Lexus')?.id).toBe('particula_lexus')
     expect(particleForElement(null)).toBeNull()
   })
 

@@ -63,9 +63,9 @@ export default function Navbar() {
             <Home size={15} strokeWidth={1.75} />
             <span className="hidden sm:inline">Home</span>
           </NavLink>
-          <NavLink to="/codex" className={linkClass} aria-label="Codex">
+          <NavLink to="/codice" className={linkClass} aria-label="Códice">
             <BookOpen size={15} strokeWidth={1.75} />
-            <span className="hidden sm:inline">Codex</span>
+            <span className="hidden sm:inline">Códice</span>
           </NavLink>
           <NavLink to="/livro" className={linkClass} aria-label="Livro">
             <BookText size={15} strokeWidth={1.75} />

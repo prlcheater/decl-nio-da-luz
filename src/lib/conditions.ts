@@ -34,11 +34,11 @@ export type ConditionId =
   | 'esmagamento' | 'gravidade' | 'petrificacao'
   // Umbra
   | 'drenagem' | 'maldicao' | 'corrosao_sombria'
-  // Aura (restrito)
+  // Lexus (restrito)
   | 'julgamento' | 'purificacao'
   // partículas (acúmulos que não fazem dano por turno — viram estouro)
   | 'particula_elix' | 'particula_gaia' | 'particula_galeo' | 'particula_glacis' | 'particula_granite'
-  | 'particula_ignis' | 'particula_marine' | 'particula_umbra' | 'particula_aura'
+  | 'particula_ignis' | 'particula_marine' | 'particula_umbra' | 'particula_lexus'
 
 export type ConditionKind = 'dano_periodico' | 'debuff' | 'buff' | 'estado' | 'particula'
 export type ConditionTick = 'inicio_turno' | 'fim_turno' | 'nenhum'
@@ -129,9 +129,9 @@ export const CONDITIONS: Record<ConditionId, ConditionEntry> = {
   maldicao: { id: 'maldicao', name: 'Maldição', kind: 'dano_periodico', element: 'Umbra', attribute: null, perTurnPctHp: 0.01, perTurnAmount: null, tick: 'fim_turno', turns: 6, maxStacks: 2, beneficial: false, blocksHeal: true, description: 'Dano por turno e cura recebida pela metade.' },
   corrosao_sombria: { id: 'corrosao_sombria', name: 'Corrosão sombria', kind: 'debuff', element: 'Umbra', attribute: 'resistance', perTurnPctHp: null, perTurnAmount: -3, tick: 'nenhum', turns: 6, maxStacks: 2, beneficial: false, description: 'Resistência −3 por acúmulo enquanto durar.' },
 
-  // ---------- Aura (restrito) ----------
-  julgamento: { id: 'julgamento', name: 'Julgamento', kind: 'dano_periodico', element: 'Aura', attribute: null, perTurnPctHp: 0.02, perTurnAmount: null, tick: 'fim_turno', turns: 4, maxStacks: 1, beneficial: false, ignoresBarrier: true, description: 'Dano que fura a barreira: vai direto no PV.' },
-  purificacao: { id: 'purificacao', name: 'Purificação', kind: 'estado', element: 'Aura', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: true, description: 'Remove os enfraquecimentos e as condições negativas do aliado.' },
+  // ---------- Lexus (restrito) ----------
+  julgamento: { id: 'julgamento', name: 'Julgamento', kind: 'dano_periodico', element: 'Lexus', attribute: null, perTurnPctHp: 0.02, perTurnAmount: null, tick: 'fim_turno', turns: 4, maxStacks: 1, beneficial: false, ignoresBarrier: true, description: 'Dano que fura a barreira: vai direto no PV.' },
+  purificacao: { id: 'purificacao', name: 'Purificação', kind: 'estado', element: 'Lexus', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: true, description: 'Remove os enfraquecimentos e as condições negativas do aliado.' },
 
   // ---------- partículas (acúmulos): sem dano por turno, validade 3 turnos ----------
   // Sem teto de acúmulos (maxStacks alto). Quem aplica é arma (com elemento) ou
@@ -144,7 +144,7 @@ export const CONDITIONS: Record<ConditionId, ConditionEntry> = {
   particula_ignis: { id: 'particula_ignis', name: 'Partículas de Ignis', kind: 'particula', element: 'Ignis', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 6, maxStacks: 99, beneficial: false, description: 'Fuligem acumulada que pode ser executada num golpe.' },
   particula_marine: { id: 'particula_marine', name: 'Partículas de Marine', kind: 'particula', element: 'Marine', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 6, maxStacks: 99, beneficial: false, description: 'Gotas acumuladas que podem ser executadas num golpe.' },
   particula_umbra: { id: 'particula_umbra', name: 'Partículas de Umbra', kind: 'particula', element: 'Umbra', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 6, maxStacks: 99, beneficial: false, description: 'Camadas de sombra que podem ser executadas num golpe.' },
-  particula_aura: { id: 'particula_aura', name: 'Partículas de Aura', kind: 'particula', element: 'Aura', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 6, maxStacks: 99, beneficial: false, description: 'Luz concentrada que pode ser executada num golpe.' },
+  particula_lexus: { id: 'particula_lexus', name: 'Partículas de Lexus', kind: 'particula', element: 'Lexus', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 6, maxStacks: 99, beneficial: false, description: 'Luz concentrada que pode ser executada num golpe.' },
 }
 
 export const CONDITION_IDS = Object.keys(CONDITIONS) as ConditionId[]

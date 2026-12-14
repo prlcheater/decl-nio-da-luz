@@ -76,7 +76,7 @@ function Elementos() {
         Existem nove elementos primordiais que os Vigias podem controlar. Cada elemento representa
         conceitos e filosofias únicas, podendo conter variações em suas cores e funcionamento. Oito
         são conhecidos entre os elementalistas. O nono, a{' '}
-        <span className="text-neutral-200">Aura</span>, é raríssimo: há quem diga que é mito, que
+        <span className="text-neutral-200">Lexus</span>, é raríssimo: há quem diga que é mito, que
         ninguém controla a própria luz. É visto como um poder antigo e primordial, e só o mestre o concede.
       </p>
       <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -255,7 +255,7 @@ export default function Codex() {
       <div className="mx-auto max-w-5xl">
         <div className="text-center">
           <BlurText
-            text="Codex"
+            text="Códice"
             delay={60}
             animateBy="chars"
             direction="top"

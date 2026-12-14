@@ -6,7 +6,7 @@ export type Attribute = keyof typeof ATTRIBUTES
 export const EFFECTS = { dano: 'Dano', cura: 'Cura', escudo: 'Escudo', buff: 'Fortalecimento', debuff: 'Enfraquecimento', controle: 'Controle', purificacao: 'Purificação', preparacao: 'Preparação', movimento: 'Movimentação', invocacao: 'Invocação', energia: 'Energia' } as const
 export type EffectKind = keyof typeof EFFECTS
 export const STATES = ['medo', 'imobilizacao', 'silencio', 'marca', 'remover_penalidade'] as const
-export const ABILITY_ELEMENTS = ['Élix', 'Gaia', 'Galeo', 'Glácis', 'Granite', 'Ignis', 'Marine', 'Umbra', 'Aura'] as const
+export const ABILITY_ELEMENTS = ['Élix', 'Gaia', 'Galeo', 'Glácis', 'Granite', 'Ignis', 'Marine', 'Umbra', 'Lexus'] as const
 export type Effect = {
   kind: EffectKind
   scaler: Attribute

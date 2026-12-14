@@ -75,10 +75,10 @@ function Hero({ onContentUnlock }: { onContentUnlock: () => void }) {
         }}
       >
         <Link
-          to="/codex"
+          to="/codice"
           className="flex items-center gap-2 rounded-md bg-white px-6 py-3 font-body text-sm font-semibold text-neutral-950 transition-all duration-300 ease-out hover:bg-neutral-200 hover:scale-[1.03]"
         >
-          Explorar o Codex
+          Explorar o Códice
           <ArrowRight size={16} strokeWidth={2} />
         </Link>
         <Link
@@ -158,7 +158,7 @@ export default function Home() {
       <Hero onContentUnlock={() => setContentUnlocked(true)} />
       {notify && <NotifyModal onClose={() => setNotify(false)} />}
 
-      {/* O UNIVERSO (resumo; o resto mora no Codex) */}
+      {/* O UNIVERSO (resumo; o resto mora no Códice) */}
       <section className="px-6 py-20 border-t border-neutral-900">
         <div className="mx-auto max-w-5xl">
           <Reveal active={contentUnlocked} className="mx-auto max-w-3xl text-center">
@@ -172,10 +172,10 @@ export default function Home() {
               afinidade com as energias do universo e são a última linha contra o colapso.
             </p>
             <Link
-              to="/codex"
+              to="/codice"
               className="mt-6 inline-flex items-center gap-2 rounded-[3px] bg-white px-6 py-3 font-body text-sm font-semibold text-neutral-950"
             >
-              Conheça o sistema no Codex
+              Conheça o sistema no Códice
               <ArrowRight size={16} strokeWidth={2} />
             </Link>
             <p className="mt-3 font-body text-xs text-neutral-500">Elementos, classes, regras e a história completa do mundo.</p>
@@ -209,14 +209,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* PRIMEIRA TEMPORADA: a travessia (lore da temporada fica aqui, não no Codex) */}
+      {/* PRIMEIRA TEMPORADA: a travessia (lore da temporada fica aqui, não no Códice) */}
       <section className="px-6 py-20 border-t border-neutral-900">
         <div className="mx-auto max-w-5xl">
           <Reveal active={contentUnlocked} className="mx-auto max-w-3xl text-center">
             <div className="flex items-center justify-center gap-2 text-neutral-500">
               <Compass size={16} strokeWidth={1.75} />
               <span className="font-body text-xs uppercase tracking-[0.2em]">
-                Temporada 1 · Expresso Astral
+                Temporada 1 · Expresso
               </span>
             </div>
             <h2 className="mt-2 font-title font-bold text-[35px] md:text-[41px]">
@@ -242,7 +242,7 @@ export default function Home() {
             <p className="mt-5 font-body text-neutral-400 leading-relaxed">
               Um chamado geral reúne quatro Vigias na Última Cidade para escoltar uma missão
               de recuperação até o Cosmódromo. A emboscada que quase os mata revela algo raro: um
-              elementalista de <span className="text-neutral-200">Aura</span>, a luz que muitos
+              elementalista de <span className="text-neutral-200">Lexus</span>, a luz que muitos
               juram ser mito — e o primeiro fio de uma traição dentro do próprio Firmamento.
             </p>
             <button

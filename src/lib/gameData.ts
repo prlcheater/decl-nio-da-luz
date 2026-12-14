@@ -61,7 +61,7 @@ export const ELEMENTS: ElementEntry[] = [
   { name: 'Marine', epithet: 'a água', desc: 'Fluidez e adaptação.', icon: Droplets, gradient: ['#3B82F6', '#1E3A8A'] },
   { name: 'Umbra', epithet: 'a escuridão', desc: 'Mistério e ocultação.', icon: MoonStar, gradient: ['#C0C0C0', '#71717A'] },
   {
-    name: 'Aura',
+    name: 'Lexus',
     epithet: 'a plenitude',
     desc: 'A própria luz. Raríssima, tida por muitos como mito: um poder antigo e primordial.',
     icon: Sun,
@@ -88,7 +88,7 @@ export const TRAITS: TraitEntry[] = [
   { name: 'Carisma', desc: 'Determina como NPCs e outras figuras do mundo interpretam e reagem ao personagem.' },
 ]
 
-// Fonte: manual do mestre — Roadmap do Expresso Astral (Temporada 1)
+// Fonte: manual do mestre — Roadmap do Expresso (Temporada 1)
 export const ROADMAP: RoadmapStop[] = [
   {
     order: 1,

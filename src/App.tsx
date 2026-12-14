@@ -83,7 +83,8 @@ export default function App() {
         <Suspense fallback={<div className="mx-auto max-w-4xl px-6 py-24 text-center font-body text-sm text-neutral-500">Carregando…</div>}>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/codex" element={<Codex />} />
+            <Route path="/codice" element={<Codex />} />
+            <Route path="/codex" element={<Navigate to="/codice" replace />} />
             <Route path="/livro" element={<Livro />} />
             <Route path="/login" element={<Login />} />
             <Route path="/player" element={guard(<PlayerHome />)} />
