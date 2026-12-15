@@ -29,7 +29,7 @@ import { ELEMENTS, GRADIENT_COLORS } from '@/lib/gameData'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, type AbilityTier, type EnemyTier, type TipoEfeito } from '@/lib/diceEngine'
 
 const inputClass =
-  'w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 font-body text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none'
+  'w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 font-body text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-500 focus:outline-none'
 
 const TRAITS_META = [
   { key: 'attack' as const, label: 'Ataque', icon: Swords },
@@ -242,7 +242,7 @@ export default function FichaInimigo() {
                 <img src={enemy.portrait_url} alt={enemy.name} className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
-                  <UserRound size={44} strokeWidth={1.25} className="text-neutral-500" />
+                  <UserRound size={44} strokeWidth={1.25} className="text-neutral-600" />
                 </div>
               )}
               <button
@@ -291,7 +291,7 @@ export default function FichaInimigo() {
 
               <div className="mt-4 flex flex-wrap items-center gap-4">
                 <div>
-                  <label className="mb-1 block font-body text-[12px] uppercase tracking-wide text-neutral-500">Tier</label>
+                  <label className="mb-1 block font-body text-[12px] uppercase tracking-wide text-neutral-600">Tier</label>
                   <select
                     value={enemy.tier}
                     onChange={(e) => persist({ tier: e.target.value as EnemyTier })}
@@ -303,7 +303,7 @@ export default function FichaInimigo() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block font-body text-[12px] uppercase tracking-wide text-neutral-500">Elemento</label>
+                  <label className="mb-1 block font-body text-[12px] uppercase tracking-wide text-neutral-600">Elemento</label>
                   <select
                     value={enemy.element_id ?? ''}
                     onChange={(e) => persist({ element_id: e.target.value || null })}
@@ -316,17 +316,17 @@ export default function FichaInimigo() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block font-body text-[12px] uppercase tracking-wide text-neutral-500">Nível</label>
+                  <label className="mb-1 block font-body text-[12px] uppercase tracking-wide text-neutral-600">Nível</label>
                   <div className="flex items-center gap-1.5">
                     <p className="font-title font-bold text-lg text-neutral-100">{enemy.level}</p>
                     <div className="flex flex-col">
-                      <button onClick={() => persist({ level: enemy.level + 1 })} aria-label="Aumentar nível" className="text-neutral-500 hover:text-white">
+                      <button onClick={() => persist({ level: enemy.level + 1 })} aria-label="Aumentar nível" className="text-neutral-600 hover:text-white">
                         <ChevronUp size={13} strokeWidth={2} />
                       </button>
                       <button
                         onClick={() => persist({ level: Math.max(1, enemy.level - 1) })}
                         aria-label="Diminuir nível"
-                        className="-mt-1 text-neutral-500 hover:text-white"
+                        className="-mt-1 text-neutral-600 hover:text-white"
                       >
                         <ChevronDown size={13} strokeWidth={2} />
                       </button>
@@ -335,11 +335,11 @@ export default function FichaInimigo() {
                 </div>
                 {/* 2.7: vida e energia que a ficha terá ao entrar no combate (já com o tier). */}
                 <div title="Vida máxima (já com o multiplicador do tier)">
-                  <p className="mb-1 font-body text-[12px] uppercase tracking-wide text-neutral-500">Vida</p>
+                  <p className="mb-1 font-body text-[12px] uppercase tracking-wide text-neutral-600">Vida</p>
                   <p className="font-title text-lg font-bold tabular-nums text-red-300">{Math.round(calculateHpMax({ resistance: enemy.resistance, level: enemy.level }) * ENEMY_TIER_CONFIG[enemy.tier].vidaMult)}</p>
                 </div>
                 <div title="Energia máxima (já com o multiplicador do tier)">
-                  <p className="mb-1 font-body text-[12px] uppercase tracking-wide text-neutral-500">Energia</p>
+                  <p className="mb-1 font-body text-[12px] uppercase tracking-wide text-neutral-600">Energia</p>
                   <p className="font-title text-lg font-bold tabular-nums text-sky-300">{Math.round(calculateEpMax({ intellect: enemy.intellect, level: enemy.level }) * ENEMY_TIER_CONFIG[enemy.tier].vidaMult)}</p>
                 </div>
               </div>
@@ -368,14 +368,14 @@ export default function FichaInimigo() {
                   <button
                     onClick={() => adjustTrait(trait.key, 1)}
                     aria-label={`Aumentar ${trait.label}`}
-                    className="text-neutral-500 transition-colors duration-300 hover:text-white"
+                    className="text-neutral-600 transition-colors duration-300 hover:text-white"
                   >
                     <ChevronUp size={13} strokeWidth={2} />
                   </button>
                   <button
                     onClick={() => adjustTrait(trait.key, -1)}
                     aria-label={`Diminuir ${trait.label}`}
-                    className="-mt-1 text-neutral-500 transition-colors duration-300 hover:text-white"
+                    className="-mt-1 text-neutral-600 transition-colors duration-300 hover:text-white"
                   >
                     <ChevronDown size={13} strokeWidth={2} />
                   </button>
@@ -429,7 +429,7 @@ export default function FichaInimigo() {
                   <button onClick={() => setEditingAbility(a.ability_id)} className="font-body text-[12px] text-neutral-500 transition-colors duration-300 hover:text-white">Editar</button>
                   <button
                     onClick={() => removeAbility(a.ability_id)}
-                    className="flex items-center gap-1 font-body text-[12px] text-neutral-500 transition-colors duration-300 hover:text-red-400"
+                    className="flex items-center gap-1 font-body text-[12px] text-neutral-600 transition-colors duration-300 hover:text-red-400"
                   >
                     <Trash2 size={11} strokeWidth={1.75} /> Remover
                   </button>

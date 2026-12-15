@@ -17,7 +17,7 @@ function Tile({ item }: { item: Item }) {
     <Link to={item.to} className="hud-tile group relative flex items-center gap-4 border border-neutral-800 bg-neutral-900/90 px-4 py-4 transition-colors duration-300"
       style={{ '--glow': item.color } as CSSProperties}>
       <HudCorners color={item.color} />
-      <span className="font-mono text-[11px] tracking-widest text-neutral-500">{item.code}</span>
+      <span className="font-mono text-[11px] tracking-widest text-neutral-600">{item.code}</span>
       <item.icon size={22} strokeWidth={1.5} style={{ color: item.color }} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-title font-semibold text-neutral-100">{item.label}</span>

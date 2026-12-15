@@ -128,7 +128,7 @@ type EquipmentRow = {
 }
 
 const inputClass =
-  'w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 font-body text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none'
+  'w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 font-body text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-500 focus:outline-none'
 
 function CategoryTag({ id, label, color }: { id: string; label: string; color: string }) {
   return (
@@ -165,9 +165,9 @@ function StatSlider({
         <span className="font-body text-xs uppercase tracking-wide text-neutral-500">{label}</span>
         <div className="flex items-center gap-2">
           <span className="font-title font-semibold text-neutral-200">
-            {current} <span className="text-neutral-500">/ {base}</span>
+            {current} <span className="text-neutral-600">/ {base}</span>
           </span>
-          <button onClick={onRestore} aria-label={`Restaurar ${label}`} className="text-neutral-500 transition-colors duration-300 hover:text-white">
+          <button onClick={onRestore} aria-label={`Restaurar ${label}`} className="text-neutral-600 transition-colors duration-300 hover:text-white">
             <RotateCcw size={20} strokeWidth={1.75} />
           </button>
         </div>
@@ -511,7 +511,7 @@ export default function MinhaFicha() {
                       <button
                         onClick={() => adjustTrait(trait.key, 1)}
                         aria-label={`Aumentar ${trait.label}`}
-                        className="text-neutral-500 transition-colors duration-300 hover:text-white"
+                        className="text-neutral-600 transition-colors duration-300 hover:text-white"
                       >
                         <ChevronUp size={20} strokeWidth={2} />
                       </button>
@@ -548,7 +548,7 @@ export default function MinhaFicha() {
             ))}
             {canEdit && <AbilityBuilder onAdd={addAbility} />}
             {!canEdit && abilities.length === 0 && (
-              <p className="font-body text-sm text-neutral-500">Nenhuma habilidade registrada ainda.</p>
+              <p className="font-body text-sm text-neutral-600">Nenhuma habilidade registrada ainda.</p>
             )}
           </div>
         )}
@@ -558,7 +558,7 @@ export default function MinhaFicha() {
             {canAct ? (
               <DadosPanel traits={effectiveTraits} actorName={character.name} source={character.user_id ? 'player' : 'npc'} characterId={character.id} />
             ) : (
-              <p className="font-body text-sm text-neutral-500">Você não tem permissão pra rolar dados nessa ficha.</p>
+              <p className="font-body text-sm text-neutral-600">Você não tem permissão pra rolar dados nessa ficha.</p>
             )}
             {equipmentBonusText && <p className="font-body text-xs text-emerald-400">Bônus de item: {equipmentBonusText}</p>}
           </div>
@@ -573,7 +573,7 @@ export default function MinhaFicha() {
                 {canEdit && (
                   <button
                     onClick={() => removeSkill(s.skill_id)}
-                    className="mt-3 flex items-center gap-1 font-body text-[12px] text-neutral-500 transition-colors duration-300 hover:text-red-400"
+                    className="mt-3 flex items-center gap-1 font-body text-[12px] text-neutral-600 transition-colors duration-300 hover:text-red-400"
                   >
                     <Trash2 size={11} strokeWidth={1.75} /> Remover
                   </button>
@@ -581,7 +581,7 @@ export default function MinhaFicha() {
               </GlowCard>
             ))}
             {canEdit && <AddSkillCard onAdd={addSkill} />}
-            {!canEdit && skills.length === 0 && <p className="font-body text-sm text-neutral-500">Nenhuma perícia registrada ainda.</p>}
+            {!canEdit && skills.length === 0 && <p className="font-body text-sm text-neutral-600">Nenhuma perícia registrada ainda.</p>}
           </div>
         )}
 
@@ -690,14 +690,14 @@ function LoreTab({ character, canEdit, onSave }: { character: CharacterRow; canE
           rows={16}
           spellCheck={false}
           placeholder="Escreva a historia do seu personagem..."
-          className="w-full resize-y rounded-lg border border-neutral-800 bg-neutral-950/80 px-4 py-3 font-body text-base leading-relaxed text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none disabled:opacity-70"
+          className="w-full resize-y rounded-lg border border-neutral-800 bg-neutral-950/80 px-4 py-3 font-body text-base leading-relaxed text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-500 focus:outline-none disabled:opacity-70"
         />
         {canEdit ? (
           <p className="mt-2 text-right font-body text-xs text-neutral-500" aria-live="polite">
             {status === 'saving' ? 'Salvando…' : status === 'pending' ? 'Alterações serão salvas automaticamente…' : status === 'saved' ? 'Salvo automaticamente' : 'A lore é salva automaticamente.'}
           </p>
         ) : (
-          <p className="mt-2 font-body text-xs text-neutral-500">Somente o dono da ficha ou o mestre editam a lore.</p>
+          <p className="mt-2 font-body text-xs text-neutral-600">Somente o dono da ficha ou o mestre editam a lore.</p>
         )}
       </div>
     </div>
@@ -807,7 +807,7 @@ function AbilityCard({
           <button onClick={() => setEditing(true)} className="flex items-center gap-1 font-body text-[12px] text-neutral-500 transition-colors duration-300 hover:text-white">
             <Pencil size={11} strokeWidth={1.75} /> Editar
           </button>
-          <button onClick={onRemove} className="flex items-center gap-1 font-body text-[12px] text-neutral-500 transition-colors duration-300 hover:text-red-400">
+          <button onClick={onRemove} className="flex items-center gap-1 font-body text-[12px] text-neutral-600 transition-colors duration-300 hover:text-red-400">
             <Trash2 size={11} strokeWidth={1.75} /> Remover
           </button>
         </div>
@@ -1008,7 +1008,7 @@ function ItemFields({
             )
           })}
         </div>
-        <p className="mt-1 font-body text-[12px] text-neutral-500">Nada marcado = item sem efeito.</p>
+        <p className="mt-1 font-body text-[12px] text-neutral-600">Nada marcado = item sem efeito.</p>
       </div>
       <div>
         <p className="font-body text-[12px] uppercase tracking-wide text-neutral-500">Elemento</p>
@@ -1033,7 +1033,7 @@ function ItemFields({
             </label>
           ))}
         </div>
-        <p className="mt-1 font-body text-[12px] text-neutral-500">Até 2 por arma. Sem elemento, só os padrões.</p>
+        <p className="mt-1 font-body text-[12px] text-neutral-600">Até 2 por arma. Sem elemento, só os padrões.</p>
       </div>
       {element && (
         <div>
@@ -1143,7 +1143,7 @@ function EquipmentSlotCard({
           <Plus size={14} strokeWidth={2} /> Adicionar item
         </button>
       ) : (
-        <p className="mt-1 font-body text-sm text-neutral-500">Vazio</p>
+        <p className="mt-1 font-body text-sm text-neutral-600">Vazio</p>
       )}
     </GlowCard>
   )
@@ -1192,8 +1192,8 @@ function InventorySection({
 
       {items.length === 0 ? (
         <div className="mt-4 flex items-center gap-3 rounded-lg border border-dashed border-neutral-800 p-5">
-          <Backpack size={20} strokeWidth={1.5} className="text-neutral-500" />
-          <p className="font-body text-sm text-neutral-500">Bolsa vazia.</p>
+          <Backpack size={20} strokeWidth={1.5} className="text-neutral-600" />
+          <p className="font-body text-sm text-neutral-600">Bolsa vazia.</p>
         </div>
       ) : (
         <div className="mt-4 grid gap-3 min-[380px]:grid-cols-2 sm:grid-cols-4">
@@ -1229,7 +1229,7 @@ function DeleteFichaButton({ onDelete }: { onDelete: () => void }) {
   const [confirming, setConfirming] = useState(false)
   if (!confirming) {
     return (
-      <button onClick={() => setConfirming(true)} className="flex items-center gap-1.5 font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-red-400">
+      <button onClick={() => setConfirming(true)} className="flex items-center gap-1.5 font-body text-xs text-neutral-600 transition-colors duration-300 hover:text-red-400">
         <Trash2 size={13} strokeWidth={1.75} /> Excluir ficha
       </button>
     )

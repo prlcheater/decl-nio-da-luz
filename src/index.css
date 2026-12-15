@@ -61,7 +61,7 @@ p { text-wrap: pretty; }
 .character-sheet button, .combat-page button { min-width: 44px; }
 .character-sheet :where(input:not([type="checkbox"]):not([type="range"]), select, textarea) { min-width: 0; min-height: 44px; font-size: 16px; }
 .character-sheet :where(.text-xs) { font-size: 0.875rem; line-height: 1.5; }
-.character-sheet :where(.text-neutral-500, .text-neutral-500, .text-neutral-700) { color: #a3a3a3; }
+.character-sheet :where(.text-neutral-500, .text-neutral-600, .text-neutral-700) { color: #a3a3a3; }
 .character-sheet .border-glow-card, .character-sheet .border-glow-inner { min-width: 0; }
 .character-sheet :where(button, a, input, select, textarea):focus-visible, nav a:focus-visible, .combat-page :where(button, a, input):focus-visible { outline: 2px solid #c4b5fd; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .reveal { transition: none !important; transform: none !important; } .character-sheet *, .combat-page * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

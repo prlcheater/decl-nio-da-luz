@@ -26,7 +26,7 @@ export default function IconPicker({ value, element, onChange }: { value: string
           )
         })}
       </div>
-      <p className="mt-1 text-right font-body text-[10px] text-neutral-500">Ícones: game-icons.net (CC BY 3.0)</p>
+      <p className="mt-1 text-right font-body text-[10px] text-neutral-600">Ícones: game-icons.net (CC BY 3.0)</p>
     </div>
   )
 }

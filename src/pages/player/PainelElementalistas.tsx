@@ -35,7 +35,7 @@ function FichaCard({ character, onDeleted }: { character: CharacterSummary; onDe
             {character.portrait_url ? (
               <img src={character.portrait_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full w-full items-center justify-center"><UserRound size={20} strokeWidth={1.25} className="text-neutral-500" /></div>
+              <div className="flex h-full w-full items-center justify-center"><UserRound size={20} strokeWidth={1.25} className="text-neutral-600" /></div>
             )}
           </div>
           <div className="min-w-0">
@@ -66,7 +66,7 @@ function FichaCard({ character, onDeleted }: { character: CharacterSummary; onDe
         ) : (
           <button
             onClick={() => setConfirming(true)}
-            className="mt-3 flex items-center gap-1.5 border-t border-neutral-800 pt-3 font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-red-400"
+            className="mt-3 flex items-center gap-1.5 border-t border-neutral-800 pt-3 font-body text-xs text-neutral-600 transition-colors duration-300 hover:text-red-400"
           >
             <Trash2 size={12} strokeWidth={1.75} />
             Excluir ficha
@@ -126,7 +126,7 @@ export default function PainelElementalistas({ npc = false }: { npc?: boolean })
           <p className="font-body text-sm text-neutral-500">Carregando...</p>
         ) : characters.length === 0 ? (
           <div className="rounded-lg border border-dashed border-neutral-800 p-10 text-center">
-            <Users size={22} strokeWidth={1.5} className="mx-auto text-neutral-500" />
+            <Users size={22} strokeWidth={1.5} className="mx-auto text-neutral-600" />
             <p className="mt-3 font-body text-sm text-neutral-500">Nenhuma ficha cadastrada ainda.</p>
           </div>
         ) : (
