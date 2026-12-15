@@ -107,7 +107,7 @@ export default function Home() {
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: season.color }} aria-hidden />
                     {season.status}
                   </span>
-                  <p className="mt-0.5 font-mono text-label text-neutral-400">{season.year}</p>
+                  <p className="mt-0.5 font-mono text-label text-neutral-500">{season.year}</p>
                 </div>
               </li>
             ))}
