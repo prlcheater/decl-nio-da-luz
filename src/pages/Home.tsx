@@ -115,11 +115,11 @@ function RoadmapGrid({ active }: { active: boolean }) {
                   <stop.icon size={26} strokeWidth={1.5} style={{ stroke: `url(#planet-gradient-${stop.order})` }} />
                 </div>
                 <div>
-                  <span className="font-body text-xs text-neutral-500">Parada {stop.order}</span>
+                  <span className="font-body text-xs text-neutral-400">Parada {stop.order}</span>
                   <p className="font-title font-semibold text-lg text-neutral-100">{stop.place}</p>
                 </div>
               </div>
-              <p className="mt-3 font-body text-sm text-neutral-500 leading-relaxed">{stop.conflict}</p>
+              <p className="mt-3 font-body text-sm text-neutral-400 leading-relaxed">{stop.conflict}</p>
             </GlowCard>
           </Reveal>
         ))}
@@ -178,7 +178,7 @@ export default function Home() {
               Conheça o sistema no Códice
               <ArrowRight size={16} strokeWidth={2} />
             </Link>
-            <p className="mt-3 font-body text-xs text-neutral-500">Elementos, classes, regras e a história completa do mundo.</p>
+            <p className="mt-3 font-body text-xs text-neutral-400">Elementos, classes, regras e a história completa do mundo.</p>
           </Reveal>
 
           <Reveal
@@ -188,7 +188,7 @@ export default function Home() {
           >
             {SEASONS.map((season) => (
               <GlowCard key={season.label} glow={season.statusGradient[1]} contentClassName="p-6 text-center">
-                <span className="font-body text-xs uppercase tracking-[0.2em] text-neutral-500">
+                <span className="font-body text-xs uppercase tracking-[0.2em] text-neutral-400">
                   {season.label}
                 </span>
                 <p className="mt-2 font-title font-bold text-2xl text-neutral-100">{season.title}</p>
@@ -201,7 +201,7 @@ export default function Home() {
                   >
                     {season.status}
                   </GradientText>
-                  <p className="mt-1.5 font-body text-xs text-neutral-600">{season.year}</p>
+                  <p className="mt-1.5 font-body text-xs text-neutral-400">{season.year}</p>
                 </div>
               </GlowCard>
             ))}
@@ -213,7 +213,7 @@ export default function Home() {
       <section className="px-6 py-20 border-t border-neutral-900">
         <div className="mx-auto max-w-5xl">
           <Reveal active={contentUnlocked} className="mx-auto max-w-3xl text-center">
-            <div className="flex items-center justify-center gap-2 text-neutral-500">
+            <div className="flex items-center justify-center gap-2 text-neutral-400">
               <Compass size={16} strokeWidth={1.75} />
               <span className="font-body text-xs uppercase tracking-[0.2em]">
                 Temporada 1 · Expresso
@@ -237,7 +237,7 @@ export default function Home() {
       <section className="px-6 py-20 border-t border-neutral-900">
         <div className="mx-auto max-w-3xl text-center">
           <Reveal active={contentUnlocked} className="flex flex-col items-center">
-            <ScrollText size={22} strokeWidth={1.5} className="text-neutral-500" />
+            <ScrollText size={22} strokeWidth={1.5} className="text-neutral-400" />
             <h2 className="mt-3 font-title font-bold text-[35px] md:text-[41px]">O Livro</h2>
             <p className="mt-5 font-body text-neutral-400 leading-relaxed">
               Um chamado geral reúne quatro Vigias na Última Cidade para escoltar uma missão
@@ -260,7 +260,7 @@ export default function Home() {
       {/* CONVITE: jogar ou assistir */}
       <section className="px-6 py-24 border-t border-neutral-900">
         <Reveal active={contentUnlocked} className="mx-auto max-w-2xl flex flex-col items-center text-center">
-          <Flame size={22} strokeWidth={1.5} className="text-neutral-500" />
+          <Flame size={22} strokeWidth={1.5} className="text-neutral-400" />
           <h2 className="mt-3 font-title font-bold text-2xl md:text-3xl">
             Venha para a mesa
           </h2>

@@ -18,7 +18,7 @@ function AbilityTile({ ability, cost, busy, blocked, onUse }: { ability: Ability
       className="vtt-round group flex w-[72px] shrink-0 flex-col items-center gap-1 rounded-[3px] border border-white/10 bg-white/[0.03] px-1 py-1.5 text-center transition-colors hover:border-white/40 active:scale-[0.97] disabled:opacity-35 short:w-[60px] short:py-1">
       <GameIcon icon={ability.abilities.icon} element={abilityElement(ability.abilities.definition)} kind={kind} />
       <span className="w-full truncate font-body text-[11px] leading-tight text-neutral-200">{ability.abilities.name}</span>
-      <span className="font-body text-[10px] tabular-nums text-sky-300/80">{cost} PE</span>
+      <span className="font-body text-[11px] tabular-nums text-sky-300/80">{cost} PE</span>
     </button>
   )
 }
@@ -73,10 +73,10 @@ export default function VttActionPanel({ target, actorSide = 'aliado', actorLabe
       {/* Alvo e quem age */}
       <div className="flex w-28 shrink-0 flex-col justify-between gap-1 short:w-24">
         <div className="min-w-0">
-          <p className="font-body text-[10px] uppercase tracking-[0.14em] text-neutral-500">{hostileTarget ? 'Atacar' : 'Apoiar'}</p>
+          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-neutral-500">{hostileTarget ? 'Atacar' : 'Apoiar'}</p>
           <p className="truncate font-title text-sm text-white">{target.label}</p>
         </div>
-        <p className="truncate font-body text-[10px] text-neutral-500">{usable.length}/{ready.length} prontas · {actorLabel}</p>
+        <p className="truncate font-body text-[11px] text-neutral-500">{usable.length}/{ready.length} prontas · {actorLabel}</p>
         <button onClick={onClose} className="vtt-round self-start font-body text-[11px] uppercase tracking-wider text-neutral-400 hover:text-white">Fechar</button>
       </div>
 
@@ -98,7 +98,7 @@ export default function VttActionPanel({ target, actorSide = 'aliado', actorLabe
             className="vtt-round flex items-center justify-between gap-2 rounded-[3px] border border-violet-400/50 bg-violet-500/10 px-2.5 py-1.5 text-left font-body text-xs text-violet-100 transition-colors hover:border-violet-300 disabled:opacity-40"
           >
             <span className="whitespace-nowrap">Ataque básico</span>
-            <span className="whitespace-nowrap text-[10px] text-neutral-400">{basicAvailable ? '0 PE' : 'usado'}</span>
+            <span className="whitespace-nowrap text-[11px] text-neutral-400">{basicAvailable ? '0 PE' : 'usado'}</span>
           </button>
           {usable.length > 0 && (
             <button type="button" onClick={() => setPontoVital((v) => !v)} aria-pressed={pontoVital} title="Ponto vital: dobra o dano da próxima habilidade"
@@ -120,7 +120,7 @@ export default function VttActionPanel({ target, actorSide = 'aliado', actorLabe
             <div className="flex flex-wrap gap-1" title="Executar partículas junto com a ação">
               {particles.map((p) => (
                 <button key={p.element} type="button" onClick={() => setEstourar((v) => (v === p.element ? null : p.element))} aria-pressed={estourar === p.element}
-                  className="vtt-round rounded-[3px] border px-1.5 py-px font-body text-[10px] transition-colors"
+                  className="vtt-round rounded-[3px] border px-1.5 py-px font-body text-[11px] transition-colors"
                   style={estourar === p.element
                     ? { borderColor: 'transparent', backgroundImage: `linear-gradient(90deg, ${p.colors[0]}, ${p.colors[1]})`, color: '#0a0a0a' }
                     : { borderColor: p.colors[0], color: p.colors[0] }}>

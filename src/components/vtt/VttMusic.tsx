@@ -153,7 +153,7 @@ export default function VttMusic({ isMaster, hud }: { isMaster: boolean; hud: st
       {open && (
         <div className={'absolute right-0 top-full z-40 mt-2 w-64 border border-white/10 p-3 ' + hud}>
           <HudCorners color="rgba(255,255,255,0.45)" />
-          <p className="font-body text-[10px] uppercase tracking-[0.2em] text-neutral-500">Trilha do combate</p>
+          <p className="font-body text-[11px] uppercase tracking-[0.2em] text-neutral-500">Trilha do combate</p>
           <p className="mt-1 truncate font-body text-xs text-neutral-200">{current ?? (tracks.length ? '…' : 'Sem faixas ainda')}</p>
           {blocked && tracks.length > 0 && (
             <button onClick={sync} className="mt-2 w-full rounded-[3px] bg-white px-3 py-1.5 font-body text-xs font-semibold text-neutral-950">Ativar som</button>
@@ -165,14 +165,14 @@ export default function VttMusic({ isMaster, hud }: { isMaster: boolean; hud: st
             <input type="range" min={0} max={1} step={0.05} value={volume} aria-label="Volume da música"
               onChange={(e) => { setVolume(Number(e.target.value)); if (muted) setMuted(false) }} className="w-full accent-violet-400" />
           </div>
-          <p className="mt-1 font-body text-[10px] text-neutral-500">O volume é só seu.</p>
+          <p className="mt-1 font-body text-[11px] text-neutral-500">O volume é só seu.</p>
           {isMaster && (
             <div className="mt-3 border-t border-white/10 pt-2">
               <div className="max-h-40 overflow-y-auto">
                 {tracks.map((t) => (
                   <div key={t.id} className="flex items-center gap-2 py-0.5">
                     <span className="min-w-0 flex-1 truncate font-body text-[11px] text-neutral-300">{t.name}</span>
-                    <span className="font-body text-[10px] tabular-nums text-neutral-500">{Math.floor(Number(t.duration_s) / 60)}:{String(Math.floor(Number(t.duration_s) % 60)).padStart(2, '0')}</span>
+                    <span className="font-body text-[11px] tabular-nums text-neutral-500">{Math.floor(Number(t.duration_s) / 60)}:{String(Math.floor(Number(t.duration_s) % 60)).padStart(2, '0')}</span>
                     <button onClick={() => remove(t)} aria-label={'Remover ' + t.name} className="text-neutral-500 hover:text-red-300"><Trash2 size={12} /></button>
                   </div>
                 ))}
@@ -181,7 +181,7 @@ export default function VttMusic({ isMaster, hud }: { isMaster: boolean; hud: st
                 <Upload size={13} /> Adicionar faixas
                 <input type="file" accept="audio/*" multiple className="hidden" disabled={!!busy} onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
               </label>
-              {busy && <p className="mt-1 font-body text-[10px] text-amber-300">{busy}</p>}
+              {busy && <p className="mt-1 font-body text-[11px] text-amber-300">{busy}</p>}
             </div>
           )}
         </div>

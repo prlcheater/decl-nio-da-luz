@@ -41,7 +41,7 @@ export const VttTurnQueue = memo(function VttTurnQueue({ order, turnIndex, round
       </p>
       <ol key={round + ':' + turnIndex} className="vtt-queue flex flex-col items-start gap-1.5 short:gap-1">
         {items.map((item) => item.kind === 'round' ? (
-          <li key={item.key} className="ml-1 font-body text-[10px] uppercase tracking-widest text-neutral-500">R{item.round}</li>
+          <li key={item.key} className="ml-1 font-body text-[11px] uppercase tracking-widest text-neutral-500">R{item.round}</li>
         ) : (
           <li key={item.key}>
             <button
@@ -59,12 +59,12 @@ export const VttTurnQueue = memo(function VttTurnQueue({ order, turnIndex, round
               >
                 {item.entry.portraitUrl
                   ? <img src={item.entry.portraitUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                  : <span className="flex h-full w-full items-center justify-center font-body text-[10px] text-neutral-400">{item.entry.name.slice(0, 2).toUpperCase()}</span>}
+                  : <span className="flex h-full w-full items-center justify-center font-body text-[11px] text-neutral-400">{item.entry.name.slice(0, 2).toUpperCase()}</span>}
               </span>
               {item.current && (
                 <span className="rounded-md bg-neutral-950/80 px-1.5 py-0.5 text-left font-body text-xs leading-tight text-neutral-100 short:hidden">
                   {item.entry.name}
-                  <span className="block text-[10px] uppercase tracking-wide text-violet-300">{item.entry.mine ? 'sua vez' : 'agindo'}</span>
+                  <span className="block text-[11px] uppercase tracking-wide text-violet-300">{item.entry.mine ? 'sua vez' : 'agindo'}</span>
                 </span>
               )}
             </button>

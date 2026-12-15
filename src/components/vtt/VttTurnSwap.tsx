@@ -92,7 +92,7 @@ export function SwapMenu({ battleId, allies, pending, nameOf, hud, onError }: {
       {open && (
         <div className={'relative flex min-w-40 flex-col border border-white/10 p-1.5 ' + hud}>
           <HudCorners color="rgba(255,255,255,0.45)" />
-          <p className="px-2 pb-1 font-body text-[10px] uppercase tracking-[0.2em] text-neutral-500">Trocar turno com</p>
+          <p className="px-2 pb-1 font-body text-[11px] uppercase tracking-[0.2em] text-neutral-500">Trocar turno com</p>
           {allies.map((a) => (
             <button key={a.id} onClick={() => ask(a.id)} disabled={busy} className="px-2 py-1.5 text-left font-body text-xs text-neutral-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50">
               {a.name}

@@ -118,7 +118,7 @@ export default function VttSummary({ summary, onClose }: { summary: CombatSummar
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-2 font-body text-[11px] text-neutral-600">Pontos = dano + cura × 1,5 + dano aguentado × 0,5 (só de quem terminou de pé).</p>
+                <p className="mt-2 font-body text-[11px] text-neutral-400">Pontos = dano + cura × 1,5 + dano aguentado × 0,5 (só de quem terminou de pé).</p>
               </div>
             )}
           </>

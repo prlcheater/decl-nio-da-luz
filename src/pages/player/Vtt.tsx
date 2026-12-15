@@ -943,7 +943,7 @@ export default function Vtt() {
                       <div className="h-full bg-red-500 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
                     {/* Mestre: vida em números (3.1: inimigo não gasta energia). */}
-                    {masterView && t && <p className="mt-0.5 font-body text-[10px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV</p>}
+                    {masterView && t && <p className="mt-0.5 font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV</p>}
                     <FxRow fx={cardFx(p.id)} showEffects />
                   </div>
                   <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-7 short:w-7">
@@ -988,14 +988,14 @@ export default function Vtt() {
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-emerald-400 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
-                    {mine && t && <span className="font-body text-[10px] tabular-nums text-neutral-400">{t.hpCurrent}</span>}
+                    {mine && t && <span className="font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}</span>}
                   </div>
                   {c && (
                     <div className="mt-0.5 flex items-center gap-1.5">
                       <div className="h-1 flex-1 overflow-hidden rounded-full bg-neutral-800">
                         <div className="h-full bg-sky-400 transition-[width] duration-500" style={{ width: pct(c.ep_current, charEpMax(c)) }} />
                       </div>
-                      {mine && <span className="font-body text-[10px] tabular-nums text-neutral-400">{c.ep_current}</span>}
+                      {mine && <span className="font-body text-[11px] tabular-nums text-neutral-400">{c.ep_current}</span>}
                     </div>
                   )}
                   <FxRow fx={cardFx(p.id)} showEffects />

@@ -21,13 +21,13 @@ function Tile({ item }: { item: Item }) {
     <Link to={item.to} className="hud-tile group relative flex items-center gap-4 border border-neutral-800 bg-neutral-900/90 px-4 py-4 transition-colors duration-300"
       style={{ '--glow': item.color } as CSSProperties}>
       <HudCorners color={item.color} />
-      <span className="font-mono text-[11px] tracking-widest text-neutral-600">{item.code}</span>
+      <span className="font-mono text-[12px] tracking-widest text-neutral-400">{item.code}</span>
       <item.icon size={22} strokeWidth={1.5} style={{ color: item.color }} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-title font-semibold text-neutral-100">{item.label}</span>
         <span className="block truncate font-body text-xs text-neutral-500">{item.desc}</span>
       </span>
-      <ChevronRight size={16} className="text-neutral-600 transition-transform duration-300 group-hover:translate-x-0.5" style={{ color: item.color }} />
+      <ChevronRight size={16} className="text-neutral-500 transition-transform duration-300 group-hover:translate-x-0.5" style={{ color: item.color }} />
     </Link>
   )
 }
@@ -41,7 +41,7 @@ export default function PainelMestre() {
     <div className="character-sheet mx-auto max-w-3xl px-6 py-16">
       <Reveal trigger="mount" className="flex items-start justify-between">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">Console do mestre</p>
+          <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Console do mestre</p>
           <h1 className="font-title font-bold text-3xl text-white">Área do Mestre</h1>
           <p className="mt-1 font-body text-sm text-neutral-500">Acesso de mestre{profile ? `, ${profile.username}` : ''}.</p>
         </div>
@@ -61,7 +61,7 @@ export default function PainelMestre() {
               <Swords size={28} strokeWidth={1.5} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-violet-300/80">Sistema de combate · online</p>
+              <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-violet-300/80">Sistema de combate · online</p>
               <p className="font-title text-2xl font-bold text-white">Iniciar mesa de combate</p>
               <p className="font-body text-xs text-neutral-400">Mapa, tokens, iniciativa e ações por turno.</p>
             </div>
@@ -76,7 +76,7 @@ export default function PainelMestre() {
       <Reveal trigger="mount" delay={100} className="mt-4">
         <Link to="/player/ficha" className="hud-tile group relative flex items-center gap-4 border border-neutral-700 bg-neutral-900/90 px-4 py-4" style={{ '--glow': '#d4d4d8' } as CSSProperties}>
           <HudCorners color="#d4d4d8" />
-          <span className="font-mono text-[11px] tracking-widest text-neutral-600">00</span>
+          <span className="font-mono text-[12px] tracking-widest text-neutral-400">00</span>
           <UserRound size={22} strokeWidth={1.5} className="text-neutral-300" />
           <span className="min-w-0 flex-1">
             <span className="text-silver block font-title font-semibold">Minha ficha</span>
@@ -87,7 +87,7 @@ export default function PainelMestre() {
       </Reveal>
 
       <Reveal trigger="mount" delay={140} className="mt-8">
-        <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">Gestão</p>
+        <p className="mb-3 font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Gestão</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {ROSTER.map((item) => <Tile key={item.to} item={item} />)}
         </div>

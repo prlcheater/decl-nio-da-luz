@@ -21,7 +21,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 function VisaoGeral() {
   return (
-    <div className="mx-auto max-w-3xl space-y-5 text-center font-body text-neutral-400 leading-relaxed">
+    <div className="mx-auto max-w-2xl space-y-5 text-center font-body text-neutral-400 leading-relaxed">
       <p>
         No ano de 2220, a humanidade alcançou seu ápice civilizacional na chamada{' '}
         <span className="text-neutral-200">Era Dourada</span>. Estações espaciais majestosas
@@ -72,7 +72,7 @@ function VisaoGeral() {
 function Elementos() {
   return (
     <div className="text-center">
-      <p className="mx-auto max-w-3xl font-body text-neutral-400 leading-relaxed">
+      <p className="mx-auto max-w-2xl font-body text-neutral-400 leading-relaxed">
         Existem nove elementos primordiais que os Vigias podem controlar. Cada elemento representa
         conceitos e filosofias únicas, podendo conter variações em suas cores e funcionamento. Oito
         são conhecidos entre os elementalistas. O nono, a{' '}
@@ -84,8 +84,8 @@ function Elementos() {
           <GlowCard key={el.name} contentClassName="p-4 text-center">
             <el.icon size={20} strokeWidth={1.5} className="text-neutral-300" />
             <p className="mt-3 font-title font-semibold text-neutral-100">{el.name}</p>
-            <p className="font-body text-xs text-neutral-500 italic">{el.epithet}</p>
-            <p className="mt-2 font-body text-xs text-neutral-500 leading-relaxed">{el.desc}</p>
+            <p className="font-body text-xs text-neutral-400 italic">{el.epithet}</p>
+            <p className="mt-2 font-body text-xs text-neutral-400 leading-relaxed">{el.desc}</p>
             {el.restricted && (
               <p className="mt-2 font-body text-[12px] uppercase tracking-wider text-neutral-400">
                 Elemento restrito
@@ -101,7 +101,7 @@ function Elementos() {
 function Classes() {
   return (
     <div className="text-center">
-      <p className="mx-auto max-w-3xl font-body text-neutral-400 leading-relaxed">
+      <p className="mx-auto max-w-2xl font-body text-neutral-400 leading-relaxed">
         O sistema oferece cinco classes especializadas, cada uma com funções táticas distintas em
         campo.
       </p>
@@ -110,7 +110,7 @@ function Classes() {
           <GlowCard key={c.name} contentClassName="p-5 text-center">
             <c.icon size={20} strokeWidth={1.5} className="text-neutral-300" />
             <p className="mt-3 font-title font-semibold text-neutral-100">{c.name}</p>
-            <p className="mt-1.5 font-body text-sm text-neutral-500 leading-relaxed">{c.desc}</p>
+            <p className="mt-1.5 font-body text-sm text-neutral-400 leading-relaxed">{c.desc}</p>
           </GlowCard>
         ))}
       </div>
@@ -123,7 +123,7 @@ function Sistema() {
     <div className="space-y-10 text-center">
       <div>
         <SectionTitle>Traços</SectionTitle>
-        <p className="mx-auto mt-2 max-w-3xl font-body text-sm text-neutral-500 leading-relaxed">
+        <p className="mx-auto mt-2 max-w-2xl font-body text-sm text-neutral-400 leading-relaxed">
           Os atributos fundamentais que definem as capacidades do personagem. Máximo base de 10
           pontos (pode ultrapassar através de bônus de perícias passivas).
         </p>
@@ -131,7 +131,7 @@ function Sistema() {
           {TRAITS.map((t) => (
             <GlowCard key={t.name} contentClassName="p-5 text-center">
               <p className="font-title font-semibold text-neutral-100">{t.name}</p>
-              <p className="mt-1.5 font-body text-sm text-neutral-500 leading-relaxed">{t.desc}</p>
+              <p className="mt-1.5 font-body text-sm text-neutral-400 leading-relaxed">{t.desc}</p>
             </GlowCard>
           ))}
         </div>
@@ -139,7 +139,7 @@ function Sistema() {
 
       <div>
         <SectionTitle>Sistema de Dados</SectionTitle>
-        <p className="mx-auto mt-2 max-w-3xl font-body text-sm text-neutral-500 leading-relaxed">
+        <p className="mx-auto mt-2 max-w-2xl font-body text-sm text-neutral-400 leading-relaxed">
           O sistema utiliza dados de 20 faces (d20), com mecânicas escalonadas de acordo com os
           valores dos Traços.
         </p>
@@ -152,7 +152,7 @@ function Sistema() {
           ].map((row) => (
             <GlowCard key={row.range} contentClassName="p-5 text-center">
               <p className="font-title font-semibold text-neutral-100">{row.range}</p>
-              <p className="mt-1.5 font-body text-sm text-neutral-500">{row.roll}</p>
+              <p className="mt-1.5 font-body text-sm text-neutral-400">{row.roll}</p>
             </GlowCard>
           ))}
         </div>
@@ -163,7 +163,7 @@ function Sistema() {
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <GlowCard contentClassName="p-5 text-center">
             <p className="font-title font-semibold text-neutral-100">Progressão e Experiência</p>
-            <ul className="mt-2 space-y-1 font-body text-sm text-neutral-500 leading-relaxed">
+            <ul className="mt-2 space-y-1 font-body text-sm text-neutral-400 leading-relaxed">
               <li>Nível máximo: 125</li>
               <li>Experiência concedida pelo mestre após marcos importantes da campanha</li>
               <li>Crescimento progressivo, baseado na narrativa principal</li>
@@ -171,21 +171,21 @@ function Sistema() {
           </GlowCard>
           <GlowCard contentClassName="p-5 text-center">
             <p className="font-title font-semibold text-neutral-100">Energia</p>
-            <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">
+            <p className="mt-2 font-body text-sm text-neutral-400 leading-relaxed">
               Recurso vital que permite aos Vigias manipularem seus elementos, convertida em
               energia elemental para o uso de habilidades.
             </p>
           </GlowCard>
           <GlowCard contentClassName="p-5 text-center">
             <p className="font-title font-semibold text-neutral-100">Penalidades</p>
-            <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">
+            <p className="mt-2 font-body text-sm text-neutral-400 leading-relaxed">
               Debuffs situacionais do mestre que afetam rolagens — Lentidão, Pavor, Sufocamento e
               outros status negativos contextuais.
             </p>
           </GlowCard>
           <GlowCard contentClassName="p-5 text-center">
             <p className="font-title font-semibold text-neutral-100">Perícias Passivas</p>
-            <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">
+            <p className="mt-2 font-body text-sm text-neutral-400 leading-relaxed">
               Habilidades passivas desbloqueadas ao longo da campanha, distribuídas uniformemente
               entre os jogadores conforme o caminho de cada um.
             </p>
@@ -225,7 +225,7 @@ function Ficha() {
       {sections.map((section) => (
         <GlowCard key={section.title} contentClassName="p-5 text-center">
           <p className="font-title font-semibold text-neutral-100">{section.title}</p>
-          <ul className="mt-2 space-y-1 font-body text-sm text-neutral-500 leading-relaxed">
+          <ul className="mt-2 space-y-1 font-body text-sm text-neutral-400 leading-relaxed">
             {section.items.map((item) => (
               <li key={item}>{item}</li>
             ))}

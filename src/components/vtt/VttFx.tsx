@@ -50,7 +50,7 @@ export const FxRow = memo(function FxRow({ fx, showEffects }: { fx: ParticipantF
         const info = elementInfo(slug)
         const Icon = info.icon
         return (
-          <span key={'p' + slug} title={`Partículas de ${info.name}: ${n}`} className="flex items-center gap-0.5 rounded-full border bg-neutral-950 px-1 py-px font-body text-[10px] font-semibold tabular-nums" style={{ borderColor: info.colors[0], color: info.colors[0] }}>
+          <span key={'p' + slug} title={`Partículas de ${info.name}: ${n}`} className="flex items-center gap-0.5 rounded-full border bg-neutral-950 px-1 py-px font-body text-[11px] font-semibold tabular-nums" style={{ borderColor: info.colors[0], color: info.colors[0] }}>
             {Icon && <Icon size={11} />}{n}
           </span>
         )
@@ -67,7 +67,7 @@ export const FxRow = memo(function FxRow({ fx, showEffects }: { fx: ParticipantF
       {effects.map((e) => {
         const l = effectLabel(e)
         return (
-          <span key={e.id} className="rounded-full bg-neutral-900 px-1.5 py-px font-body text-[10px]" style={{ color: l.color, boxShadow: `inset 0 0 0 1px ${l.color}55` }}>
+          <span key={e.id} className="rounded-full bg-neutral-900 px-1.5 py-px font-body text-[11px]" style={{ color: l.color, boxShadow: `inset 0 0 0 1px ${l.color}55` }}>
             {l.text}{e.kind === 'condicao' && (e.stacks ?? 1) > 1 ? ` ×${e.stacks}` : ''}
             {e.remaining_turns ? <span className="ml-1 text-neutral-500">{e.remaining_turns}t</span> : null}
           </span>

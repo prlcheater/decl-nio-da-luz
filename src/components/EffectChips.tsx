@@ -19,7 +19,7 @@ const KIND: Record<EffectKind, { Icon: LucideIcon; color: string }> = {
 
 function Chip({ Icon, color, label, detail }: { Icon: LucideIcon; color: string; label: string; detail?: string | null }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-body text-[11px] leading-5" style={{ borderColor: color + '55', color, backgroundColor: color + '12' }}>
+    <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-body text-[12px] leading-5" style={{ borderColor: color + '55', color, backgroundColor: color + '12' }}>
       <Icon size={12} strokeWidth={2.25} aria-hidden />
       <span className="text-neutral-100">{label}</span>
       {detail && <span className="opacity-80">{detail}</span>}

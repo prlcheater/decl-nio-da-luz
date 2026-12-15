@@ -40,7 +40,7 @@ function Portrait({ lore, size }: { lore: Lore; size: number }) {
 
 function UpdatedBadge() {
   return (
-    <span className="lore-new absolute -right-2 -top-2 z-10 rounded-[3px] border border-amber-300/80 bg-amber-400 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-neutral-950">
+    <span className="lore-new absolute -right-2 -top-2 z-10 rounded-[3px] border border-amber-300/80 bg-amber-400 px-2 py-0.5 font-mono text-[12px] font-bold uppercase tracking-widest text-neutral-950">
       Atualizado
     </span>
   )
@@ -62,15 +62,15 @@ function LoreCard({ lore, active, onClick }: { lore: Lore; active: boolean; onCl
       {isToday(lore.lore_updated_at) && !lore.mine && <UpdatedBadge />}
       <Portrait lore={lore} size={84} />
       <p className="mt-3 font-title text-lg font-bold text-white">{lore.name}</p>
-      {lore.title && <p className="font-body text-[11px] text-neutral-500">{lore.title}</p>}
-      <p className="mt-1 flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: a }}>
+      {lore.title && <p className="font-body text-[12px] text-neutral-500">{lore.title}</p>}
+      <p className="mt-1 flex items-center gap-1 font-mono text-[12px] uppercase tracking-[0.25em]" style={{ color: a }}>
         {Icon && <Icon size={12} />} {info.name || 'Sem elemento'}
       </p>
       <p className="mt-3 line-clamp-5 font-body text-xs leading-relaxed text-neutral-400">
         {lore.lore?.trim() || 'Esta história ainda não foi escrita.'}
       </p>
-      {lore.mine && <span className="mt-auto pt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-600">Sua lore</span>}
-      {active && <span className="mt-auto pt-3 font-mono text-[10px] uppercase tracking-widest" style={{ color: a }}>Toque para ler</span>}
+      {lore.mine && <span className="mt-auto pt-3 font-mono text-[12px] uppercase tracking-widest text-neutral-400">Sua lore</span>}
+      {active && <span className="mt-auto pt-3 font-mono text-[12px] uppercase tracking-widest" style={{ color: a }}>Toque para ler</span>}
     </button>
   )
 }
@@ -93,14 +93,14 @@ function LoreModal({ lore, onClose }: { lore: Lore; onClose: () => void }) {
           <Portrait lore={lore} size={64} />
           <div className="min-w-0 flex-1">
             <p className="font-title text-2xl font-bold text-white">{lore.name}</p>
-            <p className="font-mono text-[11px] uppercase tracking-[0.25em]" style={{ color: a }}>{info.name || 'Sem elemento'}{lore.title ? ' · ' + lore.title : ''}</p>
+            <p className="font-mono text-[12px] uppercase tracking-[0.25em]" style={{ color: a }}>{info.name || 'Sem elemento'}{lore.title ? ' · ' + lore.title : ''}</p>
           </div>
           <button onClick={onClose} aria-label="Fechar" className="text-neutral-500 hover:text-white"><X size={20} /></button>
         </div>
         <div className="overflow-y-auto px-6 py-5">
           <p className="whitespace-pre-line font-body text-sm leading-relaxed text-neutral-300">{lore.lore?.trim() || 'Esta história ainda não foi escrita.'}</p>
           {lore.lore_updated_at && (
-            <p className="mt-6 font-mono text-[10px] uppercase tracking-widest text-neutral-600">
+            <p className="mt-6 font-mono text-[12px] uppercase tracking-widest text-neutral-400">
               Atualizada em {new Date(lore.lore_updated_at).toLocaleDateString('pt-BR')}
             </p>
           )}
@@ -154,7 +154,7 @@ export default function LoresDoVerso() {
         <ArrowLeft size={14} /> Voltar
       </Link>
       <Reveal trigger="mount">
-        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">Arquivo da Última Cidade</p>
+        <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Arquivo da Última Cidade</p>
         <h1 className="font-title text-3xl font-bold text-white">Lores do Verso</h1>
         <p className="mt-1 font-body text-sm text-neutral-500">
           As histórias dos elementalistas da mesa.

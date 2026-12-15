@@ -17,7 +17,7 @@ function Tile({ item }: { item: Item }) {
     <Link to={item.to} className="hud-tile group relative flex items-center gap-4 border border-neutral-800 bg-neutral-900/90 px-4 py-4 transition-colors duration-300"
       style={{ '--glow': item.color } as CSSProperties}>
       <HudCorners color={item.color} />
-      <span className="font-mono text-[11px] tracking-widest text-neutral-600">{item.code}</span>
+      <span className="font-mono text-[12px] tracking-widest text-neutral-400">{item.code}</span>
       <item.icon size={22} strokeWidth={1.5} style={{ color: item.color }} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-title font-semibold text-neutral-100">{item.label}</span>
@@ -38,7 +38,7 @@ export default function PainelJogador() {
     <div className="character-sheet mx-auto max-w-3xl px-6 py-16">
       <Reveal trigger="mount" className="flex items-start justify-between">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">Terminal do elementalista</p>
+          <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Terminal do elementalista</p>
           <h1 className="font-title font-bold text-3xl text-white">Área do Player</h1>
           <p className="mt-1 font-body text-sm text-neutral-500">Bem-vindo{profile ? `, ${profile.username}` : ''}.</p>
         </div>
@@ -57,7 +57,7 @@ export default function PainelJogador() {
               <Swords size={28} strokeWidth={1.5} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-violet-300/80">Sistema de combate</p>
+              <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-violet-300/80">Sistema de combate</p>
               <p className="font-title text-2xl font-bold text-white">Mesa de combate</p>
               <p className="font-body text-xs text-neutral-400">Entre quando o mestre abrir o combate.</p>
             </div>
