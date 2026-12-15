@@ -182,13 +182,13 @@ export default function VttSetup({ mode, battleId, onDone }: { mode: 'create' | 
                   </button>
                 )}
               </div>
-              {characters.length === 0 && <p className="mt-2 font-body text-xs text-neutral-600">Nenhuma ficha ativa.</p>}
+              {characters.length === 0 && <p className="mt-2 font-body text-xs text-neutral-500">Nenhuma ficha ativa.</p>}
               <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-3">
                 {characters.map((c) => {
                   const on = selectedChars.includes(c.id)
                   return (
                     <button key={c.id} type="button" onClick={() => toggleChar(c.id)} aria-pressed={on} title={`${c.name} · Nv. ${c.level}`} className="flex flex-col items-center gap-1.5">
-                      <span className={'relative h-16 w-16 rounded-[3px] bg-neutral-900 p-1 transition ' + (on ? 'vtt-pick-on text-sky-400' : 'opacity-55 grayscale hover:opacity-90 text-neutral-600')}>
+                      <span className={'relative h-16 w-16 rounded-[3px] bg-neutral-900 p-1 transition ' + (on ? 'vtt-pick-on text-sky-400' : 'opacity-55 grayscale hover:opacity-90 text-neutral-500')}>
                         <span className="block h-full w-full overflow-hidden rounded-[2px]"><Portrait url={c.portrait_url} name={c.name} /></span>
                         <HudCorners color="currentColor" />
                         {on && <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-[2px] bg-sky-400 text-neutral-950"><Check size={13} strokeWidth={3} /></span>}
@@ -202,13 +202,13 @@ export default function VttSetup({ mode, battleId, onDone }: { mode: 'create' | 
 
             <section>
               <p className="font-body text-sm text-neutral-300">Inimigos <span className="text-neutral-500">({totalEnemies})</span></p>
-              {enemyTemplates.length === 0 && <p className="mt-2 font-body text-xs text-neutral-600">Nenhum inimigo cadastrado.</p>}
+              {enemyTemplates.length === 0 && <p className="mt-2 font-body text-xs text-neutral-500">Nenhum inimigo cadastrado.</p>}
               <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-3">
                 {enemyTemplates.map((en) => {
                   const n = enemyCounts[en.id] ?? 0
                   return (
                     <div key={en.id} className="relative flex flex-col items-center gap-1.5">
-                      <button type="button" onClick={() => addCopies(en.id, 1)} title={`${en.name} · ${ENEMY_TIER_CONFIG[en.tier].label} Nv. ${en.level} (toque para somar)`} className={'relative h-16 w-16 rounded-[3px] bg-neutral-900 p-1 transition ' + (n ? 'vtt-pick-on ' + TIER_TEXT[en.tier] : 'opacity-55 grayscale hover:opacity-90 text-neutral-600')}>
+                      <button type="button" onClick={() => addCopies(en.id, 1)} title={`${en.name} · ${ENEMY_TIER_CONFIG[en.tier].label} Nv. ${en.level} (toque para somar)`} className={'relative h-16 w-16 rounded-[3px] bg-neutral-900 p-1 transition ' + (n ? 'vtt-pick-on ' + TIER_TEXT[en.tier] : 'opacity-55 grayscale hover:opacity-90 text-neutral-500')}>
                         <span className="block h-full w-full overflow-hidden rounded-[2px]"><Portrait url={en.portrait_url} name={en.name} /></span>
                         <HudCorners color="currentColor" />
                       </button>
@@ -221,7 +221,7 @@ export default function VttSetup({ mode, battleId, onDone }: { mode: 'create' | 
                         </>
                       )}
                       <span className={'w-full truncate text-center font-body text-[12px] ' + (n ? 'text-white' : 'text-neutral-500')}>{en.name}</span>
-                      <span className="-mt-1 font-body text-[12px] text-neutral-600">{ENEMY_TIER_CONFIG[en.tier].label}</span>
+                      <span className="-mt-1 font-body text-[12px] text-neutral-500">{ENEMY_TIER_CONFIG[en.tier].label}</span>
                     </div>
                   )
                 })}

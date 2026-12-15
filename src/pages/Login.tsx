@@ -66,7 +66,7 @@ export default function Login() {
               placeholder="ex: Veigas Di Cadmus"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body text-neutral-100 placeholder:text-neutral-600 transition-colors duration-300 focus:border-neutral-500 focus:outline-none"
+              className="w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body text-neutral-100 placeholder:text-neutral-500 transition-colors duration-300 focus:border-neutral-500 focus:outline-none"
               autoComplete="username"
               required
             />
@@ -88,7 +88,7 @@ export default function Login() {
               placeholder="••••"
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              className="w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body tracking-[0.5em] text-neutral-100 placeholder:tracking-normal placeholder:text-neutral-600 transition-colors duration-300 focus:border-neutral-500 focus:outline-none"
+              className="w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body tracking-[0.5em] text-neutral-100 placeholder:tracking-normal placeholder:text-neutral-500 transition-colors duration-300 focus:border-neutral-500 focus:outline-none"
               autoComplete="current-password"
               required
             />

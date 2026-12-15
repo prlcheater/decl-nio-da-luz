@@ -21,13 +21,13 @@ function Tile({ item }: { item: Item }) {
     <Link to={item.to} className="hud-tile group relative flex items-center gap-4 border border-neutral-800 bg-neutral-900/90 px-4 py-4 transition-colors duration-300"
       style={{ '--glow': item.color } as CSSProperties}>
       <HudCorners color={item.color} />
-      <span className="font-mono text-[11px] tracking-widest text-neutral-600">{item.code}</span>
+      <span className="font-mono text-[11px] tracking-widest text-neutral-500">{item.code}</span>
       <item.icon size={22} strokeWidth={1.5} style={{ color: item.color }} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-title font-semibold text-neutral-100">{item.label}</span>
         <span className="block truncate font-body text-xs text-neutral-500">{item.desc}</span>
       </span>
-      <ChevronRight size={16} className="text-neutral-600 transition-transform duration-300 group-hover:translate-x-0.5" style={{ color: item.color }} />
+      <ChevronRight size={16} className="text-neutral-500 transition-transform duration-300 group-hover:translate-x-0.5" style={{ color: item.color }} />
     </Link>
   )
 }
@@ -76,7 +76,7 @@ export default function PainelMestre() {
       <Reveal trigger="mount" delay={100} className="mt-4">
         <Link to="/player/ficha" className="hud-tile group relative flex items-center gap-4 border border-neutral-700 bg-neutral-900/90 px-4 py-4" style={{ '--glow': '#d4d4d8' } as CSSProperties}>
           <HudCorners color="#d4d4d8" />
-          <span className="font-mono text-[11px] tracking-widest text-neutral-600">00</span>
+          <span className="font-mono text-[11px] tracking-widest text-neutral-500">00</span>
           <UserRound size={22} strokeWidth={1.5} className="text-neutral-300" />
           <span className="min-w-0 flex-1">
             <span className="text-silver block font-title font-semibold">Minha ficha</span>

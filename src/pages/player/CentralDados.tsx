@@ -112,7 +112,7 @@ export default function CentralDados() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-body text-sm text-neutral-200">{r.character_name ?? r.username}</p>
                 <p className="truncate font-body text-[12px] text-neutral-500">{r.label}{diff ? ' · ' + diff.label : ''} · {r.kind === 'teste' ? 'teste' : 'livre'} · {r.source === 'enemy' ? 'inimigo' : r.source === 'npc' ? 'NPC' : 'jogador'} · {timeAgo(r.created_at)}</p>
-                {r.rolls.length > 0 && <p className="truncate font-body text-[12px] text-neutral-600">[{r.rolls.join(', ')}]{r.modifier !== 0 ? ' · mod ' + (r.modifier > 0 ? '+' : '') + r.modifier : ''}</p>}
+                {r.rolls.length > 0 && <p className="truncate font-body text-[12px] text-neutral-500">[{r.rolls.join(', ')}]{r.modifier !== 0 ? ' · mod ' + (r.modifier > 0 ? '+' : '') + r.modifier : ''}</p>}
               </div>
               <p className={'font-title text-xl font-bold ' + color}>{r.total}</p>
             </GlowCard>

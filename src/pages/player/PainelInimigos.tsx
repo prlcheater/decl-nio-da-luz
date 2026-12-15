@@ -8,7 +8,7 @@ import GlowCard from '@/components/GlowCard'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, type EnemyTier } from '@/lib/diceEngine'
 
 const inputClass =
-  'w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 font-body text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-500 focus:outline-none'
+  'w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 font-body text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none'
 const labelClass = 'mb-1.5 block font-body text-xs uppercase tracking-wide text-neutral-500'
 
 type EnemyRow = {
@@ -50,7 +50,7 @@ function EnemyCard({ enemy }: { enemy: EnemyRow }) {
             <img src={enemy.portrait_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
-              <UserRound size={20} strokeWidth={1.25} className="text-neutral-600" />
+              <UserRound size={20} strokeWidth={1.25} className="text-neutral-500" />
             </div>
           )}
         </div>
@@ -139,7 +139,7 @@ function AddEnemyCard({
             ))}
           </select>
         </div>
-        <p className="font-body text-xs text-neutral-600">Retrato, traços e habilidades você define na ficha dele, depois de criar.</p>
+        <p className="font-body text-xs text-neutral-500">Retrato, traços e habilidades você define na ficha dele, depois de criar.</p>
         {error && <p className="font-body text-sm text-red-400">{error}</p>}
         <div className="flex gap-2">
           <button onClick={submit} disabled={submitting} className="flex-1 rounded bg-white py-2 font-body text-sm font-semibold text-neutral-950 disabled:opacity-50">
@@ -184,16 +184,16 @@ function InstanceCard({
           <p className="font-body text-xs text-neutral-500">{enemy.name} · {ENEMY_TIER_CONFIG[enemy.tier].label} · Nv. {enemy.level}</p>
         </div>
         {instance.status === 'defeated' && (
-          <span className="flex items-center gap-1 font-body text-[12px] uppercase tracking-wide text-neutral-600">
+          <span className="flex items-center gap-1 font-body text-[12px] uppercase tracking-wide text-neutral-500">
             <Skull size={12} strokeWidth={1.75} /> Derrotado
           </span>
         )}
       </div>
 
       <p className="mt-2 font-body text-sm text-neutral-300">
-        PV {instance.hp_current} <span className="text-neutral-600">/ {hpMax}</span>
+        PV {instance.hp_current} <span className="text-neutral-500">/ {hpMax}</span>
         <span className="mx-2 text-neutral-700">·</span>
-        PE {instance.ep_current} <span className="text-neutral-600">/ {epMax}</span>
+        PE {instance.ep_current} <span className="text-neutral-500">/ {epMax}</span>
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -211,7 +211,7 @@ function InstanceCard({
         <button onClick={onToggleDefeated} className="font-body text-[12px] text-neutral-500 hover:text-white">
           {instance.status === 'defeated' ? 'Reativar' : 'Marcar derrotado'}
         </button>
-        <button onClick={onRemove} className="ml-auto flex items-center gap-1 font-body text-[12px] text-neutral-600 hover:text-red-400">
+        <button onClick={onRemove} className="ml-auto flex items-center gap-1 font-body text-[12px] text-neutral-500 hover:text-red-400">
           <Trash2 size={11} strokeWidth={1.75} /> Remover
         </button>
       </div>
@@ -330,7 +330,7 @@ export default function PainelInimigos() {
           </div>
         )}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {instances.length === 0 && <p className="font-body text-sm text-neutral-600">Nenhum inimigo instanciado ainda.</p>}
+          {instances.length === 0 && <p className="font-body text-sm text-neutral-500">Nenhum inimigo instanciado ainda.</p>}
           {instances.map((instance) => {
             const enemy = enemies.find((en) => en.id === instance.enemy_id)
             if (!enemy) return null

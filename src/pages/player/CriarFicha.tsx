@@ -9,7 +9,7 @@ import Reveal from '@/components/Reveal'
 type RefRow = { id: string; name: string }
 
 const inputClass =
-  'w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body text-neutral-100 placeholder:text-neutral-600 transition-colors duration-300 focus:border-neutral-500 focus:outline-none'
+  'w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body text-neutral-100 placeholder:text-neutral-500 transition-colors duration-300 focus:border-neutral-500 focus:outline-none'
 const labelClass = 'mb-1.5 block font-body text-xs uppercase tracking-wide text-neutral-500'
 
 export default function CriarFicha({ mode = 'player' }: { mode?: 'player' | 'self' | 'npc' }) {
@@ -210,7 +210,7 @@ export default function CriarFicha({ mode = 'player' }: { mode?: 'player' | 'sel
               onChange={(e) => setLevel(Math.min(MAX_LEVEL, Math.max(1, Number(e.target.value) || 1)))}
               className={inputClass}
             />
-            <p className="mt-1.5 font-body text-xs text-neutral-600">
+            <p className="mt-1.5 font-body text-xs text-neutral-500">
               PV e PE iniciais são calculados automaticamente pelo nível ({calculateHpMax({ resistance: 0, level })} PV / {calculateEpMax({ intellect: 0, level })} PE).
             </p>
           </div>

@@ -69,7 +69,7 @@ function LoreCard({ lore, active, onClick }: { lore: Lore; active: boolean; onCl
       <p className="mt-3 line-clamp-5 font-body text-xs leading-relaxed text-neutral-400">
         {lore.lore?.trim() || 'Esta história ainda não foi escrita.'}
       </p>
-      {lore.mine && <span className="mt-auto pt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-600">Sua lore</span>}
+      {lore.mine && <span className="mt-auto pt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-500">Sua lore</span>}
       {active && <span className="mt-auto pt-3 font-mono text-[10px] uppercase tracking-widest" style={{ color: a }}>Toque para ler</span>}
     </button>
   )
@@ -100,7 +100,7 @@ function LoreModal({ lore, onClose }: { lore: Lore; onClose: () => void }) {
         <div className="overflow-y-auto px-6 py-5">
           <p className="whitespace-pre-line font-body text-sm leading-relaxed text-neutral-300">{lore.lore?.trim() || 'Esta história ainda não foi escrita.'}</p>
           {lore.lore_updated_at && (
-            <p className="mt-6 font-mono text-[10px] uppercase tracking-widest text-neutral-600">
+            <p className="mt-6 font-mono text-[10px] uppercase tracking-widest text-neutral-500">
               Atualizada em {new Date(lore.lore_updated_at).toLocaleDateString('pt-BR')}
             </p>
           )}
