@@ -42,7 +42,7 @@ export default function PainelMestre() {
       <Reveal trigger="mount" className="flex items-start justify-between">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">Console do mestre</p>
-          <h1 className="font-title font-bold text-h2 md:text-h1 text-white">Área do Mestre</h1>
+          <h1 className="font-title font-bold text-3xl text-white">Área do Mestre</h1>
           <p className="mt-1 font-body text-sm text-neutral-500">Acesso de mestre{profile ? `, ${profile.username}` : ''}.</p>
         </div>
         <button onClick={signOut} className="flex items-center gap-1.5 font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-neutral-300">

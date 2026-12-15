@@ -77,12 +77,16 @@ p { text-wrap: pretty; }
   background-color: #f7f7f7;
 }
 
-/* 3.4: botão com borda é o secundário (contorno), não mais um segundo botão branco.
-   Assim cada tela tem um só botão branco e a hierarquia fica clara. */
-:where(button, a)[class*='rounded'][class*='border-neutral-']:not(.character-sheet *):not(.vtt-root *):not([role='tab']):hover,
-:where(button, a)[class*='rounded'][class*='border-white/']:not(.character-sheet *):not(.vtt-root *):not([role='tab']):hover {
-  border-color: #c4b5fd;
-  color: #fff;
+:where(button, a)[class*='rounded'][class*='border-neutral-']:not(.character-sheet *):not(.vtt-root *),
+:where(button, a)[class*='rounded'][class*='border-white/']:not(.character-sheet *):not(.vtt-root *) {
+  background-color: #ececec;
+  border-color: #d9d9d9 !important;
+  color: #0a0a0a !important;
+  box-shadow: none;
+}
+:where(button, a)[class*='rounded'][class*='border-neutral-']:not(.character-sheet *):not(.vtt-root *):hover,
+:where(button, a)[class*='rounded'][class*='border-white/']:not(.character-sheet *):not(.vtt-root *):hover {
+  background-color: #f7f7f7;
 }
 
 /* Card: sem sombra parada; no hover, brilho fino nas laterais na cor do conteúdo (--glow). */

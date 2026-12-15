@@ -103,7 +103,7 @@ export default function PainelElementalistas({ npc = false }: { npc?: boolean })
     <div className="character-sheet mx-auto max-w-4xl px-6 py-16">
       <Reveal trigger="mount" className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-title font-bold text-h2 md:text-h1">{npc ? 'Personagens do Mundo (NPCs)' : 'Elementalistas'}</h1>
+          <h1 className="font-title font-bold text-3xl">{npc ? 'Personagens do Mundo (NPCs)' : 'Elementalistas'}</h1>
           <p className="mt-2 font-body text-neutral-400">{npc ? 'Gerencie personagens sem login, usando todos os recursos da ficha.' : 'Crie, edite ou remova as fichas vinculadas aos jogadores.'}</p>
         </div>
         <Link to="/player/mestre" className="font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-white">

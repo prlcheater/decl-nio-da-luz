@@ -276,7 +276,7 @@ export default function FichaInimigo() {
                 </div>
               ) : (
                 <>
-                  <h1 className="font-title font-bold text-h2 md:text-h1 text-neutral-100">{enemy.name}</h1>
+                  <h1 className="font-title font-bold text-3xl text-neutral-100">{enemy.name}</h1>
                   <button
                     onClick={() => {
                       setNameDraft(enemy.name)

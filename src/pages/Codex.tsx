@@ -269,7 +269,7 @@ export default function Codex() {
     <div className="px-6 pt-16 pb-24">
       <div className="mx-auto max-w-6xl">
         <div className="fade-up">
-          <h1 className="font-title font-bold text-h2 md:text-h1 text-white">Códice</h1>
+          <h1 className="font-title font-bold text-h1 text-white">Códice</h1>
           <p className="mt-3 max-w-[65ch] font-body text-neutral-300">
             Enciclopédia navegável do universo — construída a partir do manual do jogador de
             Declínio da Luz.

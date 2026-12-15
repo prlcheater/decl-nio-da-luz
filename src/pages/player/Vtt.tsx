@@ -744,7 +744,7 @@ export default function Vtt() {
     return (
       <div className="mx-auto max-w-2xl px-6 py-24 text-center">
         {summaryModal}
-        <h1 className="font-title font-bold text-h2 md:text-h1">Mesa de combate</h1>
+        <h1 className="font-title font-bold text-3xl">Mesa de combate</h1>
         <p className="mt-3 font-body text-neutral-400">Nenhum combate ativo no momento. O mestre prepara a mesa.</p>
         <Link to="/player" className="mt-6 inline-flex rounded-md bg-white px-6 py-3 font-body text-sm font-semibold text-neutral-950">Voltar</Link>
       </div>
