@@ -16,12 +16,14 @@ const SiteBackground = lazy(() => import('@/components/SiteBackground'))
 
 // Importadores nomeados: a mesma função serve ao lazy() e ao pré-carregamento.
 const loadCodex = () => import('@/pages/Codex')
+const loadLivro = () => import('@/pages/Livro')
 const loadLogin = () => import('@/pages/Login')
 const loadPlayerHome = () => import('@/pages/player/PlayerHome')
 const loadMinhaFicha = () => import('@/pages/player/MinhaFicha')
 const loadVtt = () => import('@/pages/player/Vtt')
 
 const Codex = lazy(loadCodex)
+const Livro = lazy(loadLivro)
 const Login = lazy(loadLogin)
 const PlayerHome = lazy(loadPlayerHome)
 const MinhaFicha = lazy(loadMinhaFicha)
@@ -49,7 +51,7 @@ function RoutePrefetch() {
     if (loading) return
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     if (conn?.saveData) return
-    // Visitante: só o Login (o Códice puxa o motion, que a Home evita de propósito).
+    // Visitante: só o Login (Codex e Livro puxam o motion, que a Home evita de propósito).
     const loaders = loggedIn ? [loadPlayerHome, loadMinhaFicha, loadVtt] : [loadLogin]
     const run = () => { for (const load of loaders) void load().catch(() => {}) }
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
@@ -85,8 +87,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/codice" element={<Codex />} />
             <Route path="/codex" element={<Navigate to="/codice" replace />} />
-            {/* 3.4: o Livro fica oculto até existir; o endereço volta para a Home. */}
-            <Route path="/livro" element={<Navigate to="/" replace />} />
+            <Route path="/livro" element={<Livro />} />
             <Route path="/login" element={<Login />} />
             <Route path="/player" element={guard(<PlayerHome />)} />
             <Route path="/player/painel" element={guard(<PainelJogador />)} />

@@ -13,6 +13,10 @@ const PAGES: Record<string, { title: string; description: string }> = {
     title: 'Códice',
     description: 'O Códice do Declínio da Luz: elementos, classes, regras e a história completa do mundo do RPG.',
   },
+  '/livro': {
+    title: 'Livro',
+    description: 'O Livro do Declínio da Luz: a narrativa do RPG de mesa de ficção científica, capítulo por capítulo.',
+  },
   '/login': { title: 'Entrar', description: BASE_DESC },
   '/player/lores': { title: 'Lores do Verso', description: BASE_DESC },
 }
