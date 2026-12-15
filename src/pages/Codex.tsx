@@ -14,7 +14,7 @@ const CATEGORIES = [
 type CategoryId = (typeof CATEGORIES)[number]['id']
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h3 className="font-title font-semibold text-h3 text-white">{children}</h3>
+  return <h2 className="font-title font-semibold text-h3 text-white">{children}</h2>
 }
 
 function VisaoGeral() {
