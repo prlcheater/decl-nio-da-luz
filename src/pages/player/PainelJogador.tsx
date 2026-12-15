@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BookOpenText, ChevronRight, LogOut, Swords, UserRound, type LucideIcon } from 'lucide-react'
+import { BookOpenText, ChevronRight, Clapperboard, LogOut, Swords, UserRound, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
@@ -10,6 +10,7 @@ type Item = { to: string; label: string; desc: string; icon: LucideIcon; code: s
 const ITEMS: Item[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8' },
   { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas da mesa.', icon: BookOpenText, code: '02', color: '#fbbf24' },
+  { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'Os vídeos revelados pelo mestre.', icon: Clapperboard, code: '03', color: '#c4b5fd' },
 ]
 
 function Tile({ item }: { item: Item }) {

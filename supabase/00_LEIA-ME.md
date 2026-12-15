@@ -34,6 +34,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 26 | `26_beta-3.1-musica.sql` | Trilha do combate: tabela `battle_music_tracks` e bucket `trilhas` (Storage) — Beta 3.1 | Reaplicável |
 | 27 | `27_beta-3.2-lexus.sql` | Aura vira Lexus (fichas, habilidades, itens e combate) — Beta 3.2 | Reaplicável |
 | 28 | `28_beta-3.3-lores-do-verso.sql` | Lores do Verso: carimbo `lore_updated_at` e `verse_lores()` (lore das fichas dos jogadores para todos) — Beta 3.3 | Reaplicável |
+| 29 | `29_beta-3.4-cinematicas.sql` | Cinemáticas: tabela `cinematics` (oculta → ao vivo → revelada), só o mestre cria e revela — Beta 3.4 | Reaplicável |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

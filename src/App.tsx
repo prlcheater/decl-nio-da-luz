@@ -36,6 +36,8 @@ const PainelInimigos = lazy(() => import('@/pages/player/PainelInimigos'))
 const FichaInimigo = lazy(() => import('@/pages/player/FichaInimigo'))
 const Vtt = lazy(loadVtt)
 const CentralDados = lazy(() => import('@/pages/player/CentralDados'))
+const Cinematicas = lazy(() => import('@/pages/player/Cinematicas'))
+const CinemaHost = lazy(() => import('@/components/cinema/CinemaHost'))
 
 const guard = (node: ReactNode) => <ProtectedRoute>{node}</ProtectedRoute>
 
@@ -75,6 +77,7 @@ export default function App() {
       <IconGradientDefs />
       {!inVtt && <Suspense fallback={null}><SiteBackground /></Suspense>}
       <DiceFeedHost />
+      <Suspense fallback={null}><CinemaHost /></Suspense>
       {!inVtt && <Navbar />}
       {pathname.startsWith('/player') && !inVtt && (
         <div className="fixed bottom-4 left-4 z-40">
@@ -92,6 +95,7 @@ export default function App() {
             <Route path="/player" element={guard(<PlayerHome />)} />
             <Route path="/player/painel" element={guard(<PainelJogador />)} />
             <Route path="/player/lores" element={guard(<LoresDoVerso />)} />
+            <Route path="/player/cinematicas" element={guard(<Cinematicas />)} />
             <Route path="/player/ficha" element={guard(<MinhaFicha />)} />
             <Route path="/player/ficha/criar" element={guard(<CriarFicha />)} />
             <Route path="/player/ficha/:id" element={guard(<MinhaFicha />)} />
