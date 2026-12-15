@@ -287,7 +287,7 @@ export default function PainelInimigos() {
     <div className="combat-page mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
       <Reveal className="flex items-start justify-between">
         <div>
-          <h1 className="font-title font-bold text-3xl">Inimigos</h1>
+          <h1 className="font-title font-bold text-h2 md:text-h1">Inimigos</h1>
           <p className="mt-2 font-body text-neutral-400">Fichas de inimigo e instâncias em jogo pra rastrear PV/PE durante o combate.</p>
         </div>
         <Link to="/player/mestre" className="font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-white">

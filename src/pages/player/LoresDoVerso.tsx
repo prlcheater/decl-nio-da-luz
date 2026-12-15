@@ -155,7 +155,7 @@ export default function LoresDoVerso() {
       </Link>
       <Reveal trigger="mount">
         <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">Arquivo da Última Cidade</p>
-        <h1 className="font-title text-3xl font-bold text-white">Lores do Verso</h1>
+        <h1 className="font-title text-h2 md:text-h1 font-bold text-white">Lores do Verso</h1>
         <p className="mt-1 font-body text-sm text-neutral-500">
           As histórias dos elementalistas da mesa.
           {updatedToday > 0 && <span className="text-amber-300"> {updatedToday} {updatedToday === 1 ? 'história atualizada' : 'histórias atualizadas'} hoje.</span>}

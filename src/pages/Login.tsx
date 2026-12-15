@@ -45,9 +45,16 @@ export default function Login() {
   return (
     <div className="px-6 py-16 max-w-sm mx-auto">
       <Reveal>
-        <h1 className="font-title font-bold text-3xl">Entrar</h1>
-        <p className="mt-2 font-body text-sm text-neutral-500">
+        <h1 className="font-title font-bold text-h2 md:text-h1">Entrar</h1>
+        <p className="mt-2 font-body text-sm leading-relaxed text-neutral-300">
           Use o nome do seu Elementalista e o PIN que o mestre te passou.
+        </p>
+        <p className="mt-1 font-body text-sm leading-relaxed text-neutral-400">
+          Sem PIN?{' '}
+          <a href="https://discord.gg/PkgYCgRQAc" target="_blank" rel="noopener noreferrer" className="text-violet-300 underline underline-offset-4 hover:text-white">
+            Peça ao mestre no Discord
+          </a>
+          .
         </p>
       </Reveal>
 
@@ -56,7 +63,7 @@ export default function Login() {
           <div>
             <label
               htmlFor="username"
-              className="mb-1.5 block font-body text-xs uppercase tracking-wide text-neutral-500"
+              className="mb-1.5 block font-mono text-label uppercase text-neutral-300"
             >
               Nome do Elementalista
             </label>
@@ -66,7 +73,7 @@ export default function Login() {
               placeholder="ex: Veigas Di Cadmus"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body text-neutral-100 placeholder:text-neutral-500 transition-colors duration-300 focus:border-neutral-500 focus:outline-none"
+              className="w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body text-neutral-100 placeholder:text-neutral-500 transition-colors duration-300 focus:border-violet-300 focus:outline-none"
               autoComplete="username"
               required
             />
@@ -75,7 +82,7 @@ export default function Login() {
           <div>
             <label
               htmlFor="pin"
-              className="mb-1.5 block font-body text-xs uppercase tracking-wide text-neutral-500"
+              className="mb-1.5 block font-mono text-label uppercase text-neutral-300"
             >
               PIN (4 dígitos)
             </label>
@@ -88,7 +95,7 @@ export default function Login() {
               placeholder="••••"
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              className="w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body tracking-[0.5em] text-neutral-100 placeholder:tracking-normal placeholder:text-neutral-500 transition-colors duration-300 focus:border-neutral-500 focus:outline-none"
+              className="w-full rounded border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-body tracking-[0.5em] text-neutral-100 placeholder:tracking-normal placeholder:text-neutral-500 transition-colors duration-300 focus:border-violet-300 focus:outline-none"
               autoComplete="current-password"
               required
             />

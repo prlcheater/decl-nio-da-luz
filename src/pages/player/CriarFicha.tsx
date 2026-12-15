@@ -128,7 +128,7 @@ export default function CriarFicha({ mode = 'player' }: { mode?: 'player' | 'sel
   return (
     <div className="character-sheet mx-auto max-w-lg px-6 py-16">
       <Reveal trigger="mount">
-        <h1 className="font-title font-bold text-3xl">{mode === 'self' ? 'Minha ficha' : mode === 'npc' ? 'Criar NPC' : 'Criar Ficha'}</h1>
+        <h1 className="font-title font-bold text-h2 md:text-h1">{mode === 'self' ? 'Minha ficha' : mode === 'npc' ? 'Criar NPC' : 'Criar Ficha'}</h1>
         <p className="mt-2 font-body text-sm text-neutral-500">
           {mode === 'self' ? 'Sua ficha fica vinculada ao seu acesso atual de mestre.' : mode === 'npc' ? 'Um personagem do mundo, com ficha completa e sem login próprio.' : 'Isso cria o login do jogador (nome do elementalista + PIN) e a ficha juntos.'}
         </p>
