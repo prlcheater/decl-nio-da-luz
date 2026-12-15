@@ -288,4 +288,17 @@ await part3(null, I1, 'Reforço', 'inimigo', 99)
 assert.equal(await val(`select combat_current_participant($1)`, [S3]), qB, 'a vez fica com a Bia')
 console.log('OK: patch 25 aplica; controle, purificação, energia, fila sem caídos, regeneração e fila estável')
 
+// Beta 3.3 (patches 27 e 28): Lores do Verso.
+await db.exec(sql('27_beta-3.2-lexus.sql'))
+await db.exec(sql('28_beta-3.3-lores-do-verso.sql'))
+await db.exec(sql('28_beta-3.3-lores-do-verso.sql'))
+await as(P2)
+await db.query(`update characters set lore = 'Bia nasceu no gelo.' where id = $1`, [B])
+assert.ok(await val(`select lore_updated_at from characters where id = $1`, [B]), 'carimba a lore')
+await fails(`update characters set level = 99 where id = $1`, [B], /jogador so altera/)
+await as(P1)
+const vl = (await db.query(`select * from verse_lores()`)).rows
+assert.ok(vl.some((r) => r.name === 'Bia' && r.lore === 'Bia nasceu no gelo.' && !r.mine), 'Aya lê a lore da Bia')
+console.log('OK: patch 28 aplica; lore carimbada e visível para a mesa')
+
 console.log('\nTodos os testes da 2.2 e 2.4 passaram.')

@@ -32,6 +32,8 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 24 | `24_beta-3.1-turno-global-e-troca.sql` | Duração de efeitos, condições e invocações conta a cada passe do mestre (em todos); troca de turno com aceite — Beta 3.1 | Reaplicável |
 | 25 | `25_beta-3.1-controle-energia-e-fila.sql` | Controle de grupo (incapacitado, preso, silenciado), purificação, efeito Energia, inimigo sem PE, suprema a cada 2 rodadas, regeneração por rodada, durações x2 (dano por turno / 2), caídos fora da fila e fila estável — Beta 3.1 | Reaplicável |
 | 26 | `26_beta-3.1-musica.sql` | Trilha do combate: tabela `battle_music_tracks` e bucket `trilhas` (Storage) — Beta 3.1 | Reaplicável |
+| 27 | `27_beta-3.2-lexus.sql` | Aura vira Lexus (fichas, habilidades, itens e combate) — Beta 3.2 | Reaplicável |
+| 28 | `28_beta-3.3-lores-do-verso.sql` | Lores do Verso: carimbo `lore_updated_at` e `verse_lores()` (lore das fichas dos jogadores para todos) — Beta 3.3 | Reaplicável |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

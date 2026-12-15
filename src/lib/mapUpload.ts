@@ -1,8 +1,9 @@
 import { supabase } from './supabase'
 
 const BUCKET = 'battle-maps'
-const TARGET_W = 1600
-const TARGET_H = 900 // 16:9
+// Até 4K (3840x2160, 16:9). Imagem menor não é esticada: fica no tamanho do recorte.
+const MAX_W = 3840
+const RATIO = 16 / 9
 
 // Recorta a imagem para 16:9 (corte central) e devolve um Blob JPEG pronto para upload.
 function fileTo16x9Jpeg(file: File): Promise<Blob> {
@@ -11,7 +12,7 @@ function fileTo16x9Jpeg(file: File): Promise<Blob> {
     const img = new Image()
     img.onload = () => {
       URL.revokeObjectURL(url)
-      const targetRatio = TARGET_W / TARGET_H
+      const targetRatio = RATIO
       const srcRatio = img.width / img.height
       let sw = img.width
       let sh = img.height
@@ -19,13 +20,17 @@ function fileTo16x9Jpeg(file: File): Promise<Blob> {
       else sh = Math.round(img.width / targetRatio)
       const sx = Math.max(0, Math.round((img.width - sw) / 2))
       const sy = Math.max(0, Math.round((img.height - sh) / 2))
+      const outW = Math.min(MAX_W, sw)
+      const outH = Math.round(outW / RATIO)
       const canvas = document.createElement('canvas')
-      canvas.width = TARGET_W
-      canvas.height = TARGET_H
+      canvas.width = outW
+      canvas.height = outH
       const ctx = canvas.getContext('2d')
       if (!ctx) { reject(new Error('Canvas indisponivel.')); return }
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, TARGET_W, TARGET_H)
-      canvas.toBlob((blob) => { if (blob) resolve(blob); else reject(new Error('Falha ao processar a imagem.')) }, 'image/jpeg', 0.9)
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH)
+      // 85%: nítido em 4K com ~2–4 MB (baixa uma vez por combate).
+      canvas.toBlob((blob) => { if (blob) resolve(blob); else reject(new Error('Falha ao processar a imagem.')) }, 'image/jpeg', 0.85)
     }
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Arquivo de imagem invalido.')) }
     img.src = url

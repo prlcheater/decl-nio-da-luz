@@ -130,6 +130,10 @@ with checks (ord, item, ok) as (
   select 31, '3.1 · trilha do combate (tabela e bucket)',
          exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'battle_music_tracks')
          and exists (select 1 from storage.buckets where id = 'trilhas')
+  union all
+  select 32, '3.3 · Lores do Verso (carimbo e função)',
+         exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'characters' and column_name = 'lore_updated_at')
+         and exists (select 1 from pg_proc where proname = 'verse_lores')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

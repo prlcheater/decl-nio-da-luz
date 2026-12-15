@@ -29,6 +29,8 @@ const PlayerHome = lazy(loadPlayerHome)
 const MinhaFicha = lazy(loadMinhaFicha)
 const CriarFicha = lazy(() => import('@/pages/player/CriarFicha'))
 const PainelMestre = lazy(() => import('@/pages/player/PainelMestre'))
+const PainelJogador = lazy(() => import('@/pages/player/PainelJogador'))
+const LoresDoVerso = lazy(() => import('@/pages/player/LoresDoVerso'))
 const PainelElementalistas = lazy(() => import('@/pages/player/PainelElementalistas'))
 const PainelInimigos = lazy(() => import('@/pages/player/PainelInimigos'))
 const FichaInimigo = lazy(() => import('@/pages/player/FichaInimigo'))
@@ -88,6 +90,8 @@ export default function App() {
             <Route path="/livro" element={<Livro />} />
             <Route path="/login" element={<Login />} />
             <Route path="/player" element={guard(<PlayerHome />)} />
+            <Route path="/player/painel" element={guard(<PainelJogador />)} />
+            <Route path="/player/lores" element={guard(<LoresDoVerso />)} />
             <Route path="/player/ficha" element={guard(<MinhaFicha />)} />
             <Route path="/player/ficha/criar" element={guard(<CriarFicha />)} />
             <Route path="/player/ficha/:id" element={guard(<MinhaFicha />)} />

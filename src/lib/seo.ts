@@ -18,6 +18,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
     description: 'O Livro do Declínio da Luz: a narrativa do RPG de mesa de ficção científica, capítulo por capítulo.',
   },
   '/login': { title: 'Entrar', description: BASE_DESC },
+  '/player/lores': { title: 'Lores do Verso', description: BASE_DESC },
 }
 
 function setMeta(selector: string, attr: 'content' | 'href', value: string) {

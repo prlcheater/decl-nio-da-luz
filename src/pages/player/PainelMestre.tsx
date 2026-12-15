@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ChevronRight, Dices, LogOut, Skull, Sparkles, Swords, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { BookOpenText, ChevronRight, Dices, LogOut, Skull, Sparkles, Swords, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
@@ -13,6 +13,7 @@ const ROSTER: Item[] = [
   { to: '/player/mestre/npcs', label: 'Personagens do Mundo', desc: 'NPCs com ficha completa.', icon: Users, code: '02', color: '#7dd3fc' },
   { to: '/player/mestre/inimigos', label: 'Inimigos', desc: 'Cadastro e instâncias.', icon: Skull, code: '03', color: '#f87171' },
   { to: '/player/mestre/dados', label: 'Central de Dados', desc: 'Rolagens da mesa.', icon: Dices, code: '04', color: '#fbbf24' },
+  { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas.', icon: BookOpenText, code: '05', color: '#f59e0b' },
 ]
 
 function Tile({ item }: { item: Item }) {

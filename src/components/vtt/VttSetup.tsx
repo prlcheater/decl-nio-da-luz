@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Check, ImagePlus, Minus } from 'lucide-react'
+import { ArrowLeft, Check, ImagePlus, Minus } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, rollInitiative, type EnemyTier } from '@/lib/diceEngine'
 import { supabase } from '@/lib/supabase'
 import HudCorners from '@/components/HudCorners'
@@ -143,6 +144,9 @@ export default function VttSetup({ mode, battleId, onDone }: { mode: 'create' | 
 
   return (
     <div className="vtt-root vtt-setup mx-auto max-w-5xl px-4 py-8">
+      <Link to="/player" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
+        <ArrowLeft size={14} /> Voltar
+      </Link>
       <h1 className="font-title font-bold text-2xl">{mode === 'create' ? 'Preparar mesa de combate' : 'Definir mapa do combate'}</h1>
       <p className="mt-2 font-body text-sm text-neutral-400">
         {mode === 'create'

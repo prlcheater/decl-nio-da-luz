@@ -119,7 +119,7 @@ async function main() {
       await page.waitForTimeout(2500)
       // A Home não usa motion (Codex e Livro usam, pelo BlurText, e baixam sob demanda).
       assert.ok(!requests.some((u) => /motion/.test(u)), 'Home não baixa motion')
-      for (const [path, text] of [['/codex', 'Codex'], ['/livro', 'Livro'], ['/login', 'Elementalista']]) {
+      for (const [path, text] of [['/codice', 'Códice'], ['/livro', 'Livro'], ['/login', 'Elementalista']]) {
         await page.goto(base + path)
         await page.getByText(text).first().waitFor({ timeout: 15000 })
         await page.waitForTimeout(600)
