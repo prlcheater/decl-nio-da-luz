@@ -13,6 +13,8 @@ export type BattleRow = {
   round_number: number
   current_turn_index: number
   execution_test?: boolean
+  // 3.5: invocador cujas invocações estão no turno provisório (null fora dele).
+  summon_phase?: string | null
 }
 
 export type EffectRow = {

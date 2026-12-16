@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Dices, Maximize, Minimize, Smartphone } from 'lucide-react'
+import { ArrowLeft, Dices, Maximize, Minimize, Smartphone, X, Zap } from 'lucide-react'
+import { ReactionFlash, VttPen, useReactions } from '@/components/vtt/VttExtras'
+import { publishRoll } from '@/lib/diceFeed'
 import { Link } from 'react-router-dom'
 import Konva from 'konva'
 import { Image as KonvaImage, Layer, Shape, Stage, Text as KonvaText } from 'react-konva'
@@ -164,7 +166,10 @@ function HudPortrait({ url, name }: { url: string | null; name: string }) {
 }
 
 export default function Vtt() {
-  const { session, isMestre, loading: authLoading } = useAuth()
+  const { session, profile, isMestre, loading: authLoading } = useAuth()
+  // 3.5: ficha rápida (vida, energia e efeitos) de quem foi tocado fora da própria vez.
+  const [infoId, setInfoId] = useState<string | null>(null)
+  const [reactOpen, setReactOpen] = useState(false)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [abilities, setAbilities] = useState<AbilityRow[]>([])
@@ -416,8 +421,10 @@ export default function Vtt() {
   }, [fxByParticipant, masterView, canSeeEffect])
   const allies = participants.filter((p) => p.side === 'aliado' && !p.summoner_participant_id)
   const enemies = participants.filter((p) => p.side === 'inimigo' && !p.summoner_participant_id)
-  // 2.8: invocações de quem está na vez (atacam uma vez cada, neste turno).
-  const currentSummons = participants.filter((p) => !!currentId && p.summoner_participant_id === currentId && (p.summon_hp ?? 0) > 0)
+  // 3.5: as invocações agem num turno provisório logo depois do dono (o mestre abre
+  // passando o turno; o servidor guarda o dono em summon_phase).
+  const summonPhase = battle?.summon_phase ?? null
+  const currentSummons = participants.filter((p) => !!summonPhase && p.summoner_participant_id === summonPhase && (p.summon_hp ?? 0) > 0)
   const canAct = masterView || (!!currentId && currentId === myParticipant?.id)
   const selectedTarget = selectedId ? targets.get(selectedId) ?? null : null
 
@@ -433,6 +440,16 @@ export default function Vtt() {
     if (s.status === 'accepted') { reload(); setNotice(nameOfP(s.from_participant_id) + ' e ' + nameOfP(s.to_participant_id) + ' trocaram de turno.') }
     else if (s.status === 'declined' && ownsParticipant(s.from_participant_id)) setNotice(nameOfP(s.to_participant_id) + ' recusou a troca.')
   })
+  // 3.5: reação (1x por rodada; o aviso aparece para todos).
+  const reactions = useReactions(battle?.id ?? null, battle?.round_number ?? 0, (id) => participantsById.get(id)?.name ?? 'Alguém')
+  const alive = (id: string) => (targets.get(id)?.hpCurrent ?? 0) > 0
+  const canReactMine = !!myParticipant && !masterView && alive(myParticipant.id) && !reactions.used.has(myParticipant.id)
+  const reactableEnemies = masterView ? enemies.filter((p) => alive(p.id) && !reactions.used.has(p.id)) : []
+  async function doReact(participantId: string) {
+    setReactOpen(false)
+    const err = await reactions.react(participantId)
+    if (err) setNotice(err)
+  }
   const pendingSwap = swaps.find((s) => s.status === 'pending') ?? null
   const incomingSwap = pendingSwap && !masterView && ownsParticipant(pendingSwap.to_participant_id) ? pendingSwap : null
   const swapped = (id: string) => swaps.some((s) => s.status === 'accepted' && (s.from_participant_id === id || s.to_participant_id === id))
@@ -530,8 +547,10 @@ export default function Vtt() {
   live.current = { canAct, mapRect, tokens, currentId, markerR, safeNorm }
 
   const onTokenSelect = useCallback((participantId: string) => {
-    if (!live.current.canAct) { setNotice('Aguarde o seu turno.'); return }
     setNotice(null)
+    // Fora da vez: abre a ficha rápida do token (vida, energia, efeitos).
+    if (!live.current.canAct) { setInfoId((prev) => (prev === participantId ? null : participantId)); return }
+    setInfoId(null)
     // Escolhendo área: tocar num token centraliza o círculo nele.
     if (areaPickRef.current) {
       const tk = live.current.tokens.find((t) => t.participant_id === participantId)
@@ -596,9 +615,10 @@ export default function Vtt() {
       return
     }
     setSelectedId(null)
+    setInfoId(null)
   }, [])
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAreaPick(null); setSelectedId(null) } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAreaPick(null); setSelectedId(null); setInfoId(null) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -686,10 +706,16 @@ export default function Vtt() {
     try {
       const { data, error } = await supabase.rpc('combat_next_turn', { p_battle_id: battle.id, p_expected_index: battle.current_turn_index })
       if (error) { setNotice('Não foi possível passar o turno: ' + error.message); return }
-      const res = data as { index?: number; round?: number; skipped?: boolean; ticks?: ActionEffect[] } | null
+      const res = data as { index?: number; round?: number; skipped?: boolean; ticks?: ActionEffect[]; summon_phase?: string | null } | null
+      if (res && !res.skipped && res.summon_phase) {
+        // 3.5: o dono tem invocações vivas: abre o turno provisório delas (a fila não anda).
+        patchBattle({ summon_phase: res.summon_phase })
+        setSelectedId(null)
+        return
+      }
       if (res && !res.skipped && typeof res.index === 'number') {
         // Aplica o turno novo na hora; o Realtime confirma depois (3.1: o servidor pula caídos e devolve a rodada).
-        patchBattle({ current_turn_index: res.index, round_number: res.round ?? (res.index === 0 ? battle.round_number + 1 : battle.round_number) })
+        patchBattle({ current_turn_index: res.index, round_number: res.round ?? (res.index === 0 ? battle.round_number + 1 : battle.round_number), summon_phase: null })
       }
       showResult(`turn:${battle.round_number}:${currentId}`, res?.ticks ?? [])
       setSelectedId(null)
@@ -699,9 +725,21 @@ export default function Vtt() {
   }
 
   function rollTrait(key: TraitKey) {
-    const status = actorChar ? actorChar[key] : actorEnemy ? actorEnemy.enemies[key] : 0
+    // 3.5: jogador testa com o próprio personagem a qualquer hora (reações);
+    // o resultado vai para a mesa toda pelo feed de dados.
+    const own = !masterView && myParticipant?.character_id ? charactersById[myParticipant.character_id] : null
+    const char = own ?? actorChar
+    const status = char ? char[key] : actorEnemy ? actorEnemy.enemies[key] : 0
     const r = resolveTest({ status, difficulty: 'regular' })
     setNotice(null)
+    if (char && session) {
+      void publishRoll({
+        user_id: session.user.id, username: profile?.username ?? char.name, character_id: char.id, character_name: char.name,
+        source: 'player', enemy_id: null, kind: 'teste', label: TRAIT_LABEL[key], difficulty: 'regular',
+        rolls: r.rolls, kept: r.kept, modifier: r.modifier, total: r.total, critico: r.critico, falha_critica: r.falhaCritica,
+      })
+      return
+    }
     setTraitRoll({ id: Date.now(), who: currentParticipant?.name ?? '', trait: TRAIT_LABEL[key], rolls: r.rolls, kept: r.kept, modifier: r.modifier, total: r.total, crit: r.critico, fumble: r.falhaCritica })
   }
   useEffect(() => {
@@ -789,6 +827,7 @@ export default function Vtt() {
       <FullscreenNudge isFull={isFull} />
       {summaryModal}
       {incomingSwap && <SwapPrompt swap={incomingSwap} fromName={nameOfP(incomingSwap.from_participant_id)} onError={setNotice} />}
+      {reactions.flash && <ReactionFlash key={reactions.flash.id} name={reactions.flash.name} />}
       {myTurnFlash && (
         <div className="vtt-myturn pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center font-title text-4xl font-bold text-violet-200 short:text-3xl" role="status">
           Sua vez!
@@ -909,6 +948,57 @@ export default function Vtt() {
           <div key={pingId} className="vtt-ping pointer-events-none absolute z-20 rounded-full border-2 border-white" style={{ left: mapRect.x + pingToken.x * mapRect.w, top: mapRect.y + pingToken.y * mapRect.h, width: pingR * 2 + 16, height: pingR * 2 + 16 }} aria-hidden />
         )}
 
+        {/* 3.5: caneta e formas do mestre (centro do topo). */}
+        <VttPen battleId={battle.id} isMaster={masterView} mapRect={mapRect} hud={hud} />
+
+        {/* 3.5: ficha rápida do token tocado: vida, energia e efeitos. */}
+        {infoId && (() => {
+          const tk = tokenAt(infoId)
+          const t = targets.get(infoId)
+          const p = participantsById.get(infoId)
+          if (!tk || !t || !p) return null
+          const c = p.character_id ? charactersById[p.character_id] : null
+          const fx = fxByParticipant.get(infoId)
+          const owner = p.summoner_participant_id ? nameOfP(p.summoner_participant_id) : null
+          const px = mapRect.x + tk.x * mapRect.w, py = mapRect.y + tk.y * mapRect.h
+          const r = tokenRadius(mapRect.w, p.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null)
+          const flip = px > stageW * 0.6
+          return (
+            <div className={'vtt-summary pointer-events-auto absolute z-30 w-56 rounded-xl border p-3 short:p-2 ' + hud + ' ' + (p.side === 'inimigo' ? 'border-red-500/40' : 'border-sky-500/40')}
+              style={{ left: flip ? px - r - 12 : px + r + 12, top: Math.max(8, Math.min(stageH - 180, py - 40)), transform: flip ? 'translateX(-100%)' : undefined }}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-title text-sm font-bold text-white">{p.name}</p>
+                  <p className="font-body text-[11px] text-neutral-400">{owner ? 'Invocação de ' + owner : p.side === 'inimigo' ? 'Inimigo' : 'Aliado'}</p>
+                </div>
+                <button onClick={() => setInfoId(null)} aria-label="Fechar" className="text-neutral-400 hover:text-white"><X size={14} /></button>
+              </div>
+              <div className="mt-2">
+                <div className="flex justify-between font-body text-[11px] text-neutral-400"><span>Vida</span><span className="tabular-nums text-neutral-200">{Math.max(0, t.hpCurrent)}/{t.hpMax}</span></div>
+                <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-neutral-800"><div className={'h-full ' + (p.side === 'inimigo' ? 'bg-red-500' : 'bg-emerald-400')} style={{ width: pct(t.hpCurrent, t.hpMax) }} /></div>
+              </div>
+              {c && (
+                <div className="mt-1.5">
+                  <div className="flex justify-between font-body text-[11px] text-neutral-400"><span>Energia</span><span className="tabular-nums text-neutral-200">{c.ep_current}/{charEpMax(c)}</span></div>
+                  <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-neutral-800"><div className="h-full bg-sky-400" style={{ width: pct(c.ep_current, charEpMax(c)) }} /></div>
+                </div>
+              )}
+              {fx && (fx.effects.length > 0 || fx.marks.length > 0 || fx.particles.size > 0)
+                ? <div className="mt-2 border-t border-neutral-800 pt-1.5">
+                    <p className="font-body text-[11px] text-neutral-500">Status</p>
+                    <FxRow fx={fx} showEffects />
+                    <ul className="mt-1 space-y-0.5">
+                      {fx.effects.map((e) => {
+                        const l = effectLabel(e)
+                        return <li key={e.id} className="flex justify-between gap-2 font-body text-[11px]"><span style={{ color: l.color }}>{l.text}</span>{e.remaining_turns != null && <span className="text-neutral-500">{e.remaining_turns}t</span>}</li>
+                      })}
+                    </ul>
+                  </div>
+                : <p className="mt-2 font-body text-[11px] text-neutral-500">Sem efeitos ativos</p>}
+            </div>
+          )
+        })()}
+
         {/* Esquerda: fila de turnos. */}
         <div data-hud className="pointer-events-none absolute left-3 top-3 z-20 short:left-1.5 short:top-1.5">
           <VttTurnQueue order={queue} turnIndex={turnIndex} round={battle.round_number} onPick={pingParticipant} />
@@ -916,7 +1006,7 @@ export default function Vtt() {
 
         {/* Centro do topo: avisos. */}
         {notice && (
-          <p role="status" className={'pointer-events-none absolute left-1/2 top-3 z-30 max-w-[60%] -translate-x-1/2 rounded-full px-3 py-1 text-center font-body text-xs text-amber-200 short:top-1.5 ' + hud}>{notice}</p>
+          <p role="status" className={'pointer-events-none absolute left-1/2 top-14 z-30 max-w-[60%] -translate-x-1/2 rounded-full px-3 py-1 text-center font-body text-xs text-amber-200 short:top-11 ' + hud}>{notice}</p>
         )}
 
         {/* Direita do topo: controles e inimigos. */}
@@ -942,8 +1032,8 @@ export default function Vtt() {
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-red-500 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
-                    {/* Mestre: vida em números (3.1: inimigo não gasta energia). */}
-                    {masterView && t && <p className="mt-0.5 font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV</p>}
+                    {/* 3.5: vida em números para todos (3.1: inimigo não gasta energia). */}
+                    {t && <p className="mt-0.5 font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV</p>}
                     <FxRow fx={cardFx(p.id)} showEffects />
                   </div>
                   <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-7 short:w-7">
@@ -988,14 +1078,14 @@ export default function Vtt() {
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-emerald-400 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
-                    {mine && t && <span className="font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}</span>}
+                    {t && <span className="font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}</span>}
                   </div>
                   {c && (
                     <div className="mt-0.5 flex items-center gap-1.5">
                       <div className="h-1 flex-1 overflow-hidden rounded-full bg-neutral-800">
                         <div className="h-full bg-sky-400 transition-[width] duration-500" style={{ width: pct(c.ep_current, charEpMax(c)) }} />
                       </div>
-                      {mine && <span className="font-body text-[11px] tabular-nums text-neutral-400">{c.ep_current}</span>}
+                      <span className="font-body text-[11px] tabular-nums text-neutral-400">{c.ep_current}</span>
                     </div>
                   )}
                   <FxRow fx={cardFx(p.id)} showEffects />
@@ -1010,7 +1100,7 @@ export default function Vtt() {
               target={selectedTarget}
               actorSide={currentParticipant?.side ?? 'aliado'}
               actorLabel={currentParticipant?.name ?? ''}
-              abilities={abilities}
+              abilities={summonPhase ? [] : abilities}
               epCurrent={actorEpCurrent}
               locked={actorLock}
               epMax={actorEpMax}
@@ -1018,7 +1108,7 @@ export default function Vtt() {
               currentRound={battle.round_number}
               busy={busy}
               particles={selectedParticles}
-              basicAvailable={basicAvailable && actorLock !== 'acao'}
+              basicAvailable={!summonPhase && basicAvailable && actorLock !== 'acao'}
               summons={summonsReady}
               onSummonAttack={summonAttack}
               onUse={runAction}
@@ -1031,49 +1121,68 @@ export default function Vtt() {
         {/* Base direita: ações do turno (como os botões de habilidade do Star Rail). */}
         {showCluster && (
           <div data-hud className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 short:bottom-1.5 short:right-1.5 short:gap-1.5">
-            {canAct ? (
-              <>
-                {traitsOpen && (
-                  <div className={'pointer-events-auto flex flex-col items-stretch gap-1 rounded-xl border border-neutral-800 p-1.5 ' + hud}>
-                    {TRAIT_KEYS.map((k) => (
-                      <button key={k} onClick={() => { rollTrait(k); setTraitsOpen(false) }} className="rounded-lg px-3 py-1.5 text-left font-body text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white short:py-1">
-                        {TRAIT_LABEL[k]}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="pointer-events-auto flex items-end gap-2">
-                  {!masterView && battle && (
-                    <SwapMenu battleId={battle.id} allies={swapAllies} hud={hud} nameOf={nameOfP} onError={setNotice}
-                      pending={pendingSwap && pendingSwap.from_participant_id === myParticipant?.id ? pendingSwap : null} />
-                  )}
-                  <button onClick={() => setTraitsOpen((v) => !v)} aria-expanded={traitsOpen} title="Testar traço" aria-label="Testar traço" className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors short:h-9 short:w-9 ' + hud + ' ' + (traitsOpen ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
-                    <Dices size={18} />
+            {/* Testar traço: sempre disponível (o jogador usa o próprio personagem, inclusive fora da vez). */}
+            {traitsOpen && (canAct || !!myParticipant) && (
+              <div className={'pointer-events-auto flex flex-col items-stretch gap-1 rounded-xl border border-neutral-800 p-1.5 ' + hud}>
+                {TRAIT_KEYS.map((k) => (
+                  <button key={k} onClick={() => { rollTrait(k); setTraitsOpen(false) }} className="rounded-lg px-3 py-1.5 text-left font-body text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white short:py-1">
+                    {TRAIT_LABEL[k]}
                   </button>
-                  {/* 2.6: só o mestre passa o turno (o servidor também barra). */}
-                  {masterView && (
-                    <button onClick={nextTurn} disabled={busy} className="h-11 rounded-full bg-white px-5 font-body text-sm font-semibold text-neutral-950 shadow-lg transition-transform active:scale-95 disabled:opacity-50 short:h-9 short:px-4 short:text-xs">
-                      Próximo turno
-                    </button>
-                  )}
-                </div>
-                {masterView && currentId && isOffline(currentId)
-                  ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-amber-300">{currentParticipant?.name} está fora da mesa: passe o turno</p>
-                  : actorLock || actorStuck
-                  ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-pink-300">{actorLock === 'acao' ? 'Incapacitado: não age nem se move' : actorLock === 'habilidade' ? 'Silenciado: só ataque básico' : 'Preso: não pode se mover'}</p>
-                  : !masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir · até 2 ações</p>}
-              </>
-            ) : (
-              <p className={'rounded-full border border-neutral-800 px-3 py-1.5 font-body text-xs text-neutral-400 ' + hud}>
-                Vez de <span className="text-neutral-200">{currentParticipant?.name ?? '-'}</span>{currentId && isOffline(currentId) ? ' (fora da mesa)' : ''}
-              </p>
+                ))}
+              </div>
             )}
+            {/* Mestre: escolhe qual inimigo reage. */}
+            {reactOpen && masterView && (
+              <div className={'pointer-events-auto flex max-h-56 flex-col items-stretch gap-1 overflow-y-auto rounded-xl border border-amber-400/40 p-1.5 ' + hud}>
+                {reactableEnemies.length
+                  ? reactableEnemies.map((p) => (
+                    <button key={p.id} onClick={() => void doReact(p.id)} className="rounded-lg px-3 py-1.5 text-left font-body text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white short:py-1">{p.name}</button>
+                  ))
+                  : <p className="px-3 py-1.5 font-body text-xs text-neutral-500">Todos já reagiram nesta rodada</p>}
+              </div>
+            )}
+            <div className="pointer-events-auto flex items-end gap-2">
+              {canAct && !masterView && battle && (
+                <SwapMenu battleId={battle.id} allies={swapAllies} hud={hud} nameOf={nameOfP} onError={setNotice}
+                  pending={pendingSwap && pendingSwap.from_participant_id === myParticipant?.id ? pendingSwap : null} />
+              )}
+              {(masterView || myParticipant) && (
+                <button onClick={() => { if (masterView) { setReactOpen((v) => !v); setTraitsOpen(false) } else if (myParticipant) void doReact(myParticipant.id) }}
+                  disabled={!masterView && !canReactMine}
+                  title={masterView ? 'Reação de um inimigo' : canReactMine ? 'Reagir (1x por rodada)' : 'Reação já usada nesta rodada'} aria-label="Reagir"
+                  className={'flex h-11 items-center gap-1.5 rounded-full border px-3 font-body text-xs font-semibold transition-colors disabled:opacity-40 short:h-9 ' + hud + ' ' + (reactOpen ? 'border-amber-400 text-amber-200' : 'border-amber-500/50 text-amber-300 hover:text-amber-100')}>
+                  <Zap size={16} /> Reagir
+                </button>
+              )}
+              {(canAct || myParticipant) && (
+                <button onClick={() => { setTraitsOpen((v) => !v); setReactOpen(false) }} aria-expanded={traitsOpen} title="Testar traço" aria-label="Testar traço" className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors short:h-9 short:w-9 ' + hud + ' ' + (traitsOpen ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
+                  <Dices size={18} />
+                </button>
+              )}
+              {/* 2.6: só o mestre passa o turno (o servidor também barra). */}
+              {masterView && (
+                <button onClick={nextTurn} disabled={busy} className="h-11 rounded-full bg-white px-5 font-body text-sm font-semibold text-neutral-950 shadow-lg transition-transform active:scale-95 disabled:opacity-50 short:h-9 short:px-4 short:text-xs">
+                  {summonPhase ? 'Encerrar invocações' : 'Próximo turno'}
+                </button>
+              )}
+            </div>
+            {summonPhase
+              ? <p className="rounded-full border border-violet-400/50 bg-neutral-950/80 px-3 py-1 font-body text-[11px] text-violet-200">Turno das invocações de {nameOfP(summonPhase)}{canAct ? ' · toque num alvo para atacar' : ''}</p>
+              : !canAct
+              ? <p className={'rounded-full border border-neutral-800 px-3 py-1.5 font-body text-xs text-neutral-400 ' + hud}>
+                  Vez de <span className="text-neutral-200">{currentParticipant?.name ?? '-'}</span>{currentId && isOffline(currentId) ? ' (fora da mesa)' : ''}
+                </p>
+              : masterView && currentId && isOffline(currentId)
+              ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-amber-300">{currentParticipant?.name} está fora da mesa: passe o turno</p>
+              : actorLock || actorStuck
+              ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-pink-300">{actorLock === 'acao' ? 'Incapacitado: não age nem se move' : actorLock === 'habilidade' ? 'Silenciado: só ataque básico' : 'Preso: não pode se mover'}</p>
+              : !masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir · até 2 ações</p>}
           </div>
         )}
 
         {/* Teste de traço: um card só, com quem testou, os dados (o maior em destaque) e o total. */}
         {traitRoll && (
-          <div className="pointer-events-auto absolute left-1/2 top-12 z-30 -translate-x-1/2 short:top-9">
+          <div className="pointer-events-auto absolute left-1/2 top-24 z-30 -translate-x-1/2 short:top-20">
             <button key={traitRoll.id} onClick={() => setTraitRoll(null)} className={'vtt-summary block rounded-xl border px-4 py-2.5 text-center short:px-3 short:py-1.5 ' + hud + ' ' + (traitRoll.crit ? 'border-amber-400/70' : traitRoll.fumble ? 'border-red-500/60' : 'border-neutral-700')}>
               <p className="font-body text-[11px] uppercase tracking-wide text-neutral-400">{traitRoll.who} · {traitRoll.trait}</p>
               <div className="mt-1.5 flex items-center justify-center gap-3 short:mt-1">

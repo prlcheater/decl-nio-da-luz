@@ -133,6 +133,10 @@ h6 {
   100% { opacity: 0; transform: scale(1.05); }
 }
 .vtt-myturn { animation: vtt-myturn-pop 1.8s ease-out forwards; }
+/* 3.5: aviso de reação (3 s) e rastro da caneta sumindo em 3 s. */
+.vtt-react-flash { animation: vtt-myturn-pop 3s ease-out forwards; }
+@keyframes vtt-stroke-out { from { opacity: 1; } to { opacity: 0; } }
+.vtt-stroke-fade { animation: vtt-stroke-out 3s ease-in forwards; }
 
 /* A seta acompanha os movimentos remotos no mesmo ritmo do token (90 ms). */
 .vtt-turn-marker { transition: left 90ms linear, top 90ms linear; will-change: transform; }
