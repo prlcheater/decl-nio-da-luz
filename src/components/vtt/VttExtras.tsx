@@ -15,19 +15,20 @@ const MAX_PTS = 400
 const MY_COLOR = '#c4b5fd'
 const MASTER_COLOR = '#fbbf24'
 
-export function VttPen({ battleId, isMaster, characterId, mapRect, hud }: { battleId: string; isMaster: boolean; characterId: string | null; mapRect: Rect; hud: string }) {
+export function VttPen({ battleId, isMaster, userId, mapRect, hud }: { battleId: string; isMaster: boolean; userId: string | null; mapRect: Rect; hud: string }) {
   const [active, setActive] = useState(false)
-  // Cor da caneta: a do elemento da ficha (o mestre fica com o dourado).
+  // Cor da caneta: a do elemento da ficha de quem está logado (mestre também tem ficha).
+  // Sem ficha ou sem elemento: dourado para o mestre, lilás para o jogador.
   const [penColor, setPenColor] = useState(isMaster ? MASTER_COLOR : MY_COLOR)
   useEffect(() => {
-    if (isMaster || !characterId) return
+    if (!userId) return
     let alive = true
-    supabase.from('characters').select('elements(name)').eq('id', characterId).maybeSingle().then(({ data }) => {
+    supabase.from('characters').select('elements(name)').eq('user_id', userId).eq('status', 'active').limit(1).maybeSingle().then(({ data }) => {
       const name = (data as { elements: { name: string } | null } | null)?.elements?.name
       if (alive && name) setPenColor(elementInfo(name).colors[0])
     })
     return () => { alive = false }
-  }, [isMaster, characterId])
+  }, [userId])
   const [strokes, setStrokes] = useState<Stroke[]>([])
   const chRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const drawing = useRef<Stroke | null>(null)
