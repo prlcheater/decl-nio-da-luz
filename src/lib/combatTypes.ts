@@ -5,6 +5,8 @@ import type { AbilityTier, EnemyTier, TipoEfeito } from './diceEngine'
 
 /** Reações elementais resolvidas no servidor (combat_reaction, patch 06). */
 export type ReactionId = 'vaporizacao' | 'derretimento' | 'congelamento' | 'conducao' | 'alastramento' | 'germinacao'
+  | 'superconducao' | 'sobrecarga' | 'tormenta' | 'nevasca' | 'tufao' | 'lamacal' | 'magma' | 'incendio'
+  | 'luz_ignis' | 'luz_elix' | 'luz_galeo' | 'luz_glacis' | 'luz_marine' | 'luz_granite' | 'luz_gaia' | 'luz_umbra'
 
 export type BattleRow = {
   id: string

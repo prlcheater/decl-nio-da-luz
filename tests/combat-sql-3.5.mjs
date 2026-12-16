@@ -65,6 +65,12 @@ assert.equal(summons.length, 2)
 const atk = (s, t) => rpc(`select combat_summon_attack($1,$2,$3) as r`, [uuid(), s, t])
 await fails(`select combat_summon_attack($1,$2,$3)`, [uuid(), summons[0].id, pI], /na vez dela/)
 console.log('OK: invocação não ataca no turno normal do dono')
+// Combate em andamento: reaplicar o 30 no meio não desfaz nada.
+await db.exec(`reset test.uid`)
+await db.exec(sql('30_beta-3.5-vtt-reacao-invocacoes-desenho.sql'))
+await as(P1)
+assert.equal((await db.query(`select id from battle_participants where summoner_participant_id = $1`, [pA])).rows.length, 2)
+console.log('OK: patch reaplicado com combate ativo mantém tudo')
 
 // Reação: uma por rodada, só de quem controla.
 const r = await rpc(`select combat_react($1) as r`, [pA])
@@ -124,4 +130,29 @@ await fails(`select combat_basic_attack($1,$2,$3)`, [uuid(), pA, pI], /Limite de
 console.log('OK: repete habilidade e básico, limite de 5 ações')
 
 await as(M)
+// 3.5: reações novas. Marca de Ignis no inimigo + golpe de Lexus = buff em toda a equipe.
+await as(M)
+await db.query(`delete from battle_actions where battle_session_id = $1`, [S])
+const dmgDef = (el) => JSON.stringify({ version: 1, effects: [{ kind: 'dano', scaler: 'attack', element: el, appliesElement: true, target: 'enemy', attribute: null, amount: null, duration: 2, state: null }] })
+const mk = async (name, el) => {
+  const id = await val(`select create_structured_ability('character',$1,$2,'','comum',1,$3::jsonb)`, [A, name, dmgDef(el)])
+  await db.query(`update abilities set combat_enabled = true where id = $1`, [id])
+  return id
+}
+const lux = await mk('Raio de Luz', 'Lexus'), ele = await mk('Faísca', 'Élix')
+const mark = (el) => db.query(`insert into battle_effects(battle_session_id,target_participant_id,source_participant_id,kind,attribute,amount,remaining_turns,element) values ($1,$2,$3,'marca','',1,2,$4)`, [S, pI, pA, el])
+assert.equal(await val(`select combat_reaction('Glácis','Lexus')`), 'luz_glacis')
+assert.equal(await val(`select combat_reaction('Umbra','Gaia')`), null)
+await mark('Ignis')
+await as(P1)
+const rl = await rpc(`select combat_use_ability($1,$2,$3,$4) as r`, [uuid(), pA, lux, pI])
+assert.equal(rl.effects[0].reaction.name, 'luz_ignis')
+assert.equal(await val(`select amount from battle_effects where target_participant_id = $1 and kind = 'buff' and attribute = 'attack'`, [pA]), 3)
+await as(M)
+await db.query(`delete from battle_effects where target_participant_id = $1 and kind = 'marca'`, [pI])
+await mark('Ignis')
+await as(P1)
+const rs = await rpc(`select combat_use_ability($1,$2,$3,$4) as r`, [uuid(), pA, ele, pI])
+assert.equal(rs.effects[0].reaction.name, 'sobrecarga')
+console.log('OK: Lexus fortalece a equipe; Élix + Ignis = Sobrecarga')
 console.log('TUDO OK')

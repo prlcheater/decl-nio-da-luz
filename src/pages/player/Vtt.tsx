@@ -159,6 +159,19 @@ function useElementSize<T extends HTMLElement>() {
   return { ref, size }
 }
 
+/** 3.5: penalidades e bônus do card aberto, com os turnos que faltam. */
+function CardDetails({ fx, align }: { fx: ParticipantFx | undefined; align: 'left' | 'right' }) {
+  const list = fx?.effects ?? []
+  return (
+    <ul className={'mt-1 w-full space-y-0.5 border-t border-neutral-800 pt-1 ' + (align === 'right' ? 'text-right' : 'text-left')}>
+      {list.length ? list.map((e) => {
+        const l = effectLabel(e)
+        return <li key={e.id} className="font-body text-[11px]"><span style={{ color: l.color }}>{l.text}</span>{e.remaining_turns != null && <span className="text-neutral-500"> · {e.remaining_turns}t</span>}</li>
+      }) : <li className="font-body text-[11px] text-neutral-500">Sem penalidades</li>}
+    </ul>
+  )
+}
+
 function HudPortrait({ url, name }: { url: string | null; name: string }) {
   return url
     ? <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -170,6 +183,9 @@ export default function Vtt() {
   // 3.5: ficha rápida (vida, energia e efeitos) de quem foi tocado fora da própria vez.
   const [infoId, setInfoId] = useState<string | null>(null)
   const [reactOpen, setReactOpen] = useState(false)
+  // 3.5: cards do HUD que foram abertos (vida, energia e penalidades em detalhe). Qualquer um, a qualquer hora.
+  const [openCards, setOpenCards] = useState<Set<string>>(() => new Set())
+  const toggleCard = (id: string) => setOpenCards((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const [toasts, setToasts] = useState<Toast[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [abilities, setAbilities] = useState<AbilityRow[]>([])
@@ -197,6 +213,7 @@ export default function Vtt() {
   useEffect(() => () => { if (pingTimer.current) clearTimeout(pingTimer.current) }, [])
   const seenToasts = useRef(new Set<string>())
   const targetsRef = useRef(new Map<string, Target>())
+  const reactionNoticeRef = useRef<(text: string) => void>(setNotice)
 
   // Números flutuantes: soma dano (e cura) por alvo num número só por ação.
   // Cada resultado tem uma chave; quem agiu vê na hora e os demais pelo Realtime.
@@ -225,7 +242,10 @@ export default function Vtt() {
         // Reação: nome no gradiente do primeiro elemento (a marca que já estava no alvo).
         if (e.reaction) {
           const colors = elementInfo(e.reaction.consumed).colors
-          label(e.target, REACTION_NAME[e.reaction.name] ?? e.reaction.name, colors[0], colors)
+          // 3.5: reação em destaque sobre o alvo e aviso no topo para a mesa.
+          const rname = REACTION_NAME[e.reaction.name] ?? e.reaction.name
+          labels.push({ id: crypto.randomUUID(), targetId: e.target, text: rname + '!', color: colors[0], gradient: colors })
+          reactionNoticeRef.current(rname + ' em ' + (targetsRef.current.get(e.target)?.label ?? 'alvo') + (e.reaction.name.startsWith('luz_') ? ': a equipe se fortalece' : ''))
         }
         if (e.kind === 'invocacao') {
           const s = e as ActionEffect & { quantity?: number; summon_name?: string; summon_tier?: string }
@@ -621,6 +641,11 @@ export default function Vtt() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // 3.5: abriu o turno provisório das invocações (logo depois do dono): avisa a mesa.
+  useEffect(() => {
+    if (summonPhase) setNotice('Turno das invocações de ' + (participantsById.get(summonPhase)?.name ?? 'invocador'))
+  }, [summonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // "Sua vez!": aviso grande + vibração quando o turno passa para o meu personagem.
   const myParticipantId = myParticipant?.id ?? null
   const [myTurnFlash, setMyTurnFlash] = useState(false)
@@ -739,6 +764,11 @@ export default function Vtt() {
     }
     setTraitRoll({ id: Date.now(), who: currentParticipant?.name ?? '', trait: TRAIT_LABEL[key], rolls: r.rolls, kept: r.kept, modifier: r.modifier, total: r.total, crit: r.critico, fumble: r.falhaCritica })
   }
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 5000)
+    return () => clearTimeout(t)
+  }, [notice])
   useEffect(() => {
     if (!traitRoll) return
     const t = setTimeout(() => setTraitRoll(null), 6000)
@@ -1023,7 +1053,8 @@ export default function Vtt() {
               const t = targets.get(p.id)
               const down = !!t && t.hpCurrent <= 0
               return (
-                <div key={p.id} className={'flex items-start gap-2 rounded-lg border px-2.5 py-1.5 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (currentId === p.id ? 'border-violet-400' : 'border-red-500/30') + (down ? ' opacity-40' : '')}>
+                <div key={p.id} role="button" tabIndex={0} aria-expanded={openCards.has(p.id)} title="Ver detalhes" onClick={() => toggleCard(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(p.id) } }}
+                  className={'flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (currentId === p.id ? 'border-violet-400' : 'border-red-500/30') + (down ? ' opacity-40' : '')}>
                   <div className="flex min-w-[120px] flex-col items-end short:min-w-[96px]">
                     <p className="max-w-[160px] truncate font-body text-[13px] text-neutral-100 short:text-[12px]">{p.name}</p>
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
@@ -1032,6 +1063,7 @@ export default function Vtt() {
                     {/* 3.5: vida em números para todos (3.1: inimigo não gasta energia). */}
                     {t && <p className="mt-0.5 font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV</p>}
                     <FxRow fx={cardFx(p.id)} showEffects />
+                    {openCards.has(p.id) && <CardDetails fx={fxByParticipant.get(p.id)} align="right" />}
                   </div>
                   <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-7 short:w-7">
                     <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
@@ -1052,9 +1084,10 @@ export default function Vtt() {
             const acting = currentId === p.id
             const down = !!t && t.hpCurrent <= 0
             // Muitos aliados (ou card de ação aberto): os demais viram retrato com vida, sem quebrar linha.
-            if (!mine && !acting && (allies.length > 3 || panelOpen)) {
+            const open = openCards.has(p.id)
+            if (!open && !mine && !acting && (allies.length > 3 || panelOpen)) {
               return (
-                <div key={p.id} title={p.name + (t ? ` · ${t.hpCurrent}/${t.hpMax} PV` : '')} className={'flex flex-col items-center gap-1 rounded-[3px] border border-white/10 p-1 ' + hud + (down ? ' opacity-40' : '')}>
+                <div key={p.id} role="button" tabIndex={0} onClick={() => toggleCard(p.id)} title={p.name + (t ? ` · ${t.hpCurrent}/${t.hpMax} PV` : '')} className={'pointer-events-auto flex cursor-pointer flex-col items-center gap-1 rounded-[3px] border border-white/10 p-1 ' + hud + (down ? ' opacity-40' : '')}>
                   <div className="h-8 w-8 overflow-hidden rounded-full border border-neutral-600 bg-neutral-900 short:h-6 short:w-6">
                     <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
                   </div>
@@ -1065,7 +1098,8 @@ export default function Vtt() {
               )
             }
             return (
-              <div key={p.id} className={'flex items-center gap-2 rounded-xl border px-2 py-1.5 transition-transform duration-300 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (acting ? '-translate-y-1 border-violet-400' : mine ? 'border-sky-500/60' : 'border-neutral-800') + (down ? ' opacity-40' : '')}>
+              <div key={p.id} role="button" tabIndex={0} aria-expanded={open} title="Ver detalhes" onClick={() => toggleCard(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(p.id) } }}
+                className={'pointer-events-auto flex cursor-pointer gap-2 rounded-xl border px-2 py-1.5 transition-transform ' + (open ? 'items-end' : 'items-center') + ' duration-300 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (acting ? '-translate-y-1 border-violet-400' : mine ? 'border-sky-500/60' : 'border-neutral-800') + (down ? ' opacity-40' : '')}>
                 <div className={'overflow-hidden rounded-full border bg-neutral-900 ' + (mine ? 'h-10 w-10 border-sky-400/70 short:h-8 short:w-8' : 'h-8 w-8 border-neutral-600 short:h-6 short:w-6')}>
                   <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
                 </div>
@@ -1075,17 +1109,18 @@ export default function Vtt() {
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-emerald-400 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
-                    {t && <span className="font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}</span>}
+                    {t && <span className="font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}{open ? '/' + t.hpMax : ''}</span>}
                   </div>
                   {c && (
                     <div className="mt-0.5 flex items-center gap-1.5">
                       <div className="h-1 flex-1 overflow-hidden rounded-full bg-neutral-800">
                         <div className="h-full bg-sky-400 transition-[width] duration-500" style={{ width: pct(c.ep_current, charEpMax(c)) }} />
                       </div>
-                      <span className="font-body text-[11px] tabular-nums text-neutral-400">{c.ep_current}</span>
+                      <span className="font-body text-[11px] tabular-nums text-neutral-400">{c.ep_current}{open ? '/' + charEpMax(c) : ''}</span>
                     </div>
                   )}
                   <FxRow fx={cardFx(p.id)} showEffects />
+                  {open && <CardDetails fx={fxByParticipant.get(p.id)} align="left" />}
                 </div>
               </div>
             )

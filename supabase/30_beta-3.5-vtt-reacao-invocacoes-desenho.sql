@@ -262,6 +262,128 @@ begin
   end loop;
 end $$;
 
+-- ---------- 3.5: reações elementais novas e reações de Lexus ----------
+create or replace function public.combat_reaction(a text, b text)
+returns text language sql immutable as $$
+  select case
+    when (a, b) in (('Marine','Ignis'), ('Ignis','Marine')) then 'vaporizacao'
+    when (a, b) in (('Ignis','Glácis'), ('Glácis','Ignis')) then 'derretimento'
+    when (a, b) in (('Marine','Glácis'), ('Glácis','Marine')) then 'congelamento'
+    when (a, b) in (('Marine','Élix'), ('Élix','Marine')) then 'conducao'
+    when (a, b) in (('Ignis','Galeo'), ('Galeo','Ignis')) then 'alastramento'
+    when (a, b) in (('Marine','Gaia'), ('Gaia','Marine')) then 'germinacao'
+    when (a, b) in (('Élix','Glácis'), ('Glácis','Élix')) then 'superconducao'
+    when (a, b) in (('Élix','Ignis'), ('Ignis','Élix')) then 'sobrecarga'
+    when (a, b) in (('Élix','Galeo'), ('Galeo','Élix')) then 'tormenta'
+    when (a, b) in (('Galeo','Glácis'), ('Glácis','Galeo')) then 'nevasca'
+    when (a, b) in (('Galeo','Marine'), ('Marine','Galeo')) then 'tufao'
+    when (a, b) in (('Granite','Marine'), ('Marine','Granite')) then 'lamacal'
+    when (a, b) in (('Granite','Ignis'), ('Ignis','Granite')) then 'magma'
+    when (a, b) in (('Gaia','Ignis'), ('Ignis','Gaia')) then 'incendio'
+    -- Lexus reage com todos os elementos e fortalece a equipe de quem disparou.
+    when a = 'Lexus' and b <> 'Lexus' then 'luz_' || lower(translate(b, 'ÉáÁ', 'Eaa'))
+    when b = 'Lexus' and a <> 'Lexus' then 'luz_' || lower(translate(a, 'ÉáÁ', 'Eaa'))
+  end
+$$;
+
+create or replace function public.combat_reaction_fits(p_reaction text, p_kind text)
+returns boolean language sql immutable as $$
+  select case
+    when p_reaction like 'luz_%' then true
+    when p_reaction = 'germinacao' then p_kind = 'cura'
+    when p_reaction in ('congelamento','superconducao','nevasca') then p_kind in ('dano','debuff')
+    else p_kind = 'dano'
+  end
+$$;
+
+-- Consequências das reações novas (as antigas seguem dentro de combat_use_ability).
+create or replace function public.combat_reaction_extra(p_battle uuid, p_actor uuid, p_ability uuid,
+  p_recipient uuid, p_reaction text, p_raw int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_out jsonb := '[]'::jsonb;
+  v_side text;
+  v_actor_side text;
+  v_sec record;
+  v_buffs jsonb;
+  b jsonb;
+begin
+  select side into v_side from battle_participants where id = p_recipient;
+  select side into v_actor_side from battle_participants where id = p_actor;
+
+  if p_reaction in ('superconducao', 'nevasca') then
+    insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id, kind, attribute, amount, remaining_turns, label)
+      values (p_battle, p_recipient, p_actor, p_ability, 'debuff',
+              case p_reaction when 'nevasca' then 'agility' else 'resistance' end,
+              case p_reaction when 'nevasca' then 5 else 3 end, 2,
+              case p_reaction when 'nevasca' then 'Nevasca' else 'Supercondução' end)
+      on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
+        set amount = greatest(battle_effects.amount, excluded.amount),
+            remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns),
+            label = excluded.label, updated_at = now();
+
+  elsif p_reaction in ('tormenta', 'lamacal', 'magma') then
+    insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id,
+                               kind, attribute, amount, remaining_turns, condition_id, stacks, pct_hp, per_turn_flat, tick, flags)
+      select p_battle, p_recipient, p_actor, p_ability, 'condicao', '', 0,
+             case p_reaction when 'magma' then 2 else 1 end,
+             cc.id, 1, coalesce(cc.pct_hp, 0), coalesce(cc.flat, 0), cc.tick, cc.flags
+        from combat_conditions cc
+       where cc.id = case p_reaction when 'tormenta' then 'silencio' when 'lamacal' then 'imobilizacao' else 'queimadura' end
+      on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
+        set remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns), updated_at = now();
+
+  elsif p_reaction in ('sobrecarga', 'tufao') then
+    for v_sec in
+      select tp.id as pid from battle_participants tp
+       where tp.battle_session_id = p_battle and tp.side = v_side and tp.id <> p_recipient
+         and (public.combat_participant_base(tp.id)->>'hp')::int > 0
+       order by tp.initiative_total desc, tp.name collate "C", tp.id
+       limit case p_reaction when 'sobrecarga' then 1 else 2 end
+    loop
+      v_out := v_out || public.combat_apply_damage(v_sec.pid, round(p_raw * 0.25)::int);
+      if p_reaction = 'tufao' then
+        insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id, kind, attribute, amount, remaining_turns, element)
+          values (p_battle, v_sec.pid, p_actor, p_ability, 'marca', '', 1, 2, 'Marine')
+          on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
+            set remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns), updated_at = now();
+      end if;
+    end loop;
+
+  elsif p_reaction like 'luz_%' then
+    v_buffs := case p_reaction
+      when 'luz_ignis'   then '[["attack",3]]'
+      when 'luz_elix'    then '[["intellect",3]]'
+      when 'luz_galeo'   then '[["agility",3]]'
+      when 'luz_glacis'  then '[["resistance",2],["intellect",2]]'
+      when 'luz_marine'  then '[["resistance",2],["agility",2]]'
+      when 'luz_granite' then '[["resistance",4]]'
+      when 'luz_gaia'    then '[["attack",2],["resistance",2]]'
+      when 'luz_umbra'   then '[["attack",4]]'
+      else '[]' end::jsonb;
+    for v_sec in
+      select tp.id as pid, tp.name from battle_participants tp
+       where tp.battle_session_id = p_battle and tp.side = v_actor_side and tp.summoner_participant_id is null
+         and (public.combat_participant_base(tp.id)->>'hp')::int > 0
+    loop
+      for b in select value from jsonb_array_elements(v_buffs) loop
+        insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id, kind, attribute, amount, remaining_turns, skip_next_tick)
+          values (p_battle, v_sec.pid, p_actor, p_ability, 'buff', b->>0, (b->>1)::int, 2, v_sec.pid = p_actor)
+          on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
+            set amount = greatest(battle_effects.amount, excluded.amount),
+                remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns),
+                skip_next_tick = battle_effects.skip_next_tick or excluded.skip_next_tick,
+                label = null, updated_at = now();
+        v_out := v_out || jsonb_build_object('kind','buff','target',v_sec.pid,'target_name',v_sec.name,
+          'attribute',b->>0,'amount',(b->>1)::int,'duration',2);
+      end loop;
+    end loop;
+  end if;
+  return v_out;
+end;
+$$;
+revoke all on function public.combat_reaction_extra(uuid,uuid,uuid,uuid,text,int) from public, anon, authenticated;
+
 -- ---------- 3.5: repetir habilidade e ataque básico (cópias do 25 e do 23) ----------
 create or replace function public.combat_use_ability(p_action_id uuid,
   p_actor_participant_id uuid,
@@ -444,7 +566,8 @@ begin
 
       if e->>'kind' = 'dano' then
         v_raw := round(v_raw * (case when p_ponto_vital then 2 else 1 end) * v_dano_mult);
-        if v_reaction in ('vaporizacao','derretimento') then v_raw := round(v_raw * 1.5); end if;
+        if v_reaction in ('vaporizacao','derretimento','incendio') then v_raw := round(v_raw * 1.5); end if;
+        if v_reaction in ('sobrecarga','tormenta') then v_raw := round(v_raw * 1.3); end if;
         v_item := public.combat_apply_damage(v_recipient, v_raw) || jsonb_build_object('scaler', e->>'scaler');
 
       elsif e->>'kind' = 'cura' then
@@ -550,6 +673,10 @@ begin
         loop
           v_secondary := v_secondary || public.combat_apply_damage(v_sec.pid, round(v_raw * 0.25)::int);
         end loop;
+      end if;
+      -- 3.5: reações novas (debuff, condição, respingo) e as de Lexus (buff na equipe).
+      if v_reaction is not null then
+        v_secondary := v_secondary || public.combat_reaction_extra(v_battle.id, p_actor_participant_id, p_ability_id, v_recipient, v_reaction, coalesce(v_raw, 0));
       end if;
 
       if v_reaction is not null then

@@ -20,6 +20,10 @@ export function elementInfo(nameOrSlug: string | null | undefined) {
 export const REACTION_NAME: Record<ReactionId, string> = {
   vaporizacao: 'Vaporização', derretimento: 'Derretimento', congelamento: 'Congelamento',
   conducao: 'Condução', alastramento: 'Alastramento', germinacao: 'Germinação',
+  superconducao: 'Supercondução', sobrecarga: 'Sobrecarga', tormenta: 'Tormenta', nevasca: 'Nevasca', tufao: 'Tufão',
+  lamacal: 'Lamaçal', magma: 'Magma', incendio: 'Incêndio',
+  luz_ignis: 'Aurora Ígnea', luz_elix: 'Fulgor', luz_galeo: 'Vento Claro', luz_glacis: 'Prisma', luz_marine: 'Maré Luminosa',
+  luz_granite: 'Bastião', luz_gaia: 'Florescer', luz_umbra: 'Eclipse',
 }
 
 export type ParticipantFx = { marks: string[]; particles: Map<string, number>; effects: EffectRow[] }
