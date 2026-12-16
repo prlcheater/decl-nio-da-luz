@@ -1,5 +1,5 @@
 -- ============================================================
--- BETA 3.5 - VTT: reação, invocações com turno, desenhos do mestre
+-- BETA 3.5 - VTT: reação, invocações com turno, mais ações por turno
 -- ============================================================
 -- Aplicar depois do 29. Pode rodar mais de uma vez.
 --
@@ -8,7 +8,8 @@
 -- 2. Invocações: ganham um turno provisório logo depois do dono. O primeiro
 --    "Próximo turno" abre a vez delas (battle_sessions.summon_phase); só elas agem
 --    (o ataque da invocação, uma vez cada); o segundo segue a fila.
--- 3. Desenhos do mestre (círculo, retângulo) salvos na mesa: battle_drawings.
+-- 3. Repetir habilidade/ataque básico e até 5 ações por turno.
+-- (A caneta do VTT é só broadcast: não usa tabela.)
 
 begin;
 
@@ -250,28 +251,11 @@ $$;
 revoke all on function public.combat_next_turn(uuid,int) from public, anon;
 grant execute on function public.combat_next_turn(uuid,int) to authenticated;
 
--- ---------- 3. desenhos do mestre ----------
-create table if not exists public.battle_drawings (
-  id uuid primary key default gen_random_uuid(),
-  battle_session_id uuid not null references public.battle_sessions(id) on delete cascade,
-  shape text not null check (shape in ('circulo', 'retangulo')),
-  x double precision not null, y double precision not null,
-  w double precision not null, h double precision not null,
-  color text not null default '#c4b5fd' check (color ~ '^#[0-9a-fA-F]{6}$'),
-  created_at timestamptz not null default now()
-);
-alter table public.battle_drawings enable row level security;
-drop policy if exists battle_drawings_read on public.battle_drawings;
-create policy battle_drawings_read on public.battle_drawings for select to authenticated using (true);
-drop policy if exists battle_drawings_mestre on public.battle_drawings;
-create policy battle_drawings_mestre on public.battle_drawings for all to authenticated
-  using (is_mestre()) with check (is_mestre());
-
--- Realtime: reação e desenhos chegam na hora para a mesa.
+-- Realtime: a reação chega na hora para a mesa.
 do $$
 declare t text;
 begin
-  foreach t in array array['battle_reactions', 'battle_drawings'] loop
+  foreach t in array array['battle_reactions'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;

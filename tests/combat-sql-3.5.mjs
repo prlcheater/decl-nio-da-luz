@@ -124,6 +124,4 @@ await fails(`select combat_basic_attack($1,$2,$3)`, [uuid(), pA, pI], /Limite de
 console.log('OK: repete habilidade e básico, limite de 5 ações')
 
 await as(M)
-await db.query(`insert into battle_drawings(battle_session_id, shape, x, y, w, h) values ($1,'circulo',0.5,0.5,0.1,0.1)`, [S])
-await fails(`insert into battle_drawings(battle_session_id, shape, x, y, w, h, color) values ($1,'circulo',0.5,0.5,0.1,0.1,'red')`, [S], /check/)
 console.log('TUDO OK')

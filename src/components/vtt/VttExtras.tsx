@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Circle, PenLine, Square, Trash2, X, Zap } from 'lucide-react'
+import { PenLine, Zap } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
-// 3.5: caneta (rastro que some em 3 s, só por broadcast), formas do mestre
-// (salvas em battle_drawings, com apagar) e reação (1x por rodada, aviso para todos).
+// 3.5: caneta (rastro que some em 3 s, só por broadcast) e reação (1x por rodada, aviso para todos).
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Pt = [number, number]
 type Stroke = { id: string; pts: Pt[]; color: string; done: boolean }
-type Drawing = { id: string; shape: 'circulo' | 'retangulo'; x: number; y: number; w: number; h: number; color: string }
-type Tool = 'caneta' | 'circulo' | 'retangulo'
 
 const FADE_MS = 3000
 const SEND_MS = 50
@@ -19,10 +16,7 @@ const MASTER_COLOR = '#fbbf24'
 
 export function VttPen({ battleId, isMaster, mapRect, hud }: { battleId: string; isMaster: boolean; mapRect: Rect; hud: string }) {
   const [active, setActive] = useState(false)
-  const [tool, setTool] = useState<Tool>('caneta')
   const [strokes, setStrokes] = useState<Stroke[]>([])
-  const [drawings, setDrawings] = useState<Drawing[]>([])
-  const [draft, setDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
   const chRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const drawing = useRef<Stroke | null>(null)
   const lastSent = useRef(0)
@@ -43,10 +37,15 @@ export function VttPen({ battleId, isMaster, mapRect, hud }: { battleId: string;
     return () => { all.forEach((t) => clearTimeout(t)); all.clear() }
   }, [])
 
+  // Esc sai da caneta e volta ao normal.
   useEffect(() => {
-    let alive = true
-    supabase.from('battle_drawings').select('id, shape, x, y, w, h, color').eq('battle_session_id', battleId).order('created_at')
-      .then(({ data }) => { if (alive) setDrawings((data as Drawing[] | null) ?? []) })
+    if (!active) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setActive(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active])
+
+  useEffect(() => {
     const ch = supabase.channel('vtt-fx:' + battleId)
     ch.on('broadcast', { event: 'stroke' }, ({ payload }) => {
       const s = payload as Stroke
@@ -59,19 +58,9 @@ export function VttPen({ battleId, isMaster, mapRect, hud }: { battleId: string;
         return next
       })
       if (s.done) finish(s.id)
-    })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'battle_drawings', filter: 'battle_session_id=eq.' + battleId }, (p) => {
-        if (p.eventType === 'DELETE') {
-          const gone = (p.old as Partial<Drawing>).id
-          setDrawings((prev) => prev.filter((d) => d.id !== gone))
-        } else {
-          const row = p.new as Drawing
-          setDrawings((prev) => (prev.some((d) => d.id === row.id) ? prev.map((d) => (d.id === row.id ? row : d)) : [...prev, row]))
-        }
-      })
-      .subscribe()
+    }).subscribe()
     chRef.current = ch
-    return () => { alive = false; chRef.current = null; void supabase.removeChannel(ch) }
+    return () => { chRef.current = null; void supabase.removeChannel(ch) }
   }, [battleId, finish])
 
   const norm = (e: React.PointerEvent): Pt => {
@@ -83,17 +72,14 @@ export function VttPen({ battleId, isMaster, mapRect, hud }: { battleId: string;
 
   function onDown(e: React.PointerEvent) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    const p = norm(e)
-    if (tool !== 'caneta') { setDraft({ x0: p[0], y0: p[1], x1: p[0], y1: p[1] }); return }
-    const s: Stroke = { id: crypto.randomUUID(), pts: [p], color: isMaster ? MASTER_COLOR : MY_COLOR, done: false }
+    const s: Stroke = { id: crypto.randomUUID(), pts: [norm(e)], color: isMaster ? MASTER_COLOR : MY_COLOR, done: false }
     drawing.current = s
     setStrokes((prev) => [...prev, s])
   }
   function onMove(e: React.PointerEvent) {
-    const p = norm(e)
-    if (draft) { setDraft((d) => (d ? { ...d, x1: p[0], y1: p[1] } : d)); return }
     const s = drawing.current
     if (!s || s.pts.length >= MAX_PTS) return
+    const p = norm(e)
     const last = s.pts[s.pts.length - 1]
     if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.003) return
     s.pts = [...s.pts, p]
@@ -101,15 +87,7 @@ export function VttPen({ battleId, isMaster, mapRect, hud }: { battleId: string;
     const now = performance.now()
     if (now - lastSent.current >= SEND_MS) { lastSent.current = now; send(s) }
   }
-  async function onUp() {
-    if (draft) {
-      const d = draft
-      setDraft(null)
-      const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1), w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0)
-      if (w < 0.01 && h < 0.01) return
-      await supabase.from('battle_drawings').insert({ battle_session_id: battleId, shape: tool, x, y, w, h, color: MY_COLOR })
-      return
-    }
+  function onUp() {
     const s = drawing.current
     drawing.current = null
     if (!s) return
@@ -118,65 +96,23 @@ export function VttPen({ battleId, isMaster, mapRect, hud }: { battleId: string;
   }
 
   const toPx = (x: number, y: number) => [mapRect.x + x * mapRect.w, mapRect.y + y * mapRect.h]
-  const shapeEl = (d: { shape: string; x: number; y: number; w: number; h: number; color: string }, key: string) => {
-    const [px, py] = toPx(d.x, d.y)
-    const w = d.w * mapRect.w, h = d.h * mapRect.h
-    const common = { stroke: d.color, strokeWidth: 2, strokeDasharray: '6 4', fill: d.color, fillOpacity: 0.12 }
-    return d.shape === 'circulo'
-      ? <ellipse key={key} cx={px + w / 2} cy={py + h / 2} rx={w / 2} ry={h / 2} {...common} />
-      : <rect key={key} x={px} y={py} width={w} height={h} {...common} />
-  }
-  const draftShape = draft ? { shape: tool, x: Math.min(draft.x0, draft.x1), y: Math.min(draft.y0, draft.y1), w: Math.abs(draft.x1 - draft.x0), h: Math.abs(draft.y1 - draft.y0), color: MY_COLOR } : null
 
   return (
     <>
       <svg className="pointer-events-none absolute inset-0 z-[15] h-full w-full" aria-hidden>
-        {drawings.map((d) => shapeEl(d, d.id))}
-        {draftShape && shapeEl(draftShape, 'draft')}
         {strokes.map((s) => (
           <polyline key={s.id} className={s.done ? 'vtt-stroke-fade' : undefined} points={s.pts.map(([x, y]) => toPx(x, y).join(',')).join(' ')}
             fill="none" stroke={s.color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 4px ${s.color})` }} />
         ))}
       </svg>
-      {/* Mestre: apagar cada forma (× no canto). */}
-      {isMaster && drawings.map((d) => {
-        const [px, py] = toPx(d.x + d.w, d.y)
-        return (
-          <button key={d.id} onClick={() => void supabase.from('battle_drawings').delete().eq('id', d.id)} title="Apagar forma" aria-label="Apagar forma"
-            className="pointer-events-auto absolute z-[26] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-950/90 text-neutral-300 hover:text-white"
-            style={{ left: px, top: py }}>
-            <X size={13} />
-          </button>
-        )
-      })}
       {active && (
-        <div className="absolute inset-0 z-[25] cursor-crosshair touch-none" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => void onUp()} onPointerCancel={() => void onUp()} />
+        <div className="absolute inset-0 z-[25] cursor-crosshair touch-none" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
       )}
-      {/* Centro do topo: botão da caneta (e ferramentas do mestre). */}
-      <div className={'pointer-events-auto absolute left-1/2 top-3 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border p-0.5 short:top-1.5 ' + hud + ' ' + (active ? 'border-violet-400' : 'border-neutral-800')}>
-        <button onClick={() => { setActive((v) => !v || tool !== 'caneta'); setTool('caneta') }} aria-pressed={active && tool === 'caneta'} title="Caneta: o rastro some em 3 s" aria-label="Caneta"
-          className={'rounded-full p-2 transition-colors short:p-1.5 ' + (active && tool === 'caneta' ? 'bg-violet-500/25 text-white' : 'text-neutral-300 hover:text-white')}>
-          <PenLine size={16} />
-        </button>
-        {isMaster && (
-          <>
-            <button onClick={() => { setActive((v) => !v || tool !== 'circulo'); setTool('circulo') }} aria-pressed={active && tool === 'circulo'} title="Círculo (fica até apagar)" aria-label="Círculo"
-              className={'rounded-full p-2 transition-colors short:p-1.5 ' + (active && tool === 'circulo' ? 'bg-violet-500/25 text-white' : 'text-neutral-300 hover:text-white')}>
-              <Circle size={16} />
-            </button>
-            <button onClick={() => { setActive((v) => !v || tool !== 'retangulo'); setTool('retangulo') }} aria-pressed={active && tool === 'retangulo'} title="Retângulo (fica até apagar)" aria-label="Retângulo"
-              className={'rounded-full p-2 transition-colors short:p-1.5 ' + (active && tool === 'retangulo' ? 'bg-violet-500/25 text-white' : 'text-neutral-300 hover:text-white')}>
-              <Square size={15} />
-            </button>
-            {drawings.length > 0 && (
-              <button onClick={() => { if (window.confirm('Apagar todas as formas?')) void supabase.from('battle_drawings').delete().eq('battle_session_id', battleId) }} title="Apagar todas as formas" aria-label="Apagar todas as formas"
-                className="rounded-full p-2 text-neutral-400 transition-colors hover:text-red-300 short:p-1.5">
-                <Trash2 size={15} />
-              </button>
-            )}
-          </>
-        )}
-      </div>
+      {/* Centro do topo: botão da caneta (Esc sai). */}
+      <button onClick={() => setActive((v) => !v)} aria-pressed={active} title={active ? 'Caneta ligada · Esc para sair' : 'Caneta: o rastro some em 3 s'} aria-label="Caneta"
+        className={'pointer-events-auto absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-full border p-2 transition-colors short:top-1.5 short:p-1.5 ' + hud + ' ' + (active ? 'border-violet-400 bg-violet-500/25 text-white' : 'border-neutral-800 text-neutral-300 hover:text-white')}>
+        <PenLine size={16} />
+      </button>
     </>
   )
 }
