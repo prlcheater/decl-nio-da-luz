@@ -502,8 +502,6 @@ export default function Vtt() {
   const actorLock: 'acao' | 'habilidade' | null = actorControls.some((c) => BLOCKS_ACTION.has(c)) ? 'acao' : actorControls.some((c) => BLOCKS_ABILITY.has(c)) ? 'habilidade' : null
   const actorStuck = actorControls.some((c) => BLOCKS_MOVE.has(c))
 
-  const basicKey = battle && currentId ? `${battle.id}:${battle.round_number}:${currentId}` : ''
-  const basicAvailable = !!basicKey && !basicUsed.has(basicKey)
   const summonsReady = currentSummons.map((p) => ({ id: p.id, name: p.name, tier: p.summon_tier ?? 'comum', available: !basicUsed.has(`${battle?.id}:${battle?.round_number}:${p.id}`) }))
 
   const selectedParticles = useMemo<ParticleChip[]>(() => {
@@ -673,7 +671,6 @@ export default function Vtt() {
             p_estourar: estourar,
           })
       if (error) { setNotice('Ação não realizada: ' + error.message); return }
-      if (!ability) setBasicUsed((prev) => new Set(prev).add(basicKey))
       showResult(actionId, (data as { effects?: ActionEffect[] } | null)?.effects ?? [], currentId)
       setSelectedId(null)
       setActionSeq((n) => n + 1)
@@ -1104,11 +1101,11 @@ export default function Vtt() {
               epCurrent={actorEpCurrent}
               locked={actorLock}
               epMax={actorEpMax}
-              cooldowns={cooldowns}
+              cooldowns={actorChar ? [] : cooldowns}
               currentRound={battle.round_number}
               busy={busy}
               particles={selectedParticles}
-              basicAvailable={!summonPhase && basicAvailable && actorLock !== 'acao'}
+              basicAvailable={!summonPhase && actorLock !== 'acao'}
               summons={summonsReady}
               onSummonAttack={summonAttack}
               onUse={runAction}
@@ -1176,7 +1173,7 @@ export default function Vtt() {
               ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-amber-300">{currentParticipant?.name} está fora da mesa: passe o turno</p>
               : actorLock || actorStuck
               ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-pink-300">{actorLock === 'acao' ? 'Incapacitado: não age nem se move' : actorLock === 'habilidade' ? 'Silenciado: só ataque básico' : 'Preso: não pode se mover'}</p>
-              : !masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir · até 2 ações</p>}
+              : !masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir · até 5 ações</p>}
           </div>
         )}
 
