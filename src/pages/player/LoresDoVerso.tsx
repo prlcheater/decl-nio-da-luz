@@ -23,6 +23,11 @@ type Lore = {
 
 const AUTO_MS = 5000
 const isToday = (iso: string | null) => !!iso && new Date(iso).toDateString() === new Date().toDateString()
+// 3.5: quem abriu a lore não vê mais o selo (até ela mudar de novo). Guardado no aparelho.
+const SEEN_KEY = 'lores-vistas'
+const readSeen = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') } catch { return {} } }
+const markSeen = (l: Lore) => { const m = readSeen(); m[l.id] = l.lore_updated_at ?? ''; try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)) } catch { /* sem armazenamento */ } }
+const isFresh = (l: Lore) => isToday(l.lore_updated_at) && !l.mine && readSeen()[l.id] !== (l.lore_updated_at ?? '')
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
 function Portrait({ lore, size }: { lore: Lore; size: number }) {
@@ -59,7 +64,7 @@ function LoreCard({ lore, active, onClick }: { lore: Lore; active: boolean; onCl
     <button type="button" onClick={onClick} aria-label={active ? 'Ler a história de ' + lore.name : 'Ver ' + lore.name}
       className="glow-card relative flex h-full w-full flex-col items-center rounded-[4px] border px-5 pb-5 pt-7 text-center" style={style}>
       <HudCorners color={a} />
-      {isToday(lore.lore_updated_at) && !lore.mine && <UpdatedBadge />}
+      {isFresh(lore) && <UpdatedBadge />}
       <Portrait lore={lore} size={84} />
       <p className="mt-3 font-title text-lg font-bold text-white">{lore.name}</p>
       {lore.title && <p className="font-body text-[12px] text-neutral-500">{lore.title}</p>}
@@ -146,7 +151,7 @@ export default function LoresDoVerso() {
     return () => window.removeEventListener('keydown', onKey)
   }, [go, open])
 
-  const updatedToday = (lores ?? []).filter((l) => isToday(l.lore_updated_at) && !l.mine).length
+  const updatedToday = (lores ?? []).filter(isFresh).length
 
   return (
     <div className="character-sheet mx-auto max-w-5xl overflow-hidden px-6 py-16">
@@ -191,7 +196,7 @@ export default function LoresDoVerso() {
               }
               return (
                 <div key={l.id} className="lore-slot absolute left-1/2 top-0 h-full w-[16.5rem]" style={style} aria-hidden={abs > 2}>
-                  <LoreCard lore={l} active={abs === 0} onClick={() => { if (swiped.current) { swiped.current = false; return } if (abs === 0) setOpen(l); else go(off) }} />
+                  <LoreCard lore={l} active={abs === 0} onClick={() => { if (swiped.current) { swiped.current = false; return } if (abs === 0) { markSeen(l); setOpen(l) } else go(off) }} />
                 </div>
               )
             })}

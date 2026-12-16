@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Dices, Maximize, Minimize, Smartphone, X, Zap } from 'lucide-react'
+import { ArrowLeft, Dices, Lock, Maximize, Minimize, Smartphone, X, Zap } from 'lucide-react'
 import { ReactionFlash, VttPen, useReactions } from '@/components/vtt/VttExtras'
 import { publishRoll } from '@/lib/diceFeed'
 import { Link } from 'react-router-dom'
@@ -32,7 +32,8 @@ const TRAIT_KEYS = Object.keys(TRAIT_LABEL) as TraitKey[]
 // 3.1: aviso do controle aplicado (em cima do token, como debuff).
 const CONTROL_TOAST: Record<string, string> = { medo: 'Medo', imobilizacao: 'Imobilizado', silencio: 'Silenciado' }
 // 3.1: estados que travam ação ou movimento (espelha as flags do catálogo no patch 25).
-const BLOCKS_ACTION = new Set(['petrificacao', 'congelado', 'espasmo'])
+// 3.5: imóvel (imobilização, enraizado) também perde ação, reação e dados.
+const BLOCKS_ACTION = new Set(['petrificacao', 'congelado', 'espasmo', 'imobilizacao', 'enraizado'])
 const BLOCKS_MOVE = new Set(['petrificacao', 'congelado', 'espasmo', 'enraizado', 'imobilizacao'])
 const BLOCKS_ABILITY = new Set(['silencio', 'medo'])
 const ALLY_RING = { color: '#38bdf8', glow: '#0ea5e9' }
@@ -463,8 +464,11 @@ export default function Vtt() {
   // 3.5: reação (1x por rodada; o aviso aparece para todos).
   const reactions = useReactions(battle?.id ?? null, battle?.round_number ?? 0, (id) => participantsById.get(id)?.name ?? 'Alguém')
   const alive = (id: string) => (targets.get(id)?.hpCurrent ?? 0) > 0
-  const canReactMine = !!myParticipant && !masterView && alive(myParticipant.id) && !reactions.used.has(myParticipant.id)
-  const reactableEnemies = masterView ? enemies.filter((p) => alive(p.id) && !reactions.used.has(p.id)) : []
+  // 3.5: desmaiado/imóvel (congelado, petrificado, imobilizado...) não reage nem rola dados.
+  const isLocked = (id: string | null) => !!id && effects.some((e) => e.kind === 'condicao' && e.target_participant_id === id && BLOCKS_ACTION.has(e.condition_id ?? ''))
+  const myLocked = isLocked(myParticipant?.id ?? null)
+  const canReactMine = !!myParticipant && !masterView && alive(myParticipant.id) && !reactions.used.has(myParticipant.id) && !myLocked
+  const reactableEnemies = masterView ? enemies.filter((p) => alive(p.id) && !reactions.used.has(p.id) && !isLocked(p.id)) : []
   async function doReact(participantId: string) {
     setReactOpen(false)
     const err = await reactions.react(participantId)
@@ -845,6 +849,8 @@ export default function Vtt() {
   const pingToken = pingId ? tokenAt(pingId) : undefined
   const pingR = pingId ? tokenRadius(mapRect.w, (() => { const p = participantsById.get(pingId); return p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null })()) : 0
   const showCluster = !(canAct && selectedTarget)
+  // Dados: o jogador rola com o próprio personagem; o mestre, com quem está na vez.
+  const diceLocked = masterView ? isLocked(currentId) : myLocked
   const panelOpen = canAct && !!selectedTarget && !areaPick
   const hud = 'bg-neutral-950/80' // sem backdrop-blur: sobre o canvas ele é refeito a cada quadro do arraste
 
@@ -1154,7 +1160,7 @@ export default function Vtt() {
         {showCluster && (
           <div data-hud className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2 short:bottom-1.5 short:right-1.5 short:gap-1.5">
             {/* Testar traço: sempre disponível (o jogador usa o próprio personagem, inclusive fora da vez). */}
-            {traitsOpen && (canAct || !!myParticipant) && (
+            {traitsOpen && !diceLocked && (canAct || !!myParticipant) && (
               <div className={'pointer-events-auto flex flex-col items-stretch gap-1 rounded-xl border border-neutral-800 p-1.5 ' + hud}>
                 {TRAIT_KEYS.map((k) => (
                   <button key={k} onClick={() => { rollTrait(k); setTraitsOpen(false) }} className="rounded-lg px-3 py-1.5 text-left font-body text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white short:py-1">
@@ -1181,14 +1187,14 @@ export default function Vtt() {
               {(masterView || myParticipant) && (
                 <button onClick={() => { if (masterView) { setReactOpen((v) => !v); setTraitsOpen(false) } else if (myParticipant) void doReact(myParticipant.id) }}
                   disabled={!masterView && !canReactMine}
-                  title={masterView ? 'Reação de um inimigo' : canReactMine ? 'Reagir (1x por rodada)' : 'Reação já usada nesta rodada'} aria-label="Reagir"
+                  title={masterView ? 'Reação de um inimigo' : myLocked ? 'Incapacitado: não pode reagir' : canReactMine ? 'Reagir (1x por rodada)' : 'Reação já usada nesta rodada'} aria-label="Reagir"
                   className={'flex h-11 items-center gap-1.5 rounded-full border px-3 font-body text-xs font-semibold transition-colors disabled:opacity-40 short:h-9 ' + hud + ' ' + (reactOpen ? 'border-amber-400 text-amber-200' : 'border-amber-500/50 text-amber-300 hover:text-amber-100')}>
-                  <Zap size={16} /> Reagir
+                  {!masterView && myLocked ? <Lock size={16} className="text-red-500" /> : <Zap size={16} />} Reagir
                 </button>
               )}
               {(canAct || myParticipant) && (
-                <button onClick={() => { setTraitsOpen((v) => !v); setReactOpen(false) }} aria-expanded={traitsOpen} title="Testar traço" aria-label="Testar traço" className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors short:h-9 short:w-9 ' + hud + ' ' + (traitsOpen ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
-                  <Dices size={18} />
+                <button onClick={() => { setTraitsOpen((v) => !v); setReactOpen(false) }} disabled={diceLocked} aria-expanded={traitsOpen} title={diceLocked ? 'Incapacitado: não pode rolar' : 'Testar traço'} aria-label="Testar traço" className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors disabled:border-red-500/60 short:h-9 short:w-9 ' + hud + ' ' + (traitsOpen ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
+                  {diceLocked ? <Lock size={18} className="text-red-500" /> : <Dices size={18} />}
                 </button>
               )}
               {/* 2.6: só o mestre passa o turno (o servidor também barra). */}

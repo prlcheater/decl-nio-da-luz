@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Crosshair } from 'lucide-react'
+import { Crosshair, Lock } from 'lucide-react'
 import { GameIcon, SUMMON_ICON, abilityElement } from '@/lib/abilityIcons'
 import { abilityEffects, isAbilityReady } from '@/lib/abilityDefinition'
 import { energyCost, isAbilityAvailable, type AbilityTier } from '@/lib/diceEngine'
@@ -15,10 +15,11 @@ function AbilityTile({ ability, cost, busy, blocked, onUse }: { ability: Ability
   const kind = ability.abilities.definition?.effects[0]?.kind ?? ability.abilities.tipo_efeito
   return (
     <button disabled={busy || !!blocked} onClick={onUse} title={ability.abilities.name + (blocked ? ' · ' + blocked : '')}
-      className="vtt-round group flex w-[72px] shrink-0 flex-col items-center gap-1 rounded-[3px] border border-white/10 bg-white/[0.03] px-1 py-1.5 text-center transition-colors hover:border-white/40 active:scale-[0.97] disabled:opacity-35 short:w-[60px] short:py-1">
+      className="vtt-round group relative flex w-[72px] shrink-0 flex-col items-center gap-1 rounded-[3px] border border-white/10 bg-white/[0.03] px-1 py-1.5 text-center transition-colors hover:border-white/40 active:scale-[0.97] disabled:opacity-35 short:w-[60px] short:py-1">
       <GameIcon icon={ability.abilities.icon} element={abilityElement(ability.abilities.definition)} kind={kind} />
       <span className="w-full truncate font-body text-[11px] leading-tight text-neutral-200">{ability.abilities.name}</span>
       <span className="font-body text-[11px] tabular-nums text-sky-300/80">{cost} PE</span>
+      {blocked === 'incapacitado' && <Lock size={14} className="absolute right-1 top-1 text-red-500" aria-label="Bloqueado" />}
     </button>
   )
 }
@@ -98,7 +99,7 @@ export default function VttActionPanel({ target, actorSide = 'aliado', actorLabe
             className="vtt-round flex items-center justify-between gap-2 rounded-[3px] border border-violet-400/50 bg-violet-500/10 px-2.5 py-1.5 text-left font-body text-xs text-violet-100 transition-colors hover:border-violet-300 disabled:opacity-40"
           >
             <span className="whitespace-nowrap">Ataque básico</span>
-            <span className="whitespace-nowrap text-[11px] text-neutral-400">{basicAvailable ? '0 PE' : 'usado'}</span>
+            {locked === 'acao' ? <Lock size={13} className="text-red-500" aria-label="Bloqueado" /> : <span className="whitespace-nowrap text-[11px] text-neutral-400">{basicAvailable ? '0 PE' : 'usado'}</span>}
           </button>
           {usable.length > 0 && (
             <button type="button" onClick={() => setPontoVital((v) => !v)} aria-pressed={pontoVital} title="Ponto vital: dobra o dano da próxima habilidade"

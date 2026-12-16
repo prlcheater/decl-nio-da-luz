@@ -40,6 +40,9 @@ begin
   if coalesce((public.combat_participant_base(p_participant) ->> 'hp')::int, 1) <= 0 then
     raise exception 'Quem caiu não reage.';
   end if;
+  if public.combat_has_flag(p_participant, 'blocksAction') then
+    raise exception 'Incapacitado: não pode reagir até o efeito acabar.';
+  end if;
   begin
     insert into battle_reactions(battle_session_id, participant_id, round_number)
       values (v_battle.id, p_participant, v_battle.round_number);
@@ -51,6 +54,10 @@ end;
 $$;
 revoke all on function public.combat_react(uuid) from public, anon;
 grant execute on function public.combat_react(uuid) to authenticated;
+
+-- 3.5: quem fica imóvel (imobilização, enraizado) também perde ação e reação, como congelado/petrificado/espasmo.
+update public.combat_conditions set flags = flags || '{"blocksAction":true,"blocksMove":true}'::jsonb
+ where id in ('imobilizacao', 'enraizado');
 
 -- ---------- 2. invocações com turno provisório ----------
 alter table public.battle_sessions add column if not exists summon_phase uuid;
@@ -322,14 +329,14 @@ begin
             remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns),
             label = excluded.label, updated_at = now();
 
-  elsif p_reaction in ('tormenta', 'lamacal', 'magma') then
+  elsif p_reaction in ('tormenta', 'lamacal', 'magma', 'congelamento') then
     insert into battle_effects(battle_session_id, target_participant_id, source_participant_id, ability_id,
                                kind, attribute, amount, remaining_turns, condition_id, stacks, pct_hp, per_turn_flat, tick, flags)
       select p_battle, p_recipient, p_actor, p_ability, 'condicao', '', 0,
              case p_reaction when 'magma' then 2 else 1 end,
              cc.id, 1, coalesce(cc.pct_hp, 0), coalesce(cc.flat, 0), cc.tick, cc.flags
         from combat_conditions cc
-       where cc.id = case p_reaction when 'tormenta' then 'silencio' when 'lamacal' then 'imobilizacao' else 'queimadura' end
+       where cc.id = case p_reaction when 'tormenta' then 'silencio' when 'lamacal' then 'imobilizacao' when 'congelamento' then 'congelado' else 'queimadura' end
       on conflict (target_participant_id, kind, attribute, (coalesce(element, '')), (coalesce(condition_id, ''))) do update
         set remaining_turns = greatest(battle_effects.remaining_turns, excluded.remaining_turns), updated_at = now();
 
