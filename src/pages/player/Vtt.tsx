@@ -982,7 +982,7 @@ export default function Vtt() {
         )}
 
         {/* 3.5: caneta e formas do mestre (centro do topo). */}
-        <VttPen battleId={battle.id} isMaster={masterView} mapRect={mapRect} hud={hud} />
+        <VttPen battleId={battle.id} isMaster={masterView} characterId={myParticipant?.character_id ?? null} mapRect={mapRect} hud={hud} />
 
         {/* 3.5: ficha rápida do token tocado: vida, energia e efeitos. */}
         {infoId && (() => {

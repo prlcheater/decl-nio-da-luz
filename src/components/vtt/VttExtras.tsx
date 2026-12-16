@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PenLine, Zap } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { elementInfo } from '@/components/vtt/VttFx'
 
 // 3.5: caneta (rastro que some em 3 s, só por broadcast) e reação (1x por rodada, aviso para todos).
 
@@ -14,8 +15,19 @@ const MAX_PTS = 400
 const MY_COLOR = '#c4b5fd'
 const MASTER_COLOR = '#fbbf24'
 
-export function VttPen({ battleId, isMaster, mapRect, hud }: { battleId: string; isMaster: boolean; mapRect: Rect; hud: string }) {
+export function VttPen({ battleId, isMaster, characterId, mapRect, hud }: { battleId: string; isMaster: boolean; characterId: string | null; mapRect: Rect; hud: string }) {
   const [active, setActive] = useState(false)
+  // Cor da caneta: a do elemento da ficha (o mestre fica com o dourado).
+  const [penColor, setPenColor] = useState(isMaster ? MASTER_COLOR : MY_COLOR)
+  useEffect(() => {
+    if (isMaster || !characterId) return
+    let alive = true
+    supabase.from('characters').select('elements(name)').eq('id', characterId).maybeSingle().then(({ data }) => {
+      const name = (data as { elements: { name: string } | null } | null)?.elements?.name
+      if (alive && name) setPenColor(elementInfo(name).colors[0])
+    })
+    return () => { alive = false }
+  }, [isMaster, characterId])
   const [strokes, setStrokes] = useState<Stroke[]>([])
   const chRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const drawing = useRef<Stroke | null>(null)
@@ -72,7 +84,7 @@ export function VttPen({ battleId, isMaster, mapRect, hud }: { battleId: string;
 
   function onDown(e: React.PointerEvent) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    const s: Stroke = { id: crypto.randomUUID(), pts: [norm(e)], color: isMaster ? MASTER_COLOR : MY_COLOR, done: false }
+    const s: Stroke = { id: crypto.randomUUID(), pts: [norm(e)], color: penColor, done: false }
     drawing.current = s
     setStrokes((prev) => [...prev, s])
   }
