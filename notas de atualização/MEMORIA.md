@@ -475,3 +475,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Fundo do site público volta a ser o Topography (relevo, React Bits): reage ao mouse passando, sem efeito de clique. dpr 0.75 e 15 linhas para aliviar. Medido ~30 fps na GPU integrada AMD (mais pesado que o NeonGlyphs).
 - Área do player: ShapeGrid (React Bits), grade quadrada em diagonal; só o clique reage (cascata), sem acender sob o mouse (prop nova hoverInteraction).
 - NeonGlyphs removido.
+
+## Beta 4.1.1
+- Mapa da Terra em tela cheia: terreno (Natural Earth 1:10m + curvas de nível) gerado para -300..1940 x -200..1060 e SVG com overflow visível, então o Alasca preenche o fundo todo; HUD por cima.
+- Setores reposicionados: Limiar do Artefato no norte (770,205), Zona Morta Americana no oeste perto da costa (540,420), Perímetro Nulo à direita (1160,460), Complexo Meridiam no porto da península (660,680). Última Cidade fica em Denali (820,430).

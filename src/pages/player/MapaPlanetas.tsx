@@ -28,13 +28,13 @@ type Region = {
   r: number
 }
 
-// Coordenadas no viewBox (recorte 300..1360 × 120..840 do plano 1600×900).
+// Coordenadas no plano do mapa (Alasca projetado; Denali = Última Cidade em 820,430).
 const REGIONS: Region[] = [
   { id: 'cidade', name: 'Última Cidade', sub: 'Denali', color: '#e5e7eb', icon: 'cidade', x: 820, y: 430, r: 105 },
-  { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 560, y: 250, r: 88 },
-  { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 520, y: 640, r: 120 },
-  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1110, y: 240, r: 92 },
-  { id: 'meridiam', name: 'Complexo Meridiam', sub: 'Cosmódromo', color: '#fbbf24', icon: 'porto', x: 1130, y: 630, r: 110 },
+  { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 770, y: 205, r: 88 },
+  { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 540, y: 420, r: 120 },
+  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1160, y: 460, r: 92 },
+  { id: 'meridiam', name: 'Complexo Meridiam', sub: 'Cosmódromo', color: '#fbbf24', icon: 'porto', x: 660, y: 680, r: 110 },
 ]
 const LINKS: [string, string][] = [['cidade', 'artefato'], ['cidade', 'zona'], ['cidade', 'nulo'], ['cidade', 'meridiam'], ['artefato', 'nulo'], ['zona', 'meridiam']]
 const byId = (id: string) => REGIONS.find((r) => r.id === id)!
@@ -96,10 +96,10 @@ function TerraMap({ onBack }: { onBack: () => void }) {
       {/* Área do mapa. O SVG é estático (nada anima dentro dele), então é
           pintado uma vez só; o sonar pulsa em camadas HTML próprias, só com
           transform/opacity, que a GPU compõe sem repintar o resto. */}
-      <div className="absolute inset-x-4 bottom-14 top-28 md:bottom-16 md:left-72 md:right-10 md:top-24">
+      <div className="absolute inset-0">
         <span className="mapa-ping" aria-hidden />
         <span className="mapa-ping mapa-ping-2" aria-hidden />
-        <svg viewBox="300 120 1060 720" className="absolute inset-0 h-full w-full">
+        <svg viewBox="230 60 1200 840" className="absolute inset-0 h-full w-full" overflow="visible">
           <g transform="translate(820 450)" fill="none" stroke="#d4d4d8">
             {[120, 240, 360, 480].map((r) => <circle key={r} r={r} strokeOpacity={0.06} />)}
             <circle r={300} strokeOpacity={0.08} strokeDasharray="1 7" />
@@ -111,7 +111,7 @@ function TerraMap({ onBack }: { onBack: () => void }) {
               <path d="M40 0H0V40" fill="none" stroke="#d4d4d8" strokeOpacity={0.045} strokeWidth={0.6} />
             </pattern>
           </defs>
-          <rect x={300} y={120} width={1060} height={720} fill="url(#mapa-grid)" aria-hidden />
+          <rect x={-300} y={-200} width={2240} height={1260} fill="url(#mapa-grid)" aria-hidden />
           {/* 4.0.4: Alasca real (Natural Earth) e curvas de nível do relevo, gerados
               por script em src/lib/terraMap.ts. Fixo, embaixo de linhas e ícones. */}
           <g aria-hidden fill="none" stroke="#d4d4d8" strokeLinejoin="round">

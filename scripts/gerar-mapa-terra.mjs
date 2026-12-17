@@ -11,7 +11,7 @@ const world = feature(topo, topo.objects.land)
 const inBox = ([lon, lat]) => (lon < -120 || lon > 165) && lat > 48 && lat < 78
 const polys = world.features.flatMap((f) => f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]).filter((p) => p[0].some(inBox))
 const land = { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: polys } }
-const X0 = 300, Y0 = 120, W = 1060, H = 720
+const X0 = -300, Y0 = -200, W = 2240, H = 1260
 // Denali (63.07 N, 151.0 W) cai sobre a Última Cidade (820, 430).
 const proj = geoConicConformal().parallels([58, 68]).rotate([151, 0]).center([0, 63.07]).scale(3300).translate([820, 430])
   .clipExtent([[X0 - 2, Y0 - 2], [X0 + W + 2, Y0 + H + 2]])
@@ -21,7 +21,7 @@ const rings = coast.split('M').filter(Boolean).map((r) => r.replace(/Z/g, '').sp
 const onLand = (x, y) => { let c = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [px, py] = r[j]; if ((b > y) !== (py > y) && x < (px - a) * (y - b) / (py - b) + a) c = !c } return c }
 
 // relevo: cordilheiras reais aproximadas + ruído suave, só sobre a terra
-const CELL = 4, NX = Math.ceil(W / CELL) + 1, NY = Math.ceil(H / CELL) + 1
+const CELL = 6, NX = Math.ceil(W / CELL) + 1, NY = Math.ceil(H / CELL) + 1
 const ranges = [
   { pts: [[-156, 60.8], [-153, 61.8], [-151, 63.07], [-147, 63.4], [-143, 62.8], [-141, 62.2]], amp: 1.0, w: 55 }, // Cordilheira do Alasca
   { pts: [[-163, 68.4], [-156, 68.2], [-150, 68.3], [-144, 68.6], [-141, 69.2]], amp: 0.6, w: 60 },                 // Brooks
