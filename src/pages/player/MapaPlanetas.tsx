@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import SignalOrb from '@/components/SignalOrb'
 import { ROADMAP } from '@/lib/gameData'
 import { TERRA_COAST, TERRA_CONTOURS } from '@/lib/terraMap'
+import { supabase } from '@/lib/supabase'
 
 // 3.7: Mapa. Carrossel dos planetas (mesma mecânica das Lores) e, ao abrir a
 // Terra, o mapa planetário interativo. Por enquanto só o mestre vê; os outros
@@ -20,7 +21,6 @@ const PLANETS: Planet[] = ROADMAP.map((r) => ({ order: r.order, place: r.place, 
 type Region = {
   id: string
   name: string
-  sub?: string
   color: string
   icon: 'cidade' | 'lab' | 'ruina' | 'escombros' | 'porto'
   x: number
@@ -30,11 +30,11 @@ type Region = {
 
 // Coordenadas no plano do mapa (Alasca projetado; Denali em 820,430; a Última Cidade fica um pouco a leste, no centro do continente).
 const REGIONS: Region[] = [
-  { id: 'cidade', name: 'Última Cidade', sub: 'Denali', color: '#e5e7eb', icon: 'cidade', x: 870, y: 410, r: 74 },
+  { id: 'cidade', name: 'Última Cidade', color: '#e5e7eb', icon: 'cidade', x: 870, y: 410, r: 74 },
   { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 770, y: 205, r: 62 },
   { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 540, y: 420, r: 84 },
   { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1240, y: 450, r: 64 },
-  { id: 'meridiam', name: 'Complexo Meridiam', sub: 'Cosmódromo', color: '#d6c4a1', icon: 'porto', x: 660, y: 680, r: 77 },
+  { id: 'meridiam', name: 'Complexo Meridiam', color: '#d6c4a1', icon: 'porto', x: 660, y: 680, r: 77 },
 ]
 const LINKS: [string, string][] = [['cidade', 'artefato'], ['cidade', 'zona'], ['cidade', 'nulo'], ['cidade', 'meridiam'], ['artefato', 'nulo'], ['zona', 'meridiam']]
 const byId = (id: string) => REGIONS.find((r) => r.id === id)!
@@ -71,9 +71,73 @@ function RegionIcon({ r, on }: { r: Region; on: boolean }) {
   )
 }
 
-function TerraMap({ onBack }: { onBack: () => void }) {
+// 4.2: descrição + autor de cada setor, editáveis pelo mestre (tabela map_sectors).
+type SectorLore = { description: string; author: string }
+const DEFAULT_LORE: Record<string, SectorLore> = {
+  cidade: { description: 'Último baluarte da humanidade, lar do que restou dela. Pessoas comuns ainda tentam levar a vida normalmente e, apesar de toda a dor causada pela ambição da raça humana, seguem sorrindo...', author: 'Vladlena Altair' },
+  artefato: { description: 'Uma base de pesquisas avançadas construída na era dourada da Terra. Aqui fomos celebrados por maravilhas da tecnologia e por avanços da medicina e da computação. Perdida há muito tempo, ela guarda um artefato singular para a humanidade.', author: 'Clóvis Bray' },
+  meridiam: { description: 'Um dos projetos mais lindos já construídos pelas nações: um porto integrado a um cosmódromo de lançamento espacial. Um dos pontos de chegada e saída da Terra mais lindos que já contemplei.', author: 'Isla Mikhailovna' },
+  zona: { description: 'A maior cidade construída pela união russa, americana e canadense. Uma metrópole engolida pela vegetação após dois séculos de Matéria Negra, dominada pelo pior inimigo da humanidade.', author: 'Thea Morgan' },
+  nulo: { description: '', author: '' },
+}
+
+function SectorCard({ sel, index, lore, canEdit, onSave, onClose }: { sel: Region; index: number; lore: SectorLore; canEdit: boolean; onSave: (l: SectorLore) => Promise<string | null>; onClose: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(lore)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => { setDraft(lore); setEditing(false); setErr(null) }, [sel.id, lore])
+  const save = async () => { setBusy(true); const e = await onSave(draft); setBusy(false); if (e) setErr(e); else setEditing(false) }
+  return (
+    <div key={sel.id} className="lore-open absolute bottom-24 left-7 right-7 border bg-neutral-950/95 p-5 sm:right-auto sm:w-96 md:bottom-auto md:top-[56%]" style={{ borderColor: sel.color + '66' }} role="dialog" aria-label={sel.name}>
+      <HudCorners color={sel.color} />
+      <button onClick={onClose} aria-label="Fechar" className="absolute right-2 top-2 text-neutral-500 hover:text-white"><X size={16} /></button>
+      <p className="font-mono text-[12px] tracking-[0.3em]" style={{ color: sel.color }}>SETOR {String(index + 1).padStart(2, '0')} / {String(REGIONS.length).padStart(2, '0')}</p>
+      <p className="mt-1 font-title text-xl font-bold uppercase tracking-wider text-white">{sel.name}</p>
+      {editing ? (
+        <div className="mt-3 space-y-2">
+          <textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} rows={5} placeholder="Descrição do local"
+            className="w-full resize-y border border-neutral-700 bg-neutral-900 p-2 font-body text-sm text-neutral-200 outline-none focus:border-neutral-500" />
+          <input value={draft.author} onChange={(e) => setDraft({ ...draft, author: e.target.value })} placeholder="Autor da frase"
+            className="w-full border border-neutral-700 bg-neutral-900 p-2 font-body text-sm text-neutral-200 outline-none focus:border-neutral-500" />
+          {err && <p className="font-body text-xs text-red-400">{err}</p>}
+          <div className="flex justify-end gap-2">
+            <button onClick={() => { setDraft(lore); setEditing(false) }} className="px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-400 hover:text-white">Cancelar</button>
+            <button onClick={save} disabled={busy} className="border px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-white disabled:opacity-50" style={{ borderColor: sel.color + '99' }}>{busy ? 'Salvando…' : 'Salvar'}</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {lore.description
+            ? <p className="mt-3 font-body text-sm leading-relaxed text-neutral-300">“{lore.description}”</p>
+            : <p className="mt-3 font-body text-sm italic text-neutral-600">Sem registros deste local.</p>}
+          {lore.author && <p className="mt-2 text-right font-mono text-[12px] tracking-[0.2em]" style={{ color: sel.color }}>— {lore.author}</p>}
+          {canEdit && <button onClick={() => setEditing(true)} className="mt-3 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-500 hover:text-white"><Pencil size={12} /> Editar</button>}
+        </>
+      )}
+    </div>
+  )
+}
+
+function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean }) {
   const [hover, setHover] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  const [picks, setPicks] = useState(0)
+  const [lore, setLore] = useState<Record<string, SectorLore>>(DEFAULT_LORE)
+  const pick = (id: string) => { setSelected(id); setPicks((n) => n + 1) }
+
+  useEffect(() => {
+    supabase.from('map_sectors').select('id, description, author').like('id', 'terra:%').then(({ data }) => {
+      if (!data?.length) return
+      setLore((prev) => { const next = { ...prev }; for (const row of data) next[row.id.slice(6)] = { description: row.description, author: row.author }; return next })
+    })
+  }, [])
+  const saveLore = async (id: string, l: SectorLore) => {
+    const { error } = await supabase.from('map_sectors').upsert({ id: 'terra:' + id, description: l.description.trim(), author: l.author.trim(), updated_at: new Date().toISOString() })
+    if (error) return 'Não foi possível salvar. O patch 33 já rodou no Supabase?'
+    setLore((prev) => ({ ...prev, [id]: { description: l.description.trim(), author: l.author.trim() } }))
+    return null
+  }
   const terra = PLANETS.find((p) => p.place === 'Terra')!
   const sel = selected ? byId(selected) : null
   const focus = hover ?? selected
@@ -130,20 +194,23 @@ function TerraMap({ onBack }: { onBack: () => void }) {
             return (
               <g key={r.id} className="mapa-region" opacity={dim ? 0.45 : 1}
                 onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}
-                onClick={() => setSelected(r.id)} role="button" tabIndex={0} aria-label={r.name}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(r.id) } }}>
+                onClick={() => pick(r.id)} role="button" tabIndex={0} aria-label={r.name}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id) } }}>
                 <g transform={`translate(${r.x} ${r.y})`} fill="none" stroke={r.color}>
+                  <g key={selected === r.id ? 'pick' + picks : 'idle'} className={selected === r.id ? 'setor-pick' : undefined}>
+                  <g className="setor-spin" style={{ animationDuration: `${70 + r.r}s`, animationDirection: REGIONS.indexOf(r) % 2 ? 'reverse' : 'normal' }}>
                   <circle r={r.r * 0.72} fill={r.color} fillOpacity={on ? 0.08 : 0.03} strokeOpacity={on ? 0.8 : 0.4} strokeWidth={1.2} />
                   <circle r={r.r * 0.9} strokeOpacity={on ? 0.5 : 0.22} strokeDasharray="1 6" />
                   <circle r={r.r * 0.5} strokeOpacity={0.15} />
                   <path d={`M0 ${-r.r} V${-r.r * 0.78} M0 ${r.r} V${r.r * 0.78} M${-r.r} 0 H${-r.r * 0.78} M${r.r} 0 H${r.r * 0.78}`} strokeOpacity={on ? 0.7 : 0.35} />
                   {[0, 90, 180, 270].map((d) => <rect key={d} x={-3} y={-r.r * 0.72 - 3} width={6} height={6} fill={r.color} fillOpacity={on ? 0.9 : 0.5} stroke="none" transform={`rotate(${d}) rotate(45 0 ${-r.r * 0.72})`} />)}
+                  </g>
+                  </g>
                 </g>
                 <g transform={`translate(${r.x} ${r.y})`}><RegionIcon r={r} on={on} /></g>
                 <text x={r.x} y={r.y + r.r * 0.85 + 34} textAnchor="middle" className="font-title" fontSize={21} fontWeight={700} fill="#fff" letterSpacing={2}>
                   {r.name.toUpperCase()}
                 </text>
-                {r.sub && <text x={r.x} y={r.y + r.r * 0.85 + 58} textAnchor="middle" className="font-mono" fontSize={14} fill={r.color} letterSpacing={3}>/// {r.sub.toUpperCase()}</text>}
               </g>
             )
           })}
@@ -179,7 +246,7 @@ function TerraMap({ onBack }: { onBack: () => void }) {
             const on = focus === r.id
             return (
               <li key={r.id}>
-                <button onClick={() => setSelected(r.id)} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}
+                <button onClick={() => pick(r.id)} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}
                   className={'flex w-full items-center gap-2.5 py-1 text-left font-mono text-[12px] uppercase tracking-widest transition-colors ' + (on ? 'text-white' : 'text-neutral-400 hover:text-white')}>
                   <span className="block h-2.5 w-2.5 shrink-0 rotate-45 border" style={{ borderColor: r.color, background: on ? r.color : 'transparent' }} />
                   <span className="text-neutral-600">{String(i + 1).padStart(2, '0')}</span>
@@ -202,16 +269,7 @@ function TerraMap({ onBack }: { onBack: () => void }) {
         ÓRBITA DA TERRA
       </div>
 
-      {sel && (
-        <div className="lore-open absolute bottom-24 left-7 right-7 border sm:right-auto sm:w-60 md:bottom-auto md:top-[62%] bg-neutral-950/95 p-5" style={{ borderColor: sel.color + '66' }} role="dialog" aria-label={sel.name}>
-          <HudCorners color={sel.color} />
-          <button onClick={() => setSelected(null)} aria-label="Fechar" className="absolute right-2 top-2 text-neutral-500 hover:text-white"><X size={16} /></button>
-          <p className="font-mono text-[12px] tracking-[0.3em]" style={{ color: sel.color }}>SETOR {String(REGIONS.indexOf(sel) + 1).padStart(2, '0')} / {String(REGIONS.length).padStart(2, '0')}</p>
-          <p className="mt-1 font-title text-xl font-bold uppercase tracking-wider text-white">{sel.name}</p>
-          {sel.sub && <p className="font-mono text-[12px] tracking-[0.3em] text-neutral-400">/// {sel.sub.toUpperCase()}</p>}
-          <p className="mt-3 font-mono text-[12px] tracking-widest text-neutral-500">TERRA · PLANETA NATAL</p>
-        </div>
-      )}
+      {sel && <SectorCard sel={sel} index={REGIONS.indexOf(sel)} lore={lore[sel.id] ?? { description: '', author: '' }} canEdit={isMestre} onSave={(l) => saveLore(sel.id, l)} onClose={() => setSelected(null)} />}
     </div>
   )
 }
@@ -293,7 +351,7 @@ export default function MapaPlanetas() {
 
   return (
     <div className="character-sheet flex min-h-[calc(100svh-4.5rem)] flex-col px-4 py-8 sm:px-10">
-      {open === 'Terra' ? <TerraMap onBack={closeMap} /> : (
+      {open === 'Terra' ? <TerraMap onBack={closeMap} isMestre={isMestre} /> : (
         <>
           <Link to={isMestre ? "/player/mestre" : "/player"} className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
             <ArrowLeft size={14} /> Voltar

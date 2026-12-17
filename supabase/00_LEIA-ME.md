@@ -38,6 +38,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 30 | `30_beta-3.5-vtt-reacao-invocacoes-desenho.sql` | VTT: reação 1x por rodada (`battle_reactions` + `combat_react`), turno provisório das invocações (`summon_phase`) , repetir habilidade/básico, 5 ações por turno e reações novas (Lexus reage com todos) — Beta 3.5 | Reaplicável |
 | 31 | `31_beta-3.5-skill-cutin.sql` | Skill Cut-in: galeria `characters.cutin_images` e a arte escolhida `ult_image_url`, que sobe no VTT nas Supremas — Beta 3.5 | Reaplicável |
 | 32 | `32_beta-3.6-skill-cutin-inimigos.sql` | Skill Cut-in para inimigos: `enemies.cutin_images` e `enemies.ult_image_url` — Beta 3.6 | Reaplicável |
+| 33 | `33_beta-4.2-setores-do-mapa.sql` | Descrições dos setores do mapa (Navegador): tabela `map_sectors` com texto e autor, só o mestre edita — Beta 4.2 | Reaplicável |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

@@ -490,3 +490,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 4.1.4
 - Navegador liberado para os jogadores: rota /player/navegador e atalho no menu do player (no lugar de Cinemáticas). Voltar leva ao painel certo (mestre ou player).
 - Atalho de Cinemáticas oculto no menu do player (o convite de revelação ao vivo continua aparecendo para todos).
+
+## Beta 4.2.0 (rodar supabase/33_beta-4.2-setores-do-mapa.sql)
+- Mapa da Terra: sem os subtítulos (Denali, Cosmódromo). Ao clicar num setor sobe um card com a descrição do local e a frase de uma figura do mundo (Vladlena Altair, Clóvis Bray, Isla Mikhailovna, Thea Morgan). Mestre edita descrição e autor no próprio card (tabela map_sectors; antes do patch, mostra os textos padrão).
+- Anéis dos setores giram bem devagar (sentidos alternados); ao selecionar, fazem meia volta elegante e seguem girando.
