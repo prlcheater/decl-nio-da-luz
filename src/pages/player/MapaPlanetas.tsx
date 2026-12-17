@@ -28,12 +28,12 @@ type Region = {
   r: number
 }
 
-// Coordenadas no plano do mapa (Alasca projetado; Denali = Última Cidade em 820,430).
+// Coordenadas no plano do mapa (Alasca projetado; Denali em 820,430; a Última Cidade fica um pouco a leste, no centro do continente).
 const REGIONS: Region[] = [
-  { id: 'cidade', name: 'Última Cidade', sub: 'Denali', color: '#e5e7eb', icon: 'cidade', x: 820, y: 430, r: 105 },
+  { id: 'cidade', name: 'Última Cidade', sub: 'Denali', color: '#e5e7eb', icon: 'cidade', x: 870, y: 410, r: 105 },
   { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 770, y: 205, r: 88 },
   { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 540, y: 420, r: 120 },
-  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1160, y: 460, r: 92 },
+  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1240, y: 450, r: 92 },
   { id: 'meridiam', name: 'Complexo Meridiam', sub: 'Cosmódromo', color: '#fbbf24', icon: 'porto', x: 660, y: 680, r: 110 },
 ]
 const LINKS: [string, string][] = [['cidade', 'artefato'], ['cidade', 'zona'], ['cidade', 'nulo'], ['cidade', 'meridiam'], ['artefato', 'nulo'], ['zona', 'meridiam']]
@@ -63,8 +63,8 @@ const ICONS: Record<Region['icon'], string[]> = {
 function RegionIcon({ r, on }: { r: Region; on: boolean }) {
   return (
     <g>
-      <circle r={30} fill="#0b0c0d" fillOpacity={0.9} stroke={r.color} strokeOpacity={on ? 0.9 : 0.45} strokeWidth={0.8} />
-      <g transform="scale(1.7) translate(-12 -12)" fill="none" stroke={r.color} strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round">
+      <circle r={21} fill="#0b0c0d" fillOpacity={0.9} stroke={r.color} strokeOpacity={on ? 0.9 : 0.45} strokeWidth={0.8} />
+      <g transform="scale(1.19) translate(-12 -12)" fill="none" stroke={r.color} strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round">
         {ICONS[r.icon].map((d) => <path key={d} d={d} />)}
       </g>
     </g>
@@ -293,7 +293,7 @@ export default function MapaPlanetas() {
   if (!isMestre) return <Navigate to="/player" replace />
 
   return (
-    <div className={'character-sheet mx-auto max-w-[96rem] px-4 py-14 sm:px-10 sm:py-20'}>
+    <div className="character-sheet flex min-h-[calc(100svh-4.5rem)] flex-col px-4 py-8 sm:px-10">
       {open === 'Terra' ? <TerraMap onBack={closeMap} /> : (
         <>
           <Link to="/player/mestre" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
@@ -305,7 +305,7 @@ export default function MapaPlanetas() {
             <p className="mt-1 font-body text-sm text-neutral-500">Escolha um destino. Os outros se revelam ao longo da jornada.</p>
           </Reveal>
 
-          <div className="relative mt-10"
+          <div className="relative flex flex-1 flex-col justify-center py-6"
             onPointerDown={(e) => { drag.current = e.clientX }}
             onPointerUp={(e) => {
               if (drag.current === null) return
