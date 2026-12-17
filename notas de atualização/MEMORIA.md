@@ -494,3 +494,6 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 4.2.0 (rodar supabase/33_beta-4.2-setores-do-mapa.sql)
 - Mapa da Terra: sem os subtítulos (Denali, Cosmódromo). Ao clicar num setor sobe um card com a descrição do local e a frase de uma figura do mundo (Vladlena Altair, Clóvis Bray, Isla Mikhailovna, Thea Morgan). Mestre edita descrição e autor no próprio card (tabela map_sectors; antes do patch, mostra os textos padrão).
 - Anéis dos setores giram bem devagar (sentidos alternados); ao selecionar, fazem meia volta elegante e seguem girando.
+
+## Beta 4.2.1
+- Anéis dos setores giram ~2x mais rápido (cerca de 65-75 s por volta) e o giro de seleção ficou mais ágil (700 ms).

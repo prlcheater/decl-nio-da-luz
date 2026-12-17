@@ -198,7 +198,7 @@ function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean 
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id) } }}>
                 <g transform={`translate(${r.x} ${r.y})`} fill="none" stroke={r.color}>
                   <g key={selected === r.id ? 'pick' + picks : 'idle'} className={selected === r.id ? 'setor-pick' : undefined}>
-                  <g className="setor-spin" style={{ animationDuration: `${70 + r.r}s`, animationDirection: REGIONS.indexOf(r) % 2 ? 'reverse' : 'normal' }}>
+                  <g className="setor-spin" style={{ animationDuration: `${40 + r.r * 0.4}s`, animationDirection: REGIONS.indexOf(r) % 2 ? 'reverse' : 'normal' }}>
                   <circle r={r.r * 0.72} fill={r.color} fillOpacity={on ? 0.08 : 0.03} strokeOpacity={on ? 0.8 : 0.4} strokeWidth={1.2} />
                   <circle r={r.r * 0.9} strokeOpacity={on ? 0.5 : 0.22} strokeDasharray="1 6" />
                   <circle r={r.r * 0.5} strokeOpacity={0.15} />
