@@ -303,15 +303,15 @@ export default function MapaPlanetas() {
   if (!isMestre) return <Navigate to="/player" replace />
 
   return (
-    <div className={'character-sheet mx-auto max-w-[96rem] overflow-hidden px-4 py-16 sm:px-8'}>
+    <div className={'character-sheet mx-auto max-w-[96rem] px-4 py-14 sm:px-10 sm:py-20'}>
       {open === 'Terra' ? <TerraMap onBack={closeMap} /> : (
         <>
           <Link to="/player/mestre" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
             <ArrowLeft size={14} /> Voltar
           </Link>
           <Reveal trigger="mount">
-            <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Expresso · Temporada 1</p>
-            <h1 className="font-title text-3xl font-bold text-white">Navegador</h1>
+            <p className="gm-kicker font-mono text-[12px] uppercase tracking-[0.35em] text-neutral-500">Expresso · Temporada 1</p>
+            <h1 className="mt-2 font-title text-4xl font-bold tracking-tight text-white sm:text-5xl">Navegador</h1>
             <p className="mt-1 font-body text-sm text-neutral-500">Escolha um destino. Os outros se revelam ao longo da jornada.</p>
           </Reveal>
 
@@ -323,7 +323,7 @@ export default function MapaPlanetas() {
               drag.current = null
               if (Math.abs(dx) > 40) { swiped.current = true; go(dx < 0 ? 1 : -1) }
             }}>
-            <div className="relative mx-auto h-[27rem] w-full" style={{ perspective: '1200px' }}>
+            <div className="carousel-fade relative mx-auto h-[27rem] w-full" style={{ perspective: '1200px' }}>
               {PLANETS.map((p, i) => {
                 let off = i - index
                 if (off > n / 2) off -= n

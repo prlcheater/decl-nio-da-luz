@@ -451,3 +451,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Fundo 15% mais lento (speed 0.1275).
 - Cards 20% mais escuros no site todo: neutral-900 -> #121212, neutral-950 -> #080808 (tailwind.config) e hex fixos (#141416, #171717, #111113, #0f0f11) escurecidos.
 - Menus da área do player/mestre mais largos (max-w 96rem, px-4/sm:px-8): painéis, Navegador, Lores, Cinemáticas, Central de Dados, Inimigos, Elementalistas. Grades dos painéis em 3-4 colunas em telas grandes. Fichas mantêm a largura.
+
+## Beta 4.0.0 (consolidação; pausa no site)
+- Sem vinheta: NeonGlyphs com fade 0.
+- Menus estilo console de jogo (GameMenu.tsx): cabeçalho grande com régua, painel da mesa de combate em destaque (2/3) + Minha ficha ao lado, blocos altos com índice, seta e barra de cor que acende no hover. Painel do mestre e do jogador.
+- Navegador e Lores: carrossel some em degradê nas laterais (.carousel-fade) em vez de corte seco; títulos das páginas maiores e padronizados.
