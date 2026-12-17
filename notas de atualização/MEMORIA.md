@@ -443,3 +443,6 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Fundo do site: NeonGlyphs (React Bits) a 75% de opacidade, render em meia resolução (dpr 0.5). Removidos o órrery animado, grão, vinheta e véu antigos.
 - Navegador: planetas sem card, soltos sobre o fundo, mais espaçados; planeta = SignalOrb (React Bits) com as cores do destino; bloqueados mostram "Destino não determinado".
 - Medido em GPU integrada AMD: ~58 fps estável na Home e no Códice.
+
+## Beta 3.9.1
+- Fundo NeonGlyphs plano e nítido: sem perspectiva (uma camada, sem inclinação/balanço), sem brilho/rastro/aberração, sem interação de mouse, opacidade 55%. Densidade 0.28 e brilho 2.2 para compensar o glow. 60 fps na GPU integrada.
