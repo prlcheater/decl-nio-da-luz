@@ -475,10 +475,13 @@ export default function Vtt() {
     const fallback = targets.get(actorId)?.portraitUrl ?? null
     const color = p.side === 'inimigo' ? '#ef4444' : '#a78bfa'
     const open = (imageUrl: string | null) => setUlt({ id: key, name: p.name, ability: abilityName, imageUrl, color })
-    if (!p.character_id) { open(fallback); return }
-    // Arte própria da ultimate (ult_image_url, enviada pelo mestre na ficha); sem ela, o retrato.
-    void supabase.from('characters').select('ult_image_url').eq('id', p.character_id).maybeSingle()
-      .then(({ data, error }) => open((!error && (data as { ult_image_url: string | null } | null)?.ult_image_url) || fallback))
+    // Skill Cut-in escolhido na ficha (personagem, NPC ou inimigo); sem ele, o retrato.
+    const enemyId = p.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemy_id ?? null : null
+    const query = p.character_id
+      ? supabase.from('characters').select('ult_image_url').eq('id', p.character_id).maybeSingle()
+      : enemyId ? supabase.from('enemies').select('ult_image_url').eq('id', enemyId).maybeSingle() : null
+    if (!query) { open(fallback); return }
+    void query.then(({ data, error }) => open((!error && (data as { ult_image_url: string | null } | null)?.ult_image_url) || fallback))
   }
   const closeUlt = useCallback(() => setUlt(null), [])
   const pendingSwap = swaps.find((s) => s.status === 'pending') ?? null

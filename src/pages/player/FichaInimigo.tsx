@@ -25,6 +25,7 @@ import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
 import ImageCropModal from '@/components/ImageCropModal'
+import CutinEditor from '@/components/CutinEditor'
 import { ELEMENTS, GRADIENT_COLORS } from '@/lib/gameData'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, type AbilityTier, type EnemyTier, type TipoEfeito } from '@/lib/diceEngine'
 
@@ -49,6 +50,9 @@ type EnemyRow = {
   id: string
   name: string
   portrait_url: string | null
+  // 3.6: Skill Cut-in (patch 32).
+  ult_image_url?: string | null
+  cutin_images?: string[] | null
   tier: EnemyTier
   level: number
   attack: number
@@ -355,6 +359,9 @@ export default function FichaInimigo() {
           </div>
         </GlowCard>
       </Reveal>
+
+      {/* 3.6: Skill Cut-in do inimigo (sobe no VTT quando ele usa uma Suprema). */}
+      <CutinEditor who="o inimigo" images={enemy.cutin_images ?? []} selected={enemy.ult_image_url ?? null} onSave={(patch) => persist(patch)} />
 
       <Reveal delay={110} className="mt-10">
         <h2 className="font-title font-semibold text-xl text-neutral-100">Traços</h2>
