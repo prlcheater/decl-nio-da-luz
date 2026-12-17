@@ -37,6 +37,7 @@ const FichaInimigo = lazy(() => import('@/pages/player/FichaInimigo'))
 const Vtt = lazy(loadVtt)
 const CentralDados = lazy(() => import('@/pages/player/CentralDados'))
 const Cinematicas = lazy(() => import('@/pages/player/Cinematicas'))
+const MapaPlanetas = lazy(() => import('@/pages/player/MapaPlanetas'))
 const CinemaHost = lazy(() => import('@/components/cinema/CinemaHost'))
 const CombatEndHost = lazy(() => import('@/components/vtt/CombatEndHost'))
 
@@ -109,6 +110,7 @@ export default function App() {
             <Route path="/player/mestre/inimigos" element={guard(<PainelInimigos />)} />
             <Route path="/player/mestre/inimigos/:id" element={guard(<FichaInimigo />)} />
             <Route path="/player/mestre/dados" element={guard(<CentralDados />)} />
+            <Route path="/player/mestre/mapa" element={guard(<MapaPlanetas />)} />
             <Route path="/player/vtt" element={guard(<Vtt />)} />
             <Route path="/player/combate" element={<Navigate to="/player/vtt" replace />} />
           </Routes>
