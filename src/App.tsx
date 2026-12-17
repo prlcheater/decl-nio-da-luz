@@ -38,6 +38,7 @@ const Vtt = lazy(loadVtt)
 const CentralDados = lazy(() => import('@/pages/player/CentralDados'))
 const Cinematicas = lazy(() => import('@/pages/player/Cinematicas'))
 const CinemaHost = lazy(() => import('@/components/cinema/CinemaHost'))
+const CombatEndHost = lazy(() => import('@/components/vtt/CombatEndHost'))
 
 const guard = (node: ReactNode) => <ProtectedRoute>{node}</ProtectedRoute>
 
@@ -78,6 +79,7 @@ export default function App() {
       {!inVtt && <Suspense fallback={null}><SiteBackground /></Suspense>}
       <DiceFeedHost />
       <Suspense fallback={null}><CinemaHost /></Suspense>
+      <Suspense fallback={null}><CombatEndHost /></Suspense>
       {!inVtt && <Navbar />}
       {pathname.startsWith('/player') && !inVtt && (
         <div className="fixed bottom-4 left-4 z-40">

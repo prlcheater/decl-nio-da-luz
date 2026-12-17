@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Dices, Lock, Maximize, Minimize, Smartphone, X, Zap } from 'lucide-react'
-import { ReactionFlash, VttPen, useReactions } from '@/components/vtt/VttExtras'
+import { EMOTES, ReactionFlash, UltCinematic, VttPen, useEmotes, useReactions, type UltShow } from '@/components/vtt/VttExtras'
 import { publishRoll } from '@/lib/diceFeed'
 import { Link } from 'react-router-dom'
 import Konva from 'konva'
@@ -160,19 +160,6 @@ function useElementSize<T extends HTMLElement>() {
   return { ref, size }
 }
 
-/** 3.5: penalidades e bônus do card aberto, com os turnos que faltam. */
-function CardDetails({ fx, align }: { fx: ParticipantFx | undefined; align: 'left' | 'right' }) {
-  const list = fx?.effects ?? []
-  return (
-    <ul className={'mt-1 w-full space-y-0.5 border-t border-neutral-800 pt-1 ' + (align === 'right' ? 'text-right' : 'text-left')}>
-      {list.length ? list.map((e) => {
-        const l = effectLabel(e)
-        return <li key={e.id} className="font-body text-[11px]"><span style={{ color: l.color }}>{l.text}</span>{e.remaining_turns != null && <span className="text-neutral-500"> · {e.remaining_turns}t</span>}</li>
-      }) : <li className="font-body text-[11px] text-neutral-500">Sem penalidades</li>}
-    </ul>
-  )
-}
-
 function HudPortrait({ url, name }: { url: string | null; name: string }) {
   return url
     ? <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -184,9 +171,6 @@ export default function Vtt() {
   // 3.5: ficha rápida (vida, energia e efeitos) de quem foi tocado fora da própria vez.
   const [infoId, setInfoId] = useState<string | null>(null)
   const [reactOpen, setReactOpen] = useState(false)
-  // 3.5: cards do HUD que foram abertos (vida, energia e penalidades em detalhe). Qualquer um, a qualquer hora.
-  const [openCards, setOpenCards] = useState<Set<string>>(() => new Set())
-  const toggleCard = (id: string) => setOpenCards((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const [toasts, setToasts] = useState<Toast[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [abilities, setAbilities] = useState<AbilityRow[]>([])
@@ -274,8 +258,11 @@ export default function Vtt() {
     setTimeout(() => setToasts((prev) => prev.filter((t) => !ids.has(t.id))), TOAST_MS)
   }, [])
 
+  // 3.5: Suprema (ultimate) dispara a cinemática para a mesa toda.
+  const ultRef = useRef<(key: string, actorId: string, ability: string) => void>(() => {})
   const onAction = useCallback((row: ActionLogRow) => {
     setActionSeq((n) => n + 1)
+    if (row.kind === 'ability' && row.result.tier === 'suprema' && !row.result.basico && !row.result.invocacao) ultRef.current(row.id, row.actor_participant_id, String(row.result.ability_name ?? 'Ultimate'))
     if (row.kind === 'turn') showResult(`turn:${row.round_number}:${row.actor_participant_id}`, (row.result.ticks as ActionEffect[] | undefined) ?? [])
     else showResult(row.id, (row.result.effects as ActionEffect[] | undefined) ?? [], row.actor_participant_id)
   }, [showResult])
@@ -474,6 +461,26 @@ export default function Vtt() {
     const err = await reactions.react(participantId)
     if (err) setNotice(err)
   }
+  // 3.5: emotes (emoji em cima do token) e cinemática da ultimate.
+  const emotes = useEmotes(battle?.id ?? null)
+  const [emoteOpen, setEmoteOpen] = useState(false)
+  const emotePid = myParticipant?.id ?? (masterView ? currentId : null)
+  const [ult, setUlt] = useState<UltShow | null>(null)
+  const ultSeen = useRef(new Set<string>())
+  ultRef.current = (key, actorId, abilityName) => {
+    if (ultSeen.current.has(key)) return
+    ultSeen.current.add(key)
+    const p = participantsById.get(actorId)
+    if (!p) return
+    const fallback = targets.get(actorId)?.portraitUrl ?? null
+    const color = p.side === 'inimigo' ? '#ef4444' : '#a78bfa'
+    const open = (imageUrl: string | null) => setUlt({ id: key, name: p.name, ability: abilityName, imageUrl, color })
+    if (!p.character_id) { open(fallback); return }
+    // Arte própria da ultimate (ult_image_url, enviada pelo mestre na ficha); sem ela, o retrato.
+    void supabase.from('characters').select('ult_image_url').eq('id', p.character_id).maybeSingle()
+      .then(({ data, error }) => open((!error && (data as { ult_image_url: string | null } | null)?.ult_image_url) || fallback))
+  }
+  const closeUlt = useCallback(() => setUlt(null), [])
   const pendingSwap = swaps.find((s) => s.status === 'pending') ?? null
   const incomingSwap = pendingSwap && !masterView && ownsParticipant(pendingSwap.to_participant_id) ? pendingSwap : null
   const swapped = (id: string) => swaps.some((s) => s.status === 'accepted' && (s.from_participant_id === id || s.to_participant_id === id))
@@ -572,13 +579,14 @@ export default function Vtt() {
     setNotice(null)
     // Fora da vez: abre a ficha rápida do token (vida, energia, efeitos).
     if (!live.current.canAct) { setInfoId((prev) => (prev === participantId ? null : participantId)); return }
-    setInfoId(null)
     // Escolhendo área: tocar num token centraliza o círculo nele.
     if (areaPickRef.current) {
       const tk = live.current.tokens.find((t) => t.participant_id === participantId)
       if (tk) setAreaPick((prev) => (prev ? { ...prev, cx: tk.x, cy: tk.y } : prev))
       return
     }
+    // 3.5: além do painel de ação, sobe o card grande do token (vida, energia, status).
+    setInfoId(participantId)
     setSelectedId(participantId)
   }, [])
 
@@ -700,6 +708,7 @@ export default function Vtt() {
             p_estourar: estourar,
           })
       if (error) { setNotice('Ação não realizada: ' + error.message); return }
+      if (ability?.abilities.type === 'suprema') ultRef.current(actionId, currentId, ability.abilities.name)
       showResult(actionId, (data as { effects?: ActionEffect[] } | null)?.effects ?? [], currentId)
       setSelectedId(null)
       setActionSeq((n) => n + 1)
@@ -861,6 +870,7 @@ export default function Vtt() {
       {summaryModal}
       {incomingSwap && <SwapPrompt swap={incomingSwap} fromName={nameOfP(incomingSwap.from_participant_id)} onError={setNotice} />}
       {reactions.flash && <ReactionFlash key={reactions.flash.id} name={reactions.flash.name} />}
+      {ult && <UltCinematic key={ult.id} ult={ult} onDone={closeUlt} />}
       {myTurnFlash && (
         <div className="vtt-myturn pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center font-title text-4xl font-bold text-violet-200 short:text-3xl" role="status">
           Sua vez!
@@ -941,7 +951,7 @@ export default function Vtt() {
             top = cy + r + 5 + stack.indexOf(t) * 24
           }
           return (
-            <div key={t.id} className={(t.below ? 'vtt-toast-below' : 'vtt-toast') + ' pointer-events-none absolute z-40 whitespace-nowrap font-title font-bold ' + (t.small ? 'text-lg short:text-base' : 'text-3xl short:text-2xl')}
+            <div key={t.id} className={(t.below ? 'vtt-toast-below' : 'vtt-toast') + ' pointer-events-none absolute z-40 whitespace-nowrap font-body font-semibold tracking-wide ' + (t.small ? 'text-lg short:text-base' : 'text-3xl short:text-2xl')}
               style={{ left: mapRect.x + tk.x * mapRect.w, top, color: t.color }}>
               {t.gradient
                 ? <span style={{ backgroundImage: `linear-gradient(90deg, ${t.gradient[0]}, ${t.gradient[1]})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{t.text}</span>
@@ -981,7 +991,21 @@ export default function Vtt() {
           <div key={pingId} className="vtt-ping pointer-events-none absolute z-20 rounded-full border-2 border-white" style={{ left: mapRect.x + pingToken.x * mapRect.w, top: mapRect.y + pingToken.y * mapRect.h, width: pingR * 2 + 16, height: pingR * 2 + 16 }} aria-hidden />
         )}
 
-        {/* 3.5: caneta e formas do mestre (centro do topo). */}
+        {/* 3.5: emotes em cima dos tokens. */}
+        {emotes.bubbles.map((b) => {
+          const tk = tokenAt(b.participantId)
+          if (!tk) return null
+          const p = participantsById.get(b.participantId)
+          const r = tokenRadius(mapRect.w, p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null)
+          return (
+            <div key={b.id} className="vtt-emote pointer-events-none absolute z-40 rounded-2xl border border-white/20 bg-neutral-950/90 px-2.5 py-1 text-2xl leading-none shadow-lg short:text-xl"
+              style={{ left: mapRect.x + tk.x * mapRect.w, top: mapRect.y + tk.y * mapRect.h - r - 46 }} aria-label={'Emote ' + b.emoji}>
+              {b.emoji}
+            </div>
+          )
+        })}
+
+        {/* 3.5: caneta (centro do topo). */}
         <VttPen battleId={battle.id} isMaster={masterView} userId={userId} mapRect={mapRect} hud={hud} />
 
         {/* 3.5: ficha rápida do token tocado: vida, energia e efeitos. */}
@@ -997,23 +1021,23 @@ export default function Vtt() {
           const r = tokenRadius(mapRect.w, p.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null)
           const flip = px > stageW * 0.6
           return (
-            <div className={'vtt-summary pointer-events-auto absolute z-30 w-56 rounded-xl border p-3 short:p-2 ' + hud + ' ' + (p.side === 'inimigo' ? 'border-red-500/40' : 'border-sky-500/40')}
-              style={{ left: flip ? px - r - 12 : px + r + 12, top: Math.max(8, Math.min(stageH - 180, py - 40)), transform: flip ? 'translateX(-100%)' : undefined }}>
+            <div className={'vtt-summary pointer-events-auto absolute z-30 w-72 rounded-2xl border p-4 shadow-2xl short:w-60 short:p-2.5 ' + hud + ' ' + (p.side === 'inimigo' ? 'border-red-500/40' : 'border-sky-500/40')}
+              style={{ left: flip ? px - r - 12 : px + r + 12, top: Math.max(8, Math.min(stageH - 300, py - 60)), transform: flip ? 'translateX(-100%)' : undefined }}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate font-title text-sm font-bold text-white">{p.name}</p>
+                  <p className="truncate font-title text-lg font-bold text-white short:text-base">{p.name}</p>
                   <p className="font-body text-[11px] text-neutral-400">{owner ? 'Invocação de ' + owner : p.side === 'inimigo' ? 'Inimigo' : 'Aliado'}</p>
                 </div>
                 <button onClick={() => setInfoId(null)} aria-label="Fechar" className="text-neutral-400 hover:text-white"><X size={14} /></button>
               </div>
               <div className="mt-2">
-                <div className="flex justify-between font-body text-[11px] text-neutral-400"><span>Vida</span><span className="tabular-nums text-neutral-200">{Math.max(0, t.hpCurrent)}/{t.hpMax}</span></div>
-                <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-neutral-800"><div className={'h-full ' + (p.side === 'inimigo' ? 'bg-red-500' : 'bg-emerald-400')} style={{ width: pct(t.hpCurrent, t.hpMax) }} /></div>
+                <div className="flex justify-between font-body text-sm text-neutral-400"><span>Vida</span><span className="tabular-nums font-semibold text-white">{Math.max(0, t.hpCurrent)}/{t.hpMax}</span></div>
+                <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-neutral-800"><div className={'h-full ' + (p.side === 'inimigo' ? 'bg-red-500' : 'bg-emerald-400')} style={{ width: pct(t.hpCurrent, t.hpMax) }} /></div>
               </div>
               {c && (
                 <div className="mt-1.5">
-                  <div className="flex justify-between font-body text-[11px] text-neutral-400"><span>Energia</span><span className="tabular-nums text-neutral-200">{c.ep_current}/{charEpMax(c)}</span></div>
-                  <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-neutral-800"><div className="h-full bg-sky-400" style={{ width: pct(c.ep_current, charEpMax(c)) }} /></div>
+                  <div className="flex justify-between font-body text-sm text-neutral-400"><span>Energia</span><span className="tabular-nums font-semibold text-white">{c.ep_current}/{charEpMax(c)}</span></div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-neutral-800"><div className="h-full bg-sky-400" style={{ width: pct(c.ep_current, charEpMax(c)) }} /></div>
                 </div>
               )}
               {fx && (fx.effects.length > 0 || fx.marks.length > 0 || fx.particles.size > 0)
@@ -1023,7 +1047,7 @@ export default function Vtt() {
                     <ul className="mt-1 space-y-0.5">
                       {fx.effects.map((e) => {
                         const l = effectLabel(e)
-                        return <li key={e.id} className="flex justify-between gap-2 font-body text-[11px]"><span style={{ color: l.color }}>{l.text}</span>{e.remaining_turns != null && <span className="text-neutral-500">{e.remaining_turns}t</span>}</li>
+                        return <li key={e.id} className="flex justify-between gap-2 font-body text-xs"><span style={{ color: l.color }}>{l.text}</span>{e.remaining_turns != null && <span className="text-neutral-500">{e.remaining_turns}t</span>}</li>
                       })}
                     </ul>
                   </div>
@@ -1059,8 +1083,7 @@ export default function Vtt() {
               const t = targets.get(p.id)
               const down = !!t && t.hpCurrent <= 0
               return (
-                <div key={p.id} role="button" tabIndex={0} aria-expanded={openCards.has(p.id)} title="Ver detalhes" onClick={() => toggleCard(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(p.id) } }}
-                  className={'flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (currentId === p.id ? 'border-violet-400' : 'border-red-500/30') + (down ? ' opacity-40' : '')}>
+                <div key={p.id} className={'flex items-start gap-2 rounded-lg border px-2.5 py-1.5 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (currentId === p.id ? 'border-violet-400' : 'border-red-500/30') + (down ? ' opacity-40' : '')}>
                   <div className="flex min-w-[120px] flex-col items-end short:min-w-[96px]">
                     <p className="max-w-[160px] truncate font-body text-[13px] text-neutral-100 short:text-[12px]">{p.name}</p>
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
@@ -1069,7 +1092,6 @@ export default function Vtt() {
                     {/* 3.5: vida em números para todos (3.1: inimigo não gasta energia). */}
                     {t && <p className="mt-0.5 font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV</p>}
                     <FxRow fx={cardFx(p.id)} showEffects />
-                    {openCards.has(p.id) && <CardDetails fx={fxByParticipant.get(p.id)} align="right" />}
                   </div>
                   <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-red-400/50 bg-neutral-900 short:h-7 short:w-7">
                     <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
@@ -1090,10 +1112,9 @@ export default function Vtt() {
             const acting = currentId === p.id
             const down = !!t && t.hpCurrent <= 0
             // Muitos aliados (ou card de ação aberto): os demais viram retrato com vida, sem quebrar linha.
-            const open = openCards.has(p.id)
-            if (!open && !mine && !acting && (allies.length > 3 || panelOpen)) {
+            if (!mine && !acting && (allies.length > 3 || panelOpen)) {
               return (
-                <div key={p.id} role="button" tabIndex={0} onClick={() => toggleCard(p.id)} title={p.name + (t ? ` · ${t.hpCurrent}/${t.hpMax} PV` : '')} className={'pointer-events-auto flex cursor-pointer flex-col items-center gap-1 rounded-[3px] border border-white/10 p-1 ' + hud + (down ? ' opacity-40' : '')}>
+                <div key={p.id} title={p.name + (t ? ` · ${t.hpCurrent}/${t.hpMax} PV` : '')} className={'flex flex-col items-center gap-1 rounded-[3px] border border-white/10 p-1 ' + hud + (down ? ' opacity-40' : '')}>
                   <div className="h-8 w-8 overflow-hidden rounded-full border border-neutral-600 bg-neutral-900 short:h-6 short:w-6">
                     <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
                   </div>
@@ -1104,8 +1125,7 @@ export default function Vtt() {
               )
             }
             return (
-              <div key={p.id} role="button" tabIndex={0} aria-expanded={open} title="Ver detalhes" onClick={() => toggleCard(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(p.id) } }}
-                className={'pointer-events-auto flex cursor-pointer gap-2 rounded-xl border px-2 py-1.5 transition-transform ' + (open ? 'items-end' : 'items-center') + ' duration-300 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (acting ? '-translate-y-1 border-violet-400' : mine ? 'border-sky-500/60' : 'border-neutral-800') + (down ? ' opacity-40' : '')}>
+              <div key={p.id} className={'flex items-center gap-2 rounded-xl border px-2 py-1.5 transition-transform duration-300 short:gap-1.5 short:px-1.5 short:py-1 ' + hud + ' ' + (acting ? '-translate-y-1 border-violet-400' : mine ? 'border-sky-500/60' : 'border-neutral-800') + (down ? ' opacity-40' : '')}>
                 <div className={'overflow-hidden rounded-full border bg-neutral-900 ' + (mine ? 'h-10 w-10 border-sky-400/70 short:h-8 short:w-8' : 'h-8 w-8 border-neutral-600 short:h-6 short:w-6')}>
                   <HudPortrait url={t?.portraitUrl ?? null} name={p.name} />
                 </div>
@@ -1115,18 +1135,17 @@ export default function Vtt() {
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-emerald-400 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
-                    {t && <span className="font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}{open ? '/' + t.hpMax : ''}</span>}
+                    {t && <span className="font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}</span>}
                   </div>
                   {c && (
                     <div className="mt-0.5 flex items-center gap-1.5">
                       <div className="h-1 flex-1 overflow-hidden rounded-full bg-neutral-800">
                         <div className="h-full bg-sky-400 transition-[width] duration-500" style={{ width: pct(c.ep_current, charEpMax(c)) }} />
                       </div>
-                      <span className="font-body text-[11px] tabular-nums text-neutral-400">{c.ep_current}{open ? '/' + charEpMax(c) : ''}</span>
+                      <span className="font-body text-[11px] tabular-nums text-neutral-400">{c.ep_current}</span>
                     </div>
                   )}
                   <FxRow fx={cardFx(p.id)} showEffects />
-                  {open && <CardDetails fx={fxByParticipant.get(p.id)} align="left" />}
                 </div>
               </div>
             )
@@ -1169,6 +1188,13 @@ export default function Vtt() {
                 ))}
               </div>
             )}
+            {emoteOpen && emotePid && (
+              <div className={'pointer-events-auto grid grid-cols-6 gap-1 rounded-xl border border-neutral-800 p-1.5 ' + hud}>
+                {EMOTES.map((em) => (
+                  <button key={em} onClick={() => { emotes.send(emotePid, em); setEmoteOpen(false) }} className="rounded-lg p-1 text-xl leading-none transition-transform hover:scale-125" aria-label={'Enviar ' + em}>{em}</button>
+                ))}
+              </div>
+            )}
             {/* Mestre: escolhe qual inimigo reage. */}
             {reactOpen && masterView && (
               <div className={'pointer-events-auto flex max-h-56 flex-col items-stretch gap-1 overflow-y-auto rounded-xl border border-amber-400/40 p-1.5 ' + hud}>
@@ -1192,8 +1218,15 @@ export default function Vtt() {
                   {!masterView && myLocked ? <Lock size={16} className="text-red-500" /> : <Zap size={16} />} Reagir
                 </button>
               )}
+              {emotePid && (
+                <button onClick={() => { setEmoteOpen((v) => !v); setTraitsOpen(false); setReactOpen(false) }} disabled={emotes.remaining > 0} aria-expanded={emoteOpen}
+                  title={emotes.remaining > 0 ? 'Emotes em recarga: ' + emotes.remaining + ' s' : 'Emotes (3 seguidos, depois 20 s de recarga)'} aria-label="Emotes"
+                  className={'flex h-11 min-w-11 items-center justify-center rounded-full border px-2 text-lg leading-none transition-colors disabled:opacity-60 short:h-9 short:min-w-9 ' + hud + ' ' + (emoteOpen ? 'border-violet-400' : 'border-neutral-700 hover:border-neutral-500')}>
+                  {emotes.remaining > 0 ? <span className="font-body text-xs tabular-nums text-neutral-300">{emotes.remaining}s</span> : '😀'}
+                </button>
+              )}
               {(canAct || myParticipant) && (
-                <button onClick={() => { setTraitsOpen((v) => !v); setReactOpen(false) }} disabled={diceLocked} aria-expanded={traitsOpen} title={diceLocked ? 'Incapacitado: não pode rolar' : 'Testar traço'} aria-label="Testar traço" className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors disabled:border-red-500/60 short:h-9 short:w-9 ' + hud + ' ' + (traitsOpen ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
+                <button onClick={() => { setTraitsOpen((v) => !v); setReactOpen(false); setEmoteOpen(false) }} disabled={diceLocked} aria-expanded={traitsOpen} title={diceLocked ? 'Incapacitado: não pode rolar' : 'Testar traço'} aria-label="Testar traço" className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors disabled:border-red-500/60 short:h-9 short:w-9 ' + hud + ' ' + (traitsOpen ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
                   {diceLocked ? <Lock size={18} className="text-red-500" /> : <Dices size={18} />}
                 </button>
               )}

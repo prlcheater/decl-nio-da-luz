@@ -137,6 +137,17 @@ h6 {
 .vtt-react-flash { animation: vtt-myturn-pop 3s ease-out forwards; }
 @keyframes vtt-stroke-out { from { opacity: 1; } to { opacity: 0; } }
 .vtt-stroke-fade { animation: vtt-stroke-out 3s ease-in forwards; }
+/* 3.5: cinemática da ultimate (estilo corte de anime): fundo escurece, arte entra pela direita, nome pela esquerda. */
+@keyframes vtt-ult-fade { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vtt-ult-art-in { 0% { transform: translateX(40%); opacity: 0; } 18% { transform: translateX(0); opacity: 1; } 82% { transform: translateX(-3%); opacity: 1; } 100% { transform: translateX(-8%); opacity: 0; } }
+@keyframes vtt-ult-text-in { 0% { transform: translate(-30%, -50%); opacity: 0; } 20% { transform: translate(0, -50%); opacity: 1; } 82% { opacity: 1; } 100% { transform: translate(4%, -50%); opacity: 0; } }
+@keyframes vtt-ult-band-in { 0% { transform: translateY(-50%) scaleY(0); } 15%, 85% { transform: translateY(-50%) scaleY(1); } 100% { transform: translateY(-50%) scaleY(0); } }
+.vtt-ult-dim { animation: vtt-ult-fade 2.6s ease-out forwards; }
+.vtt-ult-band { animation: vtt-ult-band-in 2.6s cubic-bezier(.2,.8,.2,1) forwards; }
+.vtt-ult-art { animation: vtt-ult-art-in 2.6s cubic-bezier(.2,.8,.2,1) forwards; }
+.vtt-ult-text { animation: vtt-ult-text-in 2.6s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes vtt-emote-pop { 0% { transform: translate(-50%, 6px) scale(.6); opacity: 0; } 12% { transform: translate(-50%, 0) scale(1.08); opacity: 1; } 20%, 85% { transform: translate(-50%, 0) scale(1); opacity: 1; } 100% { transform: translate(-50%, -6px); opacity: 0; } }
+.vtt-emote { animation: vtt-emote-pop 3.5s ease-out forwards; }
 
 /* A seta acompanha os movimentos remotos no mesmo ritmo do token (90 ms). */
 .vtt-turn-marker { transition: left 90ms linear, top 90ms linear; will-change: transform; }

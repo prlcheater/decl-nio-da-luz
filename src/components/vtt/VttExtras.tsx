@@ -189,3 +189,86 @@ export function ReactionFlash({ name }: { name: string }) {
     </div>
   )
 }
+
+// ---------- 3.5: emotes ----------
+export const EMOTES = ['😂', '😮', '😡', '😢', '😎', '🔥', '💀', '👏', '❤️', '🤔', '😱', '🙏'] as const
+const EMOTE_BURST = 3
+const EMOTE_COOLDOWN_MS = 20000
+const EMOTE_SHOW_MS = 3500
+export type EmoteBubble = { id: string; participantId: string; emoji: string }
+
+/** Emoji em cima do token, para a mesa toda. Anti-spam: 3 seguidos e 20 s de recarga. */
+export function useEmotes(battleId: string | null) {
+  const [bubbles, setBubbles] = useState<EmoteBubble[]>([])
+  const [cooldownUntil, setCooldownUntil] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  const used = useRef(0)
+  const chRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
+
+  const show = useCallback((b: EmoteBubble) => {
+    setBubbles((prev) => [...prev.filter((o) => o.participantId !== b.participantId), b])
+    setTimeout(() => setBubbles((prev) => prev.filter((o) => o.id !== b.id)), EMOTE_SHOW_MS)
+  }, [])
+
+  useEffect(() => {
+    if (!battleId) return
+    const ch = supabase.channel('vtt-emote:' + battleId)
+    ch.on('broadcast', { event: 'emote' }, ({ payload }) => {
+      const b = payload as EmoteBubble
+      if (b?.id && b.participantId && EMOTES.includes(b.emoji as (typeof EMOTES)[number])) show(b)
+    }).subscribe()
+    chRef.current = ch
+    return () => { chRef.current = null; void supabase.removeChannel(ch) }
+  }, [battleId, show])
+
+  // Relógio só enquanto há recarga (para o contador no botão).
+  useEffect(() => {
+    if (cooldownUntil <= Date.now()) return
+    const t = setInterval(() => {
+      setNow(Date.now())
+      if (Date.now() >= cooldownUntil) clearInterval(t)
+    }, 500)
+    return () => clearInterval(t)
+  }, [cooldownUntil])
+
+  const remaining = Math.max(0, Math.ceil((cooldownUntil - now) / 1000))
+  const send = useCallback((participantId: string, emoji: string) => {
+    if (Date.now() < cooldownUntil) return
+    const b: EmoteBubble = { id: crypto.randomUUID(), participantId, emoji }
+    show(b)
+    void chRef.current?.send({ type: 'broadcast', event: 'emote', payload: b })
+    used.current += 1
+    if (used.current >= EMOTE_BURST) {
+      used.current = 0
+      const until = Date.now() + EMOTE_COOLDOWN_MS
+      setCooldownUntil(until)
+      setNow(Date.now())
+    }
+  }, [cooldownUntil, show])
+
+  return { bubbles, send, remaining, left: EMOTE_BURST - used.current }
+}
+
+// ---------- 3.5: cinemática da Ultimate (Suprema) ----------
+export type UltShow = { id: string; name: string; ability: string; imageUrl: string | null; color: string }
+
+/** Arte do personagem entra pelo canto, o fundo escurece e o nome da ultimate aparece. */
+export function UltCinematic({ ult, onDone }: { ult: UltShow; onDone: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 2600)
+    return () => clearTimeout(t)
+  }, [ult.id, onDone])
+  return (
+    <div className="vtt-ult pointer-events-none fixed inset-0 z-[82] overflow-hidden" aria-live="polite">
+      <div className="vtt-ult-dim absolute inset-0 bg-black/55" />
+      <div className="vtt-ult-band absolute inset-x-0 top-1/2 h-40 -translate-y-1/2 short:h-28" style={{ background: `linear-gradient(90deg, transparent, ${ult.color}55 40%, ${ult.color}88 70%, transparent)` }} />
+      {ult.imageUrl && (
+        <img src={ult.imageUrl} alt="" className="vtt-ult-art absolute bottom-0 right-[4%] h-[78%] max-w-[55%] object-contain object-bottom drop-shadow-[0_0_30px_rgba(0,0,0,0.8)]" />
+      )}
+      <div className="vtt-ult-text absolute left-[6%] top-1/2 -translate-y-1/2">
+        <p className="font-body text-sm font-semibold uppercase tracking-[0.3em] text-neutral-200 short:text-xs">{ult.name}</p>
+        <p className="font-title text-5xl font-black uppercase italic leading-none text-white short:text-3xl" style={{ textShadow: `0 0 24px ${ult.color}` }}>{ult.ability}</p>
+      </div>
+    </div>
+  )
+}

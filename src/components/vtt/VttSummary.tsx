@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Crown, HeartPulse, Shield, Swords, Zap, X } from 'lucide-react'
 import type { AllyStats, CombatSummary, Highlight } from '@/lib/combatSummary'
 
@@ -60,7 +61,7 @@ export default function VttSummary({ summary, onClose }: { summary: CombatSummar
   const mvpScore = useCountUp(summary !== 'loading' && summary.mvp ? summary.mvp.score : 0, 800)
 
   return (
-    <div className="fixed inset-0 z-[85] flex items-center justify-center bg-neutral-950/80 p-3" role="dialog" aria-modal aria-label="Resumo do combate" onClick={onClose}>
+    <div className="fixed inset-0 z-[85] flex items-center justify-center bg-neutral-950/60 p-3 backdrop-blur-md" role="dialog" aria-modal aria-label="Resumo do combate" onClick={onClose}>
       <div className="vtt-summary relative max-h-full w-full max-w-xl overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-950 p-4 shadow-2xl short:max-w-3xl short:p-3" onClick={(e) => e.stopPropagation()}>
         <button onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full p-1 text-neutral-500 transition-colors hover:text-white"><X size={18} /></button>
         <p className="font-body text-[11px] uppercase tracking-[0.2em] text-violet-300">Fim do combate</p>
@@ -123,7 +124,10 @@ export default function VttSummary({ summary, onClose }: { summary: CombatSummar
             )}
           </>
         )}
-        <button onClick={onClose} className="mt-4 w-full rounded-full bg-white py-2 font-body text-sm font-semibold text-neutral-950">Fechar</button>
+        <div className="mt-4 flex gap-2">
+          <Link to="/player/ficha" onClick={onClose} className="flex-1 rounded-full bg-white py-2 text-center font-body text-sm font-semibold text-neutral-950">Voltar para a ficha</Link>
+          <button onClick={onClose} className="rounded-full border border-neutral-700 px-5 py-2 font-body text-sm text-neutral-300 hover:text-white">Fechar</button>
+        </div>
       </div>
     </div>
   )
