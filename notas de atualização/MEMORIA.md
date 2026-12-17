@@ -438,3 +438,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 ## Beta 3.8.1
 - Fundo animado estilo Beyond Light: cinza espacial escuro com vinheta (área do player mais escura), anéis do órrery girando devagar como engrenagens, brilhos sutis passando pelos anéis e um risco de luz ocasional. Só transform/opacity (60 fps com GPU).
+
+## Beta 3.9.0
+- Fundo do site: NeonGlyphs (React Bits) a 75% de opacidade, render em meia resolução (dpr 0.5). Removidos o órrery animado, grão, vinheta e véu antigos.
+- Navegador: planetas sem card, soltos sobre o fundo, mais espaçados; planeta = SignalOrb (React Bits) com as cores do destino; bloqueados mostram "Destino não determinado".
+- Medido em GPU integrada AMD: ~58 fps estável na Home e no Códice.

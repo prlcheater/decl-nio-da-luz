@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
+import SignalOrb from '@/components/SignalOrb'
 import { ROADMAP } from '@/lib/gameData'
 
 // 3.7: Mapa. Carrossel dos planetas (mesma mecânica das Lores) e, ao abrir a
@@ -250,36 +251,29 @@ function Orrery({ color, active }: { color: string; active: boolean }) {
   )
 }
 
+// 3.9: sem card — planeta + órrery soltos sobre o fundo da página. O planeta é o
+// SignalOrb (React Bits); só o destino em foco anima, os outros ficam pausados.
 function PlanetCard({ p, active, onClick }: { p: Planet; active: boolean; onClick: () => void }) {
-  const [a, b] = p.unlocked ? p.gradient : ['#3f3f46', '#18181b']
-  const style: CSSProperties & Record<'--glow', string> = {
-    '--glow': a,
-    background: `linear-gradient(#111113, #111113) padding-box, linear-gradient(135deg, ${a}, ${b}) border-box`,
-    borderColor: 'transparent',
-  }
+  const a = p.unlocked ? p.gradient[0] : '#52525b'
   return (
-    <button type="button" onClick={onClick} aria-label={p.unlocked ? (active ? 'Abrir o mapa de ' + p.place : 'Ver ' + p.place) : 'Destino indisponível'}
-      className="glow-card relative flex h-full w-full flex-col items-center justify-center rounded-[4px] border px-5 py-7 text-center" style={style}>
-      <HudCorners color={a} />
+    <button type="button" onClick={onClick} aria-label={p.unlocked ? (active ? 'Abrir o mapa de ' + p.place : 'Ver ' + p.place) : 'Destino não determinado'}
+      className="relative flex h-full w-full flex-col items-center justify-center text-center outline-none">
       <span className="font-mono text-[12px] tracking-[0.3em] text-neutral-500">DESTINO {String(p.order).padStart(2, '0')}</span>
-      <span className="relative mt-4 flex h-48 w-48 items-center justify-center">
-      <Orrery color={p.unlocked ? a : '#52525b'} active={active} />
-      <span className={'mapa-planet relative flex h-24 w-24 items-center justify-center rounded-full ' + (p.unlocked ? '' : 'mapa-planet-locked')}
-        style={{ background: p.unlocked ? `radial-gradient(circle at 32% 30%, ${p.gradient[0]}, ${p.gradient[1]} 55%, #020617 100%)` : undefined, boxShadow: p.unlocked ? `0 0 40px ${p.gradient[0]}44` : undefined }}>
-        {!p.unlocked && <span className="font-title text-4xl font-bold text-neutral-600">?</span>}
-      </span>
+      <span className="relative mt-4 flex h-60 w-60 items-center justify-center">
+        <Orrery color={a} active={active} />
+        <span className={p.unlocked ? '' : 'opacity-40 grayscale'}>
+          <SignalOrb state="listening" size={120} color={p.unlocked ? p.gradient[1] : '#27272a'} highlight={p.unlocked ? p.gradient[0] : '#52525b'}
+            speed={1} intensity={1} sensitivity={2.5} followPointer={active} paused={!active || !p.unlocked} ariaLabel={p.unlocked ? p.place : 'Destino não determinado'} />
+        </span>
       </span>
       {p.unlocked ? (
         <>
-          <p className="mt-6 font-title text-2xl font-bold tracking-[0.15em] text-white">{p.place.toUpperCase()}</p>
+          <p className="mt-5 font-title text-2xl font-bold tracking-[0.15em] text-white">{p.place.toUpperCase()}</p>
           <p className="font-mono text-[12px] tracking-[0.3em]" style={{ color: a }}>/// PLANETA NATAL</p>
           {active && <span className="mt-4 font-mono text-[12px] uppercase tracking-widest" style={{ color: a }}>Toque para abrir o mapa</span>}
         </>
       ) : (
-        <>
-          <p className="mt-6 font-title text-2xl font-bold tracking-[0.15em] text-neutral-600">? ? ?</p>
-          <p className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.25em] text-neutral-500"><Lock size={12} /> Destino indisponível</p>
-        </>
+        <p className="mt-5 font-mono text-[12px] uppercase tracking-[0.25em] text-neutral-500">Destino não determinado</p>
       )}
     </button>
   )
@@ -309,7 +303,7 @@ export default function MapaPlanetas() {
   if (!isMestre) return <Navigate to="/player" replace />
 
   return (
-    <div className={'character-sheet mx-auto overflow-hidden px-6 py-16 ' + (open ? 'max-w-7xl' : 'max-w-5xl')}>
+    <div className={'character-sheet mx-auto overflow-hidden px-6 py-16 ' + (open ? 'max-w-7xl' : 'max-w-6xl')}>
       {open === 'Terra' ? <TerraMap onBack={closeMap} /> : (
         <>
           <Link to="/player/mestre" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
@@ -329,14 +323,14 @@ export default function MapaPlanetas() {
               drag.current = null
               if (Math.abs(dx) > 40) { swiped.current = true; go(dx < 0 ? 1 : -1) }
             }}>
-            <div className="relative mx-auto h-[25rem] w-full" style={{ perspective: '1200px' }}>
+            <div className="relative mx-auto h-[27rem] w-full" style={{ perspective: '1200px' }}>
               {PLANETS.map((p, i) => {
                 let off = i - index
                 if (off > n / 2) off -= n
                 if (off < -n / 2) off += n
                 const abs = Math.abs(off)
                 const style: CSSProperties = {
-                  transform: `translateX(-50%) translateX(${off * 68}%) scale(${1 - Math.min(abs, 3) * 0.14}) rotateY(${off * -16}deg)`,
+                  transform: `translateX(-50%) translateX(${off * 125}%) scale(${1 - Math.min(abs, 3) * 0.14}) rotateY(${off * -16}deg)`,
                   opacity: abs > 2 ? 0 : 1 - abs * 0.3,
                   zIndex: 10 - abs,
                   pointerEvents: abs > 2 ? 'none' : 'auto',

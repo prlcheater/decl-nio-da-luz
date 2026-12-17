@@ -37,3 +37,15 @@ declare module '@/components/CountUp' {
   const CountUp: ComponentType<Record<string, unknown>>
   export default CountUp
 }
+
+declare module '@/components/NeonGlyphs' {
+  import type { ComponentType } from 'react'
+  const NeonGlyphs: ComponentType<Record<string, unknown>>
+  export default NeonGlyphs
+}
+
+declare module '@/components/SignalOrb' {
+  import type { ComponentType } from 'react'
+  const SignalOrb: ComponentType<Record<string, unknown>>
+  export default SignalOrb
+}
