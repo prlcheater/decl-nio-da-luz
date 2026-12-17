@@ -486,3 +486,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 ## Beta 4.1.3
 - Mapa da Terra: zonas (anéis) dos setores 30% menores; Complexo Meridiam em bege (#d6c4a1).
+
+## Beta 4.1.4
+- Navegador liberado para os jogadores: rota /player/navegador e atalho no menu do player (no lugar de Cinemáticas). Voltar leva ao painel certo (mestre ou player).
+- Atalho de Cinemáticas oculto no menu do player (o convite de revelação ao vivo continua aparecendo para todos).

@@ -112,6 +112,7 @@ export default function App() {
             <Route path="/player/mestre/inimigos/:id" element={guard(<FichaInimigo />)} />
             <Route path="/player/mestre/dados" element={guard(<CentralDados />)} />
             <Route path="/player/mestre/mapa" element={guard(<MapaPlanetas />)} />
+            <Route path="/player/navegador" element={guard(<MapaPlanetas />)} />
             <Route path="/player/vtt" element={guard(<Vtt />)} />
             <Route path="/player/combate" element={<Navigate to="/player/vtt" replace />} />
           </Routes>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
@@ -290,13 +290,12 @@ export default function MapaPlanetas() {
   }, [go, open])
 
   if (loading) return null
-  if (!isMestre) return <Navigate to="/player" replace />
 
   return (
     <div className="character-sheet flex min-h-[calc(100svh-4.5rem)] flex-col px-4 py-8 sm:px-10">
       {open === 'Terra' ? <TerraMap onBack={closeMap} /> : (
         <>
-          <Link to="/player/mestre" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
+          <Link to={isMestre ? "/player/mestre" : "/player"} className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
             <ArrowLeft size={14} /> Voltar
           </Link>
           <Reveal trigger="mount">

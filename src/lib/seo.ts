@@ -20,6 +20,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
   '/login': { title: 'Entrar', description: BASE_DESC },
   '/player/lores': { title: 'Lores do Verso', description: BASE_DESC },
   '/player/mestre/mapa': { title: 'Navegador', description: BASE_DESC },
+  '/player/navegador': { title: 'Navegador', description: BASE_DESC },
 }
 
 function setMeta(selector: string, attr: 'content' | 'href', value: string) {
