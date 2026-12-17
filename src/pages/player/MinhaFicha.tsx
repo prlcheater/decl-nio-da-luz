@@ -1300,7 +1300,7 @@ function CutinEditor({ images, selected, onSave }: { images: string[]; selected:
                     <img src={url} alt="" className="h-full w-full object-contain" />
                   </button>
                   {on && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded bg-amber-300 px-1.5 font-body text-[11px] font-bold text-neutral-950">Em uso</span>}
-                  <button onClick={() => remove(url)} aria-label="Remover arte" className="absolute -right-2 -top-2 rounded-full border border-neutral-600 bg-neutral-900 px-1.5 font-body text-[12px] text-neutral-300 hover:text-red-300">×</button>
+                  <button onClick={() => remove(url)} aria-label="Remover arte" title="Remover arte" className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-md bg-neutral-950/80 text-neutral-400 transition-colors hover:text-red-400"><Trash2 size={13} /></button>
                 </div>
               )
             })}
