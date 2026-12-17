@@ -460,3 +460,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 4.0.1
 - Menus revertidos para antes da mudança de contêineres (3.9.1): painéis do mestre/jogador, Inimigos, Elementalistas, Lores, Cinemáticas, Central de Dados. Mantidos: cards mais escuros, fundo mais lento, Navegador largo, degradê nos carrosséis.
 - Mapa da Terra com a identidade do Navegador: fundo cinza-escuro do site, regiões em órrery geométrico (anéis, tracejado, losangos) no lugar das manchas ciano, HUD neutro e planeta em SignalOrb + órrery no cabeçalho.
+
+## Beta 4.0.2
+- Painel do mestre: "Minha ficha" entrou na grade de Gestão (duas colunas de 4).
+- Mapa da Terra: silhuetas de terreno bem esmaecidas sob os setores (SVG fixo, contorno com ruído determinístico suavizado, curvas de nível internas). Ícones dos setores com traço mais fino.

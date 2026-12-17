@@ -9,6 +9,7 @@ type Item = { to: string; label: string; desc: string; icon: LucideIcon; code: s
 
 // Gestão agrupada: quem está na mesa, quem enfrenta a mesa e o registro.
 const ROSTER: Item[] = [
+  { to: '/player/ficha', label: 'Minha ficha', desc: 'Vinculada ao acesso de mestre.', icon: UserRound, code: '00', color: '#d4d4d8' },
   { to: '/player/mestre/elementalistas', label: 'Elementalistas', desc: 'Fichas dos jogadores.', icon: Sparkles, code: '01', color: '#a78bfa' },
   { to: '/player/mestre/npcs', label: 'Personagens do Mundo', desc: 'NPCs com ficha completa.', icon: Users, code: '02', color: '#7dd3fc' },
   { to: '/player/mestre/inimigos', label: 'Inimigos', desc: 'Cadastro e instâncias.', icon: Skull, code: '03', color: '#f87171' },
@@ -71,20 +72,6 @@ export default function PainelMestre() {
               Entrar <ChevronRight size={14} />
             </span>
           </div>
-        </Link>
-      </Reveal>
-
-      {/* Minha ficha. */}
-      <Reveal trigger="mount" delay={100} className="mt-4">
-        <Link to="/player/ficha" className="hud-tile group relative flex items-center gap-4 border border-neutral-700 bg-neutral-900/90 px-4 py-4" style={{ '--glow': '#d4d4d8' } as CSSProperties}>
-          <HudCorners color="#d4d4d8" />
-          <span className="font-mono text-[12px] tracking-widest text-neutral-400">00</span>
-          <UserRound size={22} strokeWidth={1.5} className="text-neutral-300" />
-          <span className="min-w-0 flex-1">
-            <span className="text-silver block font-title font-semibold">Minha ficha</span>
-            <span className="text-silver block font-body text-xs">Vinculada ao acesso de mestre.</span>
-          </span>
-          <ChevronRight size={16} className="text-neutral-400 transition-transform duration-300 group-hover:translate-x-0.5" />
         </Link>
       </Reveal>
 

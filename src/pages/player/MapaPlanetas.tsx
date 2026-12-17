@@ -38,6 +38,30 @@ const REGIONS: Region[] = [
 const LINKS: [string, string][] = [['cidade', 'artefato'], ['cidade', 'zona'], ['cidade', 'nulo'], ['cidade', 'meridiam'], ['artefato', 'nulo'], ['zona', 'meridiam']]
 const byId = (id: string) => REGIONS.find((r) => r.id === id)!
 
+// 4.0.2: silhuetas de terreno bem esmaecidas sob os setores (como mapas de
+// Destiny/VTT). Contornos irregulares determinísticos; SVG fixo, nada anima.
+const LANDS: [number, number, number, number, number][] = [
+  [560, 300, 230, 150, 2], [500, 640, 250, 170, 5], [840, 440, 200, 170, 9],
+  [1120, 260, 210, 130, 13], [1150, 640, 220, 160, 19], [360, 470, 90, 70, 29], [1320, 450, 80, 120, 31],
+]
+function landPath(cx: number, cy: number, rx: number, ry: number, seed: number, k = 1) {
+  const N = 96
+  let h = seed * 9301 + 49297
+  const rnd = () => ((h = (h * 9301 + 49297) % 233280) / 233280)
+  const raw = Array.from({ length: N }, () => rnd())
+  // ruído suavizado (litoral) + duas ondas lentas (forma do continente)
+  const sm = raw.map((_, i) => { let s = 0; for (let j = -3; j <= 3; j++) s += raw[(i + j + N) % N]; return s / 7 - 0.5 })
+  let d = ''
+  for (let i = 0; i < N; i++) {
+    const t = (i / N) * Math.PI * 2
+    const w = 1 + 0.18 * Math.sin(2 * t + seed) + 0.1 * Math.sin(3 * t + seed * 1.9) + 0.55 * sm[i] + 0.04 * (raw[i] - 0.5)
+    const x = cx + Math.cos(t) * rx * k * w, y = cy + Math.sin(t) * ry * k * w
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1)
+  }
+  return d + 'Z'
+}
+const TERRAIN = LANDS.map(([x, y, rx, ry, s]) => ({ shape: landPath(x, y, rx, ry, s), rings: [0.72, 0.46].map((k) => landPath(x + 6, y - 4, rx, ry, s + 0.5, k)) }))
+
 function linkPath(a: Region, b: Region) {
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
   const dx = b.x - a.x, dy = b.y - a.y
@@ -62,8 +86,8 @@ const ICONS: Record<Region['icon'], string[]> = {
 function RegionIcon({ r, on }: { r: Region; on: boolean }) {
   return (
     <g>
-      <circle r={30} fill="#0b0c0d" fillOpacity={0.9} stroke={r.color} strokeOpacity={on ? 0.9 : 0.5} strokeWidth={1.5} />
-      <g transform="scale(1.7) translate(-12 -12)" fill="none" stroke={r.color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      <circle r={30} fill="#0b0c0d" fillOpacity={0.9} stroke={r.color} strokeOpacity={on ? 0.9 : 0.45} strokeWidth={0.8} />
+      <g transform="scale(1.7) translate(-12 -12)" fill="none" stroke={r.color} strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round">
         {ICONS[r.icon].map((d) => <path key={d} d={d} />)}
       </g>
     </g>
@@ -103,6 +127,15 @@ function TerraMap({ onBack }: { onBack: () => void }) {
             {[120, 240, 360, 480].map((r) => <circle key={r} r={r} strokeOpacity={0.06} />)}
             <circle r={300} strokeOpacity={0.08} strokeDasharray="1 7" />
             <path d="M-560,0H560M0,-360V400" strokeOpacity={0.05} />
+          </g>
+
+          <g aria-hidden strokeLinejoin="round">
+            {TERRAIN.map((l, i) => (
+              <g key={i}>
+                <path d={l.shape} fill="#a1a1aa" fillOpacity={0.03} stroke="#d4d4d8" strokeOpacity={0.07} strokeWidth={0.8} />
+                {l.rings.map((d, j) => <path key={j} d={d} fill="none" stroke="#d4d4d8" strokeOpacity={0.04} strokeWidth={0.7} strokeDasharray={j ? '2 5' : undefined} />)}
+              </g>
+            ))}
           </g>
 
           {LINKS.map(([a, b]) => {
