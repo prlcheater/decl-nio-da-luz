@@ -38,10 +38,16 @@ declare module '@/components/CountUp' {
   export default CountUp
 }
 
-declare module '@/components/NeonGlyphs' {
+declare module '@/components/Topography' {
   import type { ComponentType } from 'react'
-  const NeonGlyphs: ComponentType<Record<string, unknown>>
-  export default NeonGlyphs
+  const Topography: ComponentType<Record<string, unknown>>
+  export default Topography
+}
+
+declare module '@/components/ShapeGrid' {
+  import type { ComponentType } from 'react'
+  const ShapeGrid: ComponentType<Record<string, unknown>>
+  export default ShapeGrid
 }
 
 declare module '@/components/SignalOrb' {

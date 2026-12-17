@@ -470,3 +470,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 ## Beta 4.0.4
 - Mapa da Terra: litoral real do Alasca (Natural Earth 1:10m, cônica conforme, Denali sobre a Última Cidade) + curvas de nível do relevo (Cordilheira do Alasca, Brooks, Chugach), uma a cada 5 mais forte. Gerado por scripts/gerar-mapa-terra.mjs em src/lib/terraMap.ts; estático, sob linhas e ícones. Saíram os terrenos inventados.
+
+## Beta 4.1.0
+- Fundo do site público volta a ser o Topography (relevo, React Bits): reage ao mouse passando, sem efeito de clique. dpr 0.75 e 15 linhas para aliviar. Medido ~30 fps na GPU integrada AMD (mais pesado que o NeonGlyphs).
+- Área do player: ShapeGrid (React Bits), grade quadrada em diagonal; só o clique reage (cascata), sem acender sob o mouse (prop nova hoverInteraction).
+- NeonGlyphs removido.

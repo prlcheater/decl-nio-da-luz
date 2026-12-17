@@ -1,13 +1,11 @@
-.neon-glyphs-container {
+.topography-container {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
 
-.neon-glyphs-canvas {
-  position: absolute;
-  inset: 0;
+.topography-canvas {
   display: block;
   width: 100%;
   height: 100%;
