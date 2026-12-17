@@ -40,7 +40,7 @@ export default function PainelMestre() {
   if (!isMestre) return <Navigate to="/player" replace />
 
   return (
-    <div className="character-sheet mx-auto max-w-3xl px-6 py-16">
+    <div className="character-sheet mx-auto max-w-[96rem] px-4 sm:px-8 py-16">
       <Reveal trigger="mount" className="flex items-start justify-between">
         <div>
           <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Console do mestre</p>
@@ -90,7 +90,7 @@ export default function PainelMestre() {
 
       <Reveal trigger="mount" delay={140} className="mt-8">
         <p className="mb-3 font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Gestão</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {ROSTER.map((item) => <Tile key={item.to} item={item} />)}
         </div>
       </Reveal>

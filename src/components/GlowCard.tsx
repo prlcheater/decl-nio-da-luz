@@ -17,11 +17,11 @@ export default function GlowCard({ children, className = '', contentClassName = 
   const color = glow ?? gradient?.[0] ?? '#a78bfa'
   const style: CSSProperties & Record<'--glow', string> = { '--glow': color }
   if (gradient && gradient.length >= 2) {
-    style.background = `linear-gradient(#141416, #141416) padding-box, linear-gradient(135deg, ${gradient[0]}, ${gradient[gradient.length - 1]}) border-box`
+    style.background = `linear-gradient(#101012, #101012) padding-box, linear-gradient(135deg, ${gradient[0]}, ${gradient[gradient.length - 1]}) border-box`
     style.borderColor = 'transparent'
   }
   return (
-    <div style={style} className={`glow-card relative h-full rounded-[4px] border border-neutral-800 bg-[#141416] transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 ${className}`}>
+    <div style={style} className={`glow-card relative h-full rounded-[4px] border border-neutral-800 bg-[#101012] transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 ${className}`}>
       <HudCorners color={color} />
       <div className={contentClassName}>{children}</div>
     </div>

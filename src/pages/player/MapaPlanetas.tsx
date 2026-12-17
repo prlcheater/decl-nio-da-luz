@@ -303,7 +303,7 @@ export default function MapaPlanetas() {
   if (!isMestre) return <Navigate to="/player" replace />
 
   return (
-    <div className={'character-sheet mx-auto overflow-hidden px-6 py-16 ' + (open ? 'max-w-7xl' : 'max-w-6xl')}>
+    <div className={'character-sheet mx-auto max-w-[96rem] overflow-hidden px-4 py-16 sm:px-8'}>
       {open === 'Terra' ? <TerraMap onBack={closeMap} /> : (
         <>
           <Link to="/player/mestre" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
@@ -330,7 +330,7 @@ export default function MapaPlanetas() {
                 if (off < -n / 2) off += n
                 const abs = Math.abs(off)
                 const style: CSSProperties = {
-                  transform: `translateX(-50%) translateX(${off * 125}%) scale(${1 - Math.min(abs, 3) * 0.14}) rotateY(${off * -16}deg)`,
+                  transform: `translateX(-50%) translateX(${off * 150}%) scale(${1 - Math.min(abs, 3) * 0.14}) rotateY(${off * -16}deg)`,
                   opacity: abs > 2 ? 0 : 1 - abs * 0.3,
                   zIndex: 10 - abs,
                   pointerEvents: abs > 2 ? 'none' : 'auto',

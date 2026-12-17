@@ -36,7 +36,7 @@ export default function PainelJogador() {
   if (isMestre) return <Navigate to="/player/mestre" replace />
 
   return (
-    <div className="character-sheet mx-auto max-w-3xl px-6 py-16">
+    <div className="character-sheet mx-auto max-w-[96rem] px-4 sm:px-8 py-16">
       <Reveal trigger="mount" className="flex items-start justify-between">
         <div>
           <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Terminal do elementalista</p>
@@ -69,7 +69,7 @@ export default function PainelJogador() {
         </Link>
       </Reveal>
 
-      <Reveal trigger="mount" delay={120} className="mt-6 grid gap-3 sm:grid-cols-2">
+      <Reveal trigger="mount" delay={120} className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {ITEMS.map((item) => <Tile key={item.to} item={item} />)}
       </Reveal>
     </div>

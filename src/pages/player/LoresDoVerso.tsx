@@ -57,7 +57,7 @@ function LoreCard({ lore, active, onClick }: { lore: Lore; active: boolean; onCl
   const Icon = info.icon
   const style: CSSProperties & Record<'--glow', string> = {
     '--glow': a,
-    background: `linear-gradient(#141416, #141416) padding-box, linear-gradient(135deg, ${a}, ${b}) border-box`,
+    background: `linear-gradient(#101012, #101012) padding-box, linear-gradient(135deg, ${a}, ${b}) border-box`,
     borderColor: 'transparent',
   }
   return (
@@ -91,7 +91,7 @@ function LoreModal({ lore, onClose }: { lore: Lore; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={'História de ' + lore.name} onClick={onClose}>
       <div className="lore-open relative flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-[4px] border"
-        style={{ background: `linear-gradient(#0f0f11, #0f0f11) padding-box, linear-gradient(135deg, ${a}, ${b}) border-box`, borderColor: 'transparent' }}
+        style={{ background: `linear-gradient(#0c0c0e, #0c0c0e) padding-box, linear-gradient(135deg, ${a}, ${b}) border-box`, borderColor: 'transparent' }}
         onClick={(e) => e.stopPropagation()}>
         <HudCorners color={a} />
         <div className="flex items-center gap-4 border-b border-white/5 px-6 py-5">
@@ -154,7 +154,7 @@ export default function LoresDoVerso() {
   const updatedToday = (lores ?? []).filter(isFresh).length
 
   return (
-    <div className="character-sheet mx-auto max-w-5xl overflow-hidden px-6 py-16">
+    <div className="character-sheet mx-auto max-w-[96rem] overflow-hidden px-4 sm:px-8 py-16">
       <Link to="/player" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
         <ArrowLeft size={14} /> Voltar
       </Link>

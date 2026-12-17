@@ -9,6 +9,8 @@ export default {
       },
       colors: {
         base: '#101010',
+        // 3.9.2: cards 20% mais escuros no site todo (padrão: 900 #171717, 950 #0a0a0a).
+        neutral: { 900: '#121212', 950: '#080808' },
       },
       fontFamily: {
         title: ['Montserrat', 'sans-serif'],

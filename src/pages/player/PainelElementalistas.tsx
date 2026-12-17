@@ -100,7 +100,7 @@ export default function PainelElementalistas({ npc = false }: { npc?: boolean })
   if (!isMestre) return <Navigate to="/player" replace />
 
   return (
-    <div className="character-sheet mx-auto max-w-4xl px-6 py-16">
+    <div className="character-sheet mx-auto max-w-[96rem] px-4 sm:px-8 py-16">
       <Reveal trigger="mount" className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-title font-bold text-3xl">{npc ? 'Personagens do Mundo (NPCs)' : 'Elementalistas'}</h1>

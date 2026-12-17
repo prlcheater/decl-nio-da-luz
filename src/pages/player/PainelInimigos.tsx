@@ -284,7 +284,7 @@ export default function PainelInimigos() {
   }
 
   return (
-    <div className="combat-page mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="combat-page mx-auto max-w-[96rem] px-4 py-6 sm:px-8 sm:py-10">
       <Reveal className="flex items-start justify-between">
         <div>
           <h1 className="font-title font-bold text-3xl">Inimigos</h1>

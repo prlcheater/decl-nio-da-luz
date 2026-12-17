@@ -78,7 +78,7 @@ export default function CentralDados() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-[96rem] px-4 py-10 sm:px-8">
       <Reveal trigger="mount" className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-title font-bold text-2xl">Central de Dados</h1>

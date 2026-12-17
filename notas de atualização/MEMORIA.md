@@ -446,3 +446,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 ## Beta 3.9.1
 - Fundo NeonGlyphs plano e nítido: sem perspectiva (uma camada, sem inclinação/balanço), sem brilho/rastro/aberração, sem interação de mouse, opacidade 55%. Densidade 0.28 e brilho 2.2 para compensar o glow. 60 fps na GPU integrada.
+
+## Beta 3.9.2
+- Fundo 15% mais lento (speed 0.1275).
+- Cards 20% mais escuros no site todo: neutral-900 -> #121212, neutral-950 -> #080808 (tailwind.config) e hex fixos (#141416, #171717, #111113, #0f0f11) escurecidos.
+- Menus da área do player/mestre mais largos (max-w 96rem, px-4/sm:px-8): painéis, Navegador, Lores, Cinemáticas, Central de Dados, Inimigos, Elementalistas. Grades dos painéis em 3-4 colunas em telas grandes. Fichas mantêm a largura.

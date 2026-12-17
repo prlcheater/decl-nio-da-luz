@@ -191,7 +191,7 @@ export default function Cinematicas() {
   }
 
   return (
-    <div className="character-sheet mx-auto max-w-5xl px-6 py-16">
+    <div className="character-sheet mx-auto max-w-[96rem] px-4 sm:px-8 py-16">
       <Reveal trigger="mount">
         <Link to={isMestre ? '/player/mestre' : '/player/painel'} className="inline-flex items-center gap-1.5 font-body text-sm text-neutral-400 hover:text-white">
           <ArrowLeft size={14} /> Voltar
