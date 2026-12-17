@@ -430,3 +430,8 @@ Sem patch SQL. Nova seção **Mapa** no painel do mestre (tile 07, `/player/mest
 ### 17/12/2026 — Beta 3.7.1: desempenho e mapa em tela cheia
 
 Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada quadro) rodava atrás de todas as páginas; no mapa, o SVG com desfoque ainda era repintado inteiro a cada quadro por causa das animações dentro dele. Agora o fundo animado fica só na Home (`/`); as outras páginas usam um fundo estático neutro (`.site-bg-static`). O mapa da Terra abre em tela cheia (sobre a navbar, sem rolar a página), o SVG é estático e o sonar pulsa em camadas HTML só com transform/opacity: um pulso a cada 4,5 s (antes 3 s), sem a linha giratória e sem trilhas animadas. Ícones novos: torre futurista (Última Cidade), frasco de laboratório (Limiar do Artefato, Tabler), prédio em ruínas (Zona Morta Americana), muro rachado com escombros (Perímetro Nulo) e âncora (Complexo Meridiam, Tabler). Versão **3.7.1**.
+
+## Beta 3.8.0
+- Fundo novo estilo Destiny, estático (sem WebGL): azul-marinho na Home e cinza espacial nas outras páginas, com órbitas e grão. Saiu o Topography (React Bits).
+- Menu do topo sem o vidro com filtro SVG (era o outro motivo do travamento). Teste: Home e Códice a 60 fps, sem quadros perdidos.
+- Mapa do mestre virou "Navegador"; planetas com órrery geométrico em volta.

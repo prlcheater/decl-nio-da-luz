@@ -12,7 +12,7 @@ import { RouteMeta } from '@/lib/seo'
 import Home from '@/pages/Home'
 
 // Fundo WebGL decorativo: entra num arquivo à parte, sem atrasar a primeira pintura.
-const SiteBackground = lazy(() => import('@/components/SiteBackground'))
+import SiteBackground from '@/components/SiteBackground'
 
 // Importadores nomeados: a mesma função serve ao lazy() e ao pré-carregamento.
 const loadCodex = () => import('@/pages/Codex')
@@ -78,7 +78,7 @@ export default function App() {
       <RouteMeta />
       <IconGradientDefs />
       {/* Fundo animado só na Home; no resto um fundo estático neutro (desempenho). */}
-      {pathname === '/' ? <Suspense fallback={null}><SiteBackground /></Suspense> : !inVtt && <div className="site-bg site-bg-static" aria-hidden />}
+      {!inVtt && <SiteBackground variant={pathname === '/' ? 'home' : 'neutral'} />}
       <DiceFeedHost />
       <Suspense fallback={null}><CinemaHost /></Suspense>
       <Suspense fallback={null}><CombatEndHost /></Suspense>

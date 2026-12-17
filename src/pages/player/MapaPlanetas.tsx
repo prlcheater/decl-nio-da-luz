@@ -227,6 +227,29 @@ function TerraMap({ onBack }: { onBack: () => void }) {
 
 // ---------- Carrossel de planetas ----------
 
+// 3.8: órrery geométrico em volta do planeta (estilo Destiny): anéis, estrela de
+// linhas e marcadores. SVG estático; só o anel tracejado gira no card ativo.
+function Orrery({ color, active }: { color: string; active: boolean }) {
+  const pts = Array.from({ length: 8 }, (_, i) => { const t = (i * Math.PI) / 4 - Math.PI / 2; return [100 + 92 * Math.cos(t), 100 + 92 * Math.sin(t)] })
+  const star = [0, 3, 6, 1, 4, 7, 2, 5].map((i) => pts[i].map((v) => v.toFixed(1)).join(',')).join(' ')
+  return (
+    <svg viewBox="0 0 200 200" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      <g fill="none" stroke={color} strokeWidth="0.6">
+        <circle cx="100" cy="100" r="92" opacity="0.45" />
+        <circle cx="100" cy="100" r="70" opacity="0.3" />
+        <polygon points={star} opacity="0.22" />
+        <path d="M100 2 V198 M2 100 H198" opacity="0.15" />
+        <g className={active ? 'mapa-orrery-spin' : undefined} style={{ transformOrigin: '100px 100px' }}>
+          <circle cx="100" cy="100" r="81" strokeDasharray="1 5" opacity="0.6" />
+        </g>
+      </g>
+      <g fill={color}>
+        {pts.filter((_, i) => i % 2 === 0).map(([x, y], i) => <rect key={i} x={x - 2} y={y - 2} width="4" height="4" transform={`rotate(45 ${x} ${y})`} opacity="0.7" />)}
+      </g>
+    </svg>
+  )
+}
+
 function PlanetCard({ p, active, onClick }: { p: Planet; active: boolean; onClick: () => void }) {
   const [a, b] = p.unlocked ? p.gradient : ['#3f3f46', '#18181b']
   const style: CSSProperties & Record<'--glow', string> = {
@@ -239,9 +262,12 @@ function PlanetCard({ p, active, onClick }: { p: Planet; active: boolean; onClic
       className="glow-card relative flex h-full w-full flex-col items-center justify-center rounded-[4px] border px-5 py-7 text-center" style={style}>
       <HudCorners color={a} />
       <span className="font-mono text-[12px] tracking-[0.3em] text-neutral-500">DESTINO {String(p.order).padStart(2, '0')}</span>
-      <span className={'mapa-planet relative mt-6 flex h-36 w-36 items-center justify-center rounded-full ' + (p.unlocked ? '' : 'mapa-planet-locked')}
+      <span className="relative mt-4 flex h-48 w-48 items-center justify-center">
+      <Orrery color={p.unlocked ? a : '#52525b'} active={active} />
+      <span className={'mapa-planet relative flex h-24 w-24 items-center justify-center rounded-full ' + (p.unlocked ? '' : 'mapa-planet-locked')}
         style={{ background: p.unlocked ? `radial-gradient(circle at 32% 30%, ${p.gradient[0]}, ${p.gradient[1]} 55%, #020617 100%)` : undefined, boxShadow: p.unlocked ? `0 0 40px ${p.gradient[0]}44` : undefined }}>
-        {!p.unlocked && <span className="font-title text-6xl font-bold text-neutral-600">?</span>}
+        {!p.unlocked && <span className="font-title text-4xl font-bold text-neutral-600">?</span>}
+      </span>
       </span>
       {p.unlocked ? (
         <>
@@ -291,7 +317,7 @@ export default function MapaPlanetas() {
           </Link>
           <Reveal trigger="mount">
             <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Expresso · Temporada 1</p>
-            <h1 className="font-title text-3xl font-bold text-white">Mapa</h1>
+            <h1 className="font-title text-3xl font-bold text-white">Navegador</h1>
             <p className="mt-1 font-body text-sm text-neutral-500">Escolha um destino. Os outros se revelam ao longo da jornada.</p>
           </Reveal>
 

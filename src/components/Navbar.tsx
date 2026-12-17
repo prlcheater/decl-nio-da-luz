@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Home, BookOpen, BookText, User } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
-import GlassSurface from '@/components/GlassSurface'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-9 items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 font-body text-xs sm:text-sm tracking-wide transition-colors duration-300 ${
@@ -11,23 +10,6 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 // Entra em fade depois que o título da página já está bem avançado na sua animação (~1.1s).
 const MENU_REVEAL_MS = 1100
-// Em telas de toque a refração do vidro custa caro: fica só o desfoque.
-const IS_TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
-
-const GLASS_PILL = {
-  width: 'auto',
-  height: 'auto',
-  borderRadius: 4,
-  borderWidth: 0.06,
-  brightness: 55,
-  opacity: 0.9,
-  blur: 12,
-  displace: 0.25,
-  backgroundOpacity: 0.06,
-  saturation: 1.12,
-  refraction: !IS_TOUCH,
-} as const
-
 // Menu do topo: duas peças compactas de vidro — a barra com os 3 itens e um chip
 // menor só com o primeiro nome da ficha (que leva à área do player).
 export default function Navbar() {
@@ -57,7 +39,7 @@ export default function Navbar() {
         </defs>
       </svg>
 
-      <GlassSurface {...GLASS_PILL}>
+      <div className="rounded-[4px] border border-white/10 bg-neutral-900/80 shadow-lg shadow-black/30">
         <div className="flex items-center gap-0.5 px-1 py-0.5">
           <NavLink to="/" end className={linkClass} aria-label="Home">
             <Home size={15} strokeWidth={1.75} />
@@ -72,9 +54,9 @@ export default function Navbar() {
             <span className="hidden sm:inline">Livro</span>
           </NavLink>
         </div>
-      </GlassSurface>
+      </div>
 
-      <GlassSurface {...GLASS_PILL}>
+      <div className="rounded-[4px] border border-white/10 bg-neutral-900/80 shadow-lg shadow-black/30">
         <NavLink
           to={session ? '/player' : '/login'}
           className="flex min-h-9 min-w-0 max-w-full items-center gap-1.5 px-3 py-1 font-body text-xs sm:text-sm text-neutral-200 transition-colors duration-300 hover:text-white"
@@ -82,7 +64,7 @@ export default function Navbar() {
           {session && <User size={16} strokeWidth={1.75} className="shrink-0" style={{ stroke: 'url(#player-icon-gradient)' }} />}
           <span className="text-silver truncate font-semibold">{firstName ?? 'Área do Player'}</span>
         </NavLink>
-      </GlassSurface>
+      </div>
     </nav>
   )
 }
