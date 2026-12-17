@@ -464,3 +464,6 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 4.0.2
 - Painel do mestre: "Minha ficha" entrou na grade de Gestão (duas colunas de 4).
 - Mapa da Terra: silhuetas de terreno bem esmaecidas sob os setores (SVG fixo, contorno com ruído determinístico suavizado, curvas de nível internas). Ícones dos setores com traço mais fino.
+
+## Beta 4.0.3
+- Mapa da Terra: um terreno por setor, tamanhos calculados para não se tocarem e ficarem dentro da zona segura (330..1330 x 150..810), sem corte no topo/base. Grade suave (40u, 4,5%) sob os terrenos.

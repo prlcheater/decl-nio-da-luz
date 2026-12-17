@@ -40,9 +40,10 @@ const byId = (id: string) => REGIONS.find((r) => r.id === id)!
 
 // 4.0.2: silhuetas de terreno bem esmaecidas sob os setores (como mapas de
 // Destiny/VTT). Contornos irregulares determinísticos; SVG fixo, nada anima.
+// Um terreno por setor. Tamanhos calculados para não se tocarem (folga de
+// ~26 unidades) e ficarem dentro da zona segura do recorte (330..1330 × 150..810).
 const LANDS: [number, number, number, number, number][] = [
-  [560, 300, 230, 150, 2], [500, 640, 250, 170, 5], [840, 440, 200, 170, 9],
-  [1120, 260, 210, 130, 13], [1150, 640, 220, 160, 19], [360, 470, 90, 70, 29], [1320, 450, 80, 120, 31],
+  [820, 440, 150, 120, 9], [560, 265, 156, 108, 2], [520, 630, 153, 112, 5], [1110, 265, 117, 81, 13], [1130, 630, 156, 114, 19],
 ]
 function landPath(cx: number, cy: number, rx: number, ry: number, seed: number, k = 1) {
   const N = 96
@@ -54,7 +55,7 @@ function landPath(cx: number, cy: number, rx: number, ry: number, seed: number, 
   let d = ''
   for (let i = 0; i < N; i++) {
     const t = (i / N) * Math.PI * 2
-    const w = 1 + 0.18 * Math.sin(2 * t + seed) + 0.1 * Math.sin(3 * t + seed * 1.9) + 0.55 * sm[i] + 0.04 * (raw[i] - 0.5)
+    const w = 1 + 0.12 * Math.sin(2 * t + seed) + 0.07 * Math.sin(3 * t + seed * 1.9) + 0.4 * sm[i] + 0.03 * (raw[i] - 0.5)
     const x = cx + Math.cos(t) * rx * k * w, y = cy + Math.sin(t) * ry * k * w
     d += (i ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1)
   }
@@ -129,6 +130,12 @@ function TerraMap({ onBack }: { onBack: () => void }) {
             <path d="M-560,0H560M0,-360V400" strokeOpacity={0.05} />
           </g>
 
+          <defs>
+            <pattern id="mapa-grid" width="40" height="40" patternUnits="userSpaceOnUse" x="300" y="120">
+              <path d="M40 0H0V40" fill="none" stroke="#d4d4d8" strokeOpacity={0.045} strokeWidth={0.6} />
+            </pattern>
+          </defs>
+          <rect x={300} y={120} width={1060} height={720} fill="url(#mapa-grid)" aria-hidden />
           <g aria-hidden strokeLinejoin="round">
             {TERRAIN.map((l, i) => (
               <g key={i}>
