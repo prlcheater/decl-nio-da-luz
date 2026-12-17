@@ -456,3 +456,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Sem vinheta: NeonGlyphs com fade 0.
 - Menus estilo console de jogo (GameMenu.tsx): cabeçalho grande com régua, painel da mesa de combate em destaque (2/3) + Minha ficha ao lado, blocos altos com índice, seta e barra de cor que acende no hover. Painel do mestre e do jogador.
 - Navegador e Lores: carrossel some em degradê nas laterais (.carousel-fade) em vez de corte seco; títulos das páginas maiores e padronizados.
+
+## Beta 4.0.1
+- Menus revertidos para antes da mudança de contêineres (3.9.1): painéis do mestre/jogador, Inimigos, Elementalistas, Lores, Cinemáticas, Central de Dados. Mantidos: cards mais escuros, fundo mais lento, Navegador largo, degradê nos carrosséis.
+- Mapa da Terra com a identidade do Navegador: fundo cinza-escuro do site, regiões em órrery geométrico (anéis, tracejado, losangos) no lugar das manchas ciano, HUD neutro e planeta em SignalOrb + órrery no cabeçalho.

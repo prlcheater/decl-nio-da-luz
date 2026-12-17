@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
@@ -25,39 +25,18 @@ type Region = {
   x: number
   y: number
   r: number
-  seed: number
 }
 
 // Coordenadas no viewBox (recorte 300..1360 × 120..840 do plano 1600×900).
 const REGIONS: Region[] = [
-  { id: 'cidade', name: 'Última Cidade', sub: 'Denali', color: '#e5e7eb', icon: 'cidade', x: 820, y: 430, r: 105, seed: 3 },
-  { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 560, y: 250, r: 88, seed: 7 },
-  { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 520, y: 640, r: 120, seed: 11 },
-  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1110, y: 240, r: 92, seed: 17 },
-  { id: 'meridiam', name: 'Complexo Meridiam', sub: 'Cosmódromo', color: '#fbbf24', icon: 'porto', x: 1130, y: 630, r: 110, seed: 23 },
+  { id: 'cidade', name: 'Última Cidade', sub: 'Denali', color: '#e5e7eb', icon: 'cidade', x: 820, y: 430, r: 105 },
+  { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 560, y: 250, r: 88 },
+  { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 520, y: 640, r: 120 },
+  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1110, y: 240, r: 92 },
+  { id: 'meridiam', name: 'Complexo Meridiam', sub: 'Cosmódromo', color: '#fbbf24', icon: 'porto', x: 1130, y: 630, r: 110 },
 ]
 const LINKS: [string, string][] = [['cidade', 'artefato'], ['cidade', 'zona'], ['cidade', 'nulo'], ['cidade', 'meridiam'], ['artefato', 'nulo'], ['zona', 'meridiam']]
 const byId = (id: string) => REGIONS.find((r) => r.id === id)!
-
-// Contorno orgânico: raio com algumas senoides de fase fixa (determinístico).
-function blobPath(cx: number, cy: number, r: number, seed: number, k = 1) {
-  const pts: [number, number][] = []
-  const N = 40
-  for (let i = 0; i < N; i++) {
-    const t = (i / N) * Math.PI * 2
-    const w = 1 + 0.16 * Math.sin(3 * t + seed) + 0.09 * Math.sin(5 * t + seed * 1.7) + 0.05 * Math.sin(9 * t + seed * 0.3)
-    pts.push([cx + Math.cos(t) * r * k * w * 1.25, cy + Math.sin(t) * r * k * w * 0.85])
-  }
-  // Catmull-Rom → Bézier para um contorno suave.
-  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`
-  for (let i = 0; i < N; i++) {
-    const p0 = pts[(i - 1 + N) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N]
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
-    d += `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`
-  }
-  return d + 'Z'
-}
 
 function linkPath(a: Region, b: Region) {
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
@@ -83,7 +62,7 @@ const ICONS: Record<Region['icon'], string[]> = {
 function RegionIcon({ r, on }: { r: Region; on: boolean }) {
   return (
     <g>
-      <circle r={30} fill="#05080b" fillOpacity={0.7} stroke={r.color} strokeOpacity={on ? 0.9 : 0.5} strokeWidth={1.5} />
+      <circle r={30} fill="#0b0c0d" fillOpacity={0.9} stroke={r.color} strokeOpacity={on ? 0.9 : 0.5} strokeWidth={1.5} />
       <g transform="scale(1.7) translate(-12 -12)" fill="none" stroke={r.color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
         {ICONS[r.icon].map((d) => <path key={d} d={d} />)}
       </g>
@@ -94,11 +73,7 @@ function RegionIcon({ r, on }: { r: Region; on: boolean }) {
 function TerraMap({ onBack }: { onBack: () => void }) {
   const [hover, setHover] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const paths = useMemo(() => REGIONS.map((r) => ({
-    id: r.id,
-    shape: blobPath(r.x, r.y, r.r, r.seed),
-    contours: [0.78, 0.58, 0.4, 0.24].map((k) => blobPath(r.x + (1 - k) * 8, r.y - (1 - k) * 6, r.r, r.seed, k)),
-  })), [])
+  const terra = PLANETS.find((p) => p.place === 'Terra')!
   const sel = selected ? byId(selected) : null
   const focus = hover ?? selected
 
@@ -124,23 +99,18 @@ function TerraMap({ onBack }: { onBack: () => void }) {
         <span className="mapa-ping" aria-hidden />
         <span className="mapa-ping mapa-ping-2" aria-hidden />
         <svg viewBox="300 120 1060 720" className="absolute inset-0 h-full w-full">
-          <defs>
-            <filter id="mapa-glow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="9" />
-            </filter>
-          </defs>
-          <g transform="translate(820 450)" fill="none" stroke="#67e8f9">
-            {[120, 240, 360, 480].map((r) => <circle key={r} r={r} strokeOpacity={0.08} />)}
+          <g transform="translate(820 450)" fill="none" stroke="#d4d4d8">
+            {[120, 240, 360, 480].map((r) => <circle key={r} r={r} strokeOpacity={0.06} />)}
+            <circle r={300} strokeOpacity={0.08} strokeDasharray="1 7" />
             <path d="M-560,0H560M0,-360V400" strokeOpacity={0.05} />
           </g>
 
           {LINKS.map(([a, b]) => {
             const on = focus === a || focus === b
-            return <path key={a + b} d={linkPath(byId(a), byId(b))} fill="none" stroke={on ? '#e0f2fe' : '#67e8f9'} strokeOpacity={on ? 0.7 : 0.3} strokeWidth={on ? 2 : 1.5} strokeDasharray="2 8" strokeLinecap="round" />
+            return <path key={a + b} d={linkPath(byId(a), byId(b))} fill="none" stroke="#d4d4d8" strokeOpacity={on ? 0.55 : 0.18} strokeWidth={on ? 2 : 1.5} strokeDasharray="2 8" strokeLinecap="round" />
           })}
 
           {REGIONS.map((r) => {
-            const p = paths.find((x) => x.id === r.id)!
             const on = focus === r.id
             const dim = focus && !on
             return (
@@ -148,9 +118,13 @@ function TerraMap({ onBack }: { onBack: () => void }) {
                 onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}
                 onClick={() => setSelected(r.id)} role="button" tabIndex={0} aria-label={r.name}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(r.id) } }}>
-                <path d={p.shape} fill={r.color} opacity={on ? 0.36 : 0.2} filter="url(#mapa-glow)" />
-                <path d={p.shape} fill={r.color} fillOpacity={on ? 0.14 : 0.07} stroke={r.color} strokeOpacity={on ? 0.95 : 0.6} strokeWidth={on ? 2.2 : 1.5} />
-                {p.contours.map((d, i) => <path key={i} d={d} fill="none" stroke={r.color} strokeOpacity={0.35 - i * 0.05} strokeWidth={1} />)}
+                <g transform={`translate(${r.x} ${r.y})`} fill="none" stroke={r.color}>
+                  <circle r={r.r * 0.72} fill={r.color} fillOpacity={on ? 0.08 : 0.03} strokeOpacity={on ? 0.8 : 0.4} strokeWidth={1.2} />
+                  <circle r={r.r * 0.9} strokeOpacity={on ? 0.5 : 0.22} strokeDasharray="1 6" />
+                  <circle r={r.r * 0.5} strokeOpacity={0.15} />
+                  <path d={`M0 ${-r.r} V${-r.r * 0.78} M0 ${r.r} V${r.r * 0.78} M${-r.r} 0 H${-r.r * 0.78} M${r.r} 0 H${r.r * 0.78}`} strokeOpacity={on ? 0.7 : 0.35} />
+                  {[0, 90, 180, 270].map((d) => <rect key={d} x={-3} y={-r.r * 0.72 - 3} width={6} height={6} fill={r.color} fillOpacity={on ? 0.9 : 0.5} stroke="none" transform={`rotate(${d}) rotate(45 0 ${-r.r * 0.72})`} />)}
+                </g>
                 <g transform={`translate(${r.x} ${r.y})`}><RegionIcon r={r} on={on} /></g>
                 <text x={r.x} y={r.y + r.r * 0.85 + 34} textAnchor="middle" className="font-title" fontSize={21} fontWeight={700} fill="#fff" letterSpacing={2}>
                   {r.name.toUpperCase()}
@@ -163,27 +137,29 @@ function TerraMap({ onBack }: { onBack: () => void }) {
       </div>
 
       {/* HUD */}
-      <div className="pointer-events-none absolute inset-3 border border-cyan-200/15" />
-      <HudCorners color="#67e8f9" />
+      <div className="pointer-events-none absolute inset-3 border border-white/[0.06]" />
       <div className="absolute left-7 top-6">
         <p className="font-title text-lg font-bold tracking-[0.2em] text-white">DECLÍNIO DA LUZ</p>
         <div className="mt-4 flex items-center gap-3">
-          <span className="mapa-earth block h-14 w-14 rounded-full md:h-16 md:w-16" aria-hidden />
+          <span className="relative flex h-24 w-24 items-center justify-center" aria-hidden>
+            <Orrery color={terra.gradient[0]} active />
+            <SignalOrb state="listening" size={52} color={terra.gradient[1]} highlight={terra.gradient[0]} speed={1} intensity={1} sensitivity={2.5} followPointer={false} paused={false} ariaLabel="Terra" />
+          </span>
           <div>
             <p className="font-title text-2xl font-bold tracking-[0.15em] text-white">TERRA</p>
-            <p className="font-mono text-[12px] tracking-[0.3em] text-cyan-300/80">/// PLANETA NATAL</p>
+            <p className="font-mono text-[12px] tracking-[0.3em]" style={{ color: terra.gradient[0] }}>/// PLANETA NATAL</p>
           </div>
         </div>
       </div>
       <div className="absolute right-7 top-6 flex flex-col items-end gap-3">
-        <button onClick={onBack} className="flex items-center gap-1.5 border border-cyan-200/30 px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-cyan-100/80 transition-colors hover:bg-cyan-400/10 hover:text-white">
+        <button onClick={onBack} className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-300 transition-colors hover:bg-white/5 hover:text-white">
           <ArrowLeft size={14} /> Planetas
         </button>
-        <p className="hidden font-mono text-[12px] tracking-[0.3em] text-cyan-200/70 sm:block">/// MAPA PLANETÁRIO · SISTEMA SOLAR</p>
+        <p className="hidden font-mono text-[12px] tracking-[0.3em] text-neutral-500 sm:block">/// MAPA PLANETÁRIO · SISTEMA SOLAR</p>
       </div>
 
       <nav className="absolute left-7 top-[34%] hidden w-56 md:block" aria-label="Setores">
-        <p className="mb-2 border-b border-cyan-200/15 pb-1 font-mono text-[12px] tracking-[0.35em] text-cyan-200/70">SETORES</p>
+        <p className="mb-2 border-b border-white/10 pb-1 font-mono text-[12px] tracking-[0.35em] text-neutral-500">SETORES</p>
         <ul>
           {REGIONS.map((r, i) => {
             const on = focus === r.id
@@ -201,19 +177,19 @@ function TerraMap({ onBack }: { onBack: () => void }) {
         </ul>
       </nav>
 
-      <div className="absolute bottom-6 left-7 font-mono text-[12px] leading-relaxed tracking-[0.2em] text-cyan-200/70">
+      <div className="absolute bottom-6 left-7 font-mono text-[12px] leading-relaxed tracking-[0.2em] text-neutral-500">
         <p>LAT. 63.1140° N</p><p>LON. 151.0078° W</p><p>ELEV. 712 m</p>
       </div>
-      <div className="absolute bottom-6 right-7 flex items-center gap-3 font-mono text-[12px] tracking-[0.3em] text-cyan-200/70">
-        <span className="relative block h-9 w-9 rounded-full border border-cyan-200/30" aria-hidden>
-          <span className="mapa-orbit absolute inset-0"><span className="absolute -top-[3px] left-1/2 block h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-cyan-200" /></span>
-          <span className="absolute inset-[11px] rounded-full bg-cyan-400/60" />
+      <div className="absolute bottom-6 right-7 flex items-center gap-3 font-mono text-[12px] tracking-[0.3em] text-neutral-500">
+        <span className="relative block h-9 w-9 rounded-full border border-neutral-700" aria-hidden>
+          <span className="mapa-orbit absolute inset-0"><span className="absolute -top-[3px] left-1/2 block h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-neutral-300" /></span>
+          <span className="absolute inset-[11px] rounded-full bg-emerald-400/50" />
         </span>
         ÓRBITA DA TERRA
       </div>
 
       {sel && (
-        <div className="lore-open absolute bottom-24 left-7 right-7 border sm:right-auto sm:w-60 md:bottom-auto md:top-[62%] bg-[#06090c]/95 p-5" style={{ borderColor: sel.color + '66' }} role="dialog" aria-label={sel.name}>
+        <div className="lore-open absolute bottom-24 left-7 right-7 border sm:right-auto sm:w-60 md:bottom-auto md:top-[62%] bg-neutral-950/95 p-5" style={{ borderColor: sel.color + '66' }} role="dialog" aria-label={sel.name}>
           <HudCorners color={sel.color} />
           <button onClick={() => setSelected(null)} aria-label="Fechar" className="absolute right-2 top-2 text-neutral-500 hover:text-white"><X size={16} /></button>
           <p className="font-mono text-[12px] tracking-[0.3em]" style={{ color: sel.color }}>SETOR {String(REGIONS.indexOf(sel) + 1).padStart(2, '0')} / {String(REGIONS.length).padStart(2, '0')}</p>
@@ -310,7 +286,7 @@ export default function MapaPlanetas() {
             <ArrowLeft size={14} /> Voltar
           </Link>
           <Reveal trigger="mount">
-            <p className="gm-kicker font-mono text-[12px] uppercase tracking-[0.35em] text-neutral-500">Expresso · Temporada 1</p>
+            <p className="font-mono text-[12px] uppercase tracking-[0.35em] text-neutral-500">Expresso · Temporada 1</p>
             <h1 className="mt-2 font-title text-4xl font-bold tracking-tight text-white sm:text-5xl">Navegador</h1>
             <p className="mt-1 font-body text-sm text-neutral-500">Escolha um destino. Os outros se revelam ao longo da jornada.</p>
           </Reveal>

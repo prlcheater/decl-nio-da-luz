@@ -154,13 +154,13 @@ export default function LoresDoVerso() {
   const updatedToday = (lores ?? []).filter(isFresh).length
 
   return (
-    <div className="character-sheet mx-auto max-w-[96rem] px-4 sm:px-10 overflow-x-clip py-16">
+    <div className="character-sheet mx-auto max-w-5xl overflow-hidden px-6 py-16">
       <Link to="/player" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
         <ArrowLeft size={14} /> Voltar
       </Link>
       <Reveal trigger="mount">
-        <p className="gm-kicker font-mono text-[12px] uppercase tracking-[0.35em] text-neutral-500">Arquivo da Última Cidade</p>
-        <h1 className="mt-2 font-title text-4xl font-bold tracking-tight text-white sm:text-5xl">Lores do Verso</h1>
+        <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Arquivo da Última Cidade</p>
+        <h1 className="font-title text-3xl font-bold text-white">Lores do Verso</h1>
         <p className="mt-1 font-body text-sm text-neutral-500">
           As histórias dos elementalistas da mesa.
           {updatedToday > 0 && <span className="text-amber-300"> {updatedToday} {updatedToday === 1 ? 'história atualizada' : 'histórias atualizadas'} hoje.</span>}

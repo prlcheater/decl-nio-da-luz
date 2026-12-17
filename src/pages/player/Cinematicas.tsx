@@ -191,14 +191,14 @@ export default function Cinematicas() {
   }
 
   return (
-    <div className="character-sheet mx-auto max-w-[96rem] px-4 sm:px-8 py-16">
+    <div className="character-sheet mx-auto max-w-5xl px-6 py-16">
       <Reveal trigger="mount">
         <Link to={isMestre ? '/player/mestre' : '/player/painel'} className="inline-flex items-center gap-1.5 font-body text-sm text-neutral-400 hover:text-white">
           <ArrowLeft size={14} /> Voltar
         </Link>
         <div className="mt-4 flex items-center gap-3">
           <Clapperboard size={26} strokeWidth={1.5} className="text-violet-300" />
-          <h1 className="mt-2 font-title text-4xl font-bold tracking-tight text-white sm:text-5xl">Cinemáticas</h1>
+          <h1 className="font-title text-3xl font-bold text-white">Cinemáticas</h1>
         </div>
         <p className="mt-1 font-body text-sm text-neutral-400">
           {isMestre
