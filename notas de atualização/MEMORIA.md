@@ -467,3 +467,6 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 ## Beta 4.0.3
 - Mapa da Terra: um terreno por setor, tamanhos calculados para não se tocarem e ficarem dentro da zona segura (330..1330 x 150..810), sem corte no topo/base. Grade suave (40u, 4,5%) sob os terrenos.
+
+## Beta 4.0.4
+- Mapa da Terra: litoral real do Alasca (Natural Earth 1:10m, cônica conforme, Denali sobre a Última Cidade) + curvas de nível do relevo (Cordilheira do Alasca, Brooks, Chugach), uma a cada 5 mais forte. Gerado por scripts/gerar-mapa-terra.mjs em src/lib/terraMap.ts; estático, sob linhas e ícones. Saíram os terrenos inventados.

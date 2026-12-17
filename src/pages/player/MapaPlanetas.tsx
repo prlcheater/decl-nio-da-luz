@@ -6,6 +6,7 @@ import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import SignalOrb from '@/components/SignalOrb'
 import { ROADMAP } from '@/lib/gameData'
+import { TERRA_COAST, TERRA_CONTOURS } from '@/lib/terraMap'
 
 // 3.7: Mapa. Carrossel dos planetas (mesma mecânica das Lores) e, ao abrir a
 // Terra, o mapa planetário interativo. Por enquanto só o mestre vê; os outros
@@ -37,31 +38,6 @@ const REGIONS: Region[] = [
 ]
 const LINKS: [string, string][] = [['cidade', 'artefato'], ['cidade', 'zona'], ['cidade', 'nulo'], ['cidade', 'meridiam'], ['artefato', 'nulo'], ['zona', 'meridiam']]
 const byId = (id: string) => REGIONS.find((r) => r.id === id)!
-
-// 4.0.2: silhuetas de terreno bem esmaecidas sob os setores (como mapas de
-// Destiny/VTT). Contornos irregulares determinísticos; SVG fixo, nada anima.
-// Um terreno por setor. Tamanhos calculados para não se tocarem (folga de
-// ~26 unidades) e ficarem dentro da zona segura do recorte (330..1330 × 150..810).
-const LANDS: [number, number, number, number, number][] = [
-  [820, 440, 150, 120, 9], [560, 265, 156, 108, 2], [520, 630, 153, 112, 5], [1110, 265, 117, 81, 13], [1130, 630, 156, 114, 19],
-]
-function landPath(cx: number, cy: number, rx: number, ry: number, seed: number, k = 1) {
-  const N = 96
-  let h = seed * 9301 + 49297
-  const rnd = () => ((h = (h * 9301 + 49297) % 233280) / 233280)
-  const raw = Array.from({ length: N }, () => rnd())
-  // ruído suavizado (litoral) + duas ondas lentas (forma do continente)
-  const sm = raw.map((_, i) => { let s = 0; for (let j = -3; j <= 3; j++) s += raw[(i + j + N) % N]; return s / 7 - 0.5 })
-  let d = ''
-  for (let i = 0; i < N; i++) {
-    const t = (i / N) * Math.PI * 2
-    const w = 1 + 0.12 * Math.sin(2 * t + seed) + 0.07 * Math.sin(3 * t + seed * 1.9) + 0.4 * sm[i] + 0.03 * (raw[i] - 0.5)
-    const x = cx + Math.cos(t) * rx * k * w, y = cy + Math.sin(t) * ry * k * w
-    d += (i ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1)
-  }
-  return d + 'Z'
-}
-const TERRAIN = LANDS.map(([x, y, rx, ry, s]) => ({ shape: landPath(x, y, rx, ry, s), rings: [0.72, 0.46].map((k) => landPath(x + 6, y - 4, rx, ry, s + 0.5, k)) }))
 
 function linkPath(a: Region, b: Region) {
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
@@ -136,13 +112,11 @@ function TerraMap({ onBack }: { onBack: () => void }) {
             </pattern>
           </defs>
           <rect x={300} y={120} width={1060} height={720} fill="url(#mapa-grid)" aria-hidden />
-          <g aria-hidden strokeLinejoin="round">
-            {TERRAIN.map((l, i) => (
-              <g key={i}>
-                <path d={l.shape} fill="#a1a1aa" fillOpacity={0.03} stroke="#d4d4d8" strokeOpacity={0.07} strokeWidth={0.8} />
-                {l.rings.map((d, j) => <path key={j} d={d} fill="none" stroke="#d4d4d8" strokeOpacity={0.04} strokeWidth={0.7} strokeDasharray={j ? '2 5' : undefined} />)}
-              </g>
-            ))}
+          {/* 4.0.4: Alasca real (Natural Earth) e curvas de nível do relevo, gerados
+              por script em src/lib/terraMap.ts. Fixo, embaixo de linhas e ícones. */}
+          <g aria-hidden fill="none" stroke="#d4d4d8" strokeLinejoin="round">
+            <path d={TERRA_COAST} fill="#a1a1aa" fillOpacity={0.035} strokeOpacity={0.16} strokeWidth={0.8} />
+            {TERRA_CONTOURS.map((c, i) => <path key={i} d={c.d} strokeOpacity={c.index ? 0.11 : 0.055} strokeWidth={c.index ? 0.8 : 0.5} />)}
           </g>
 
           {LINKS.map(([a, b]) => {
