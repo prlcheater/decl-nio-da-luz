@@ -303,8 +303,16 @@ h6 {
 @media (prefers-reduced-motion: reduce) { .mapa-ping, .mapa-orbit, .mapa-orrery-spin { animation: none; } }
 /* 3.8: fundo estilo Destiny, estático (sem WebGL). Grão por SVG em data URI, órbitas
    em SVG inline e vinheta. Nada anima: custo zero de GPU depois do primeiro paint. */
-.site-bg-home { background: radial-gradient(ellipse 70% 60% at 64% 42%, #13263a 0%, transparent 70%), linear-gradient(180deg, #0a1524 0%, #060b14 100%); }
-.site-bg-neutral { background: radial-gradient(ellipse 70% 60% at 64% 40%, #23272d 0%, transparent 70%), linear-gradient(180deg, #16181b 0%, #0c0d0f 100%); }
-.site-bg-orrery { position: absolute; inset: 0; width: 100%; height: 100%; }
-.site-bg::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%); }
+.site-bg-home { background: radial-gradient(ellipse 60% 55% at 50% 45%, #191c20 0%, transparent 75%), #0b0c0e; }
+.site-bg-neutral { background: radial-gradient(ellipse 60% 55% at 50% 45%, #121417 0%, transparent 75%), #070809; }
+.bg-orrery { position: absolute; left: 50%; top: 50%; width: max(115vmax, 900px); aspect-ratio: 1; transform: translate(-50%, -50%); }
+.bg-gear { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; animation: bg-spin var(--dur, 200s) linear infinite; }
+.bg-gear-rev { animation-direction: reverse; }
+@keyframes bg-spin { to { transform: rotate(360deg); } }
+.bg-glint { position: absolute; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 9999px; background: #e6f0f7; box-shadow: 0 0 10px 3px rgba(200, 225, 240, 0.35); opacity: 0; animation: bg-glint 14s ease-in-out infinite; }
+@keyframes bg-glint { 0%, 70%, 100% { opacity: 0; transform: scale(0.4); } 80% { opacity: 0.55; transform: scale(1); } 88% { opacity: 0; transform: scale(0.6); } }
+.bg-streak { position: absolute; left: 0; top: 62%; width: 45vw; height: 1px; background: linear-gradient(90deg, transparent, rgba(220, 235, 245, 0.35), transparent); transform: translateX(-50vw) rotate(-24deg); opacity: 0; animation: bg-streak 22s ease-in-out infinite 4s; }
+@keyframes bg-streak { 0% { opacity: 0; transform: translateX(-50vw) rotate(-24deg); } 6% { opacity: 1; } 18% { opacity: 0; transform: translateX(150vw) rotate(-24deg); } 100% { opacity: 0; transform: translateX(150vw) rotate(-24deg); } }
+@media (prefers-reduced-motion: reduce) { .bg-gear, .bg-glint, .bg-streak { animation: none; } }
+.site-bg::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E"), radial-gradient(ellipse 75% 70% at 50% 45%, transparent 35%, rgba(0, 0, 0, 0.75) 100%); }
 @media (prefers-reduced-motion: reduce) { .lore-slot { transition: none; } .lore-new, .lore-open { animation: none; } }

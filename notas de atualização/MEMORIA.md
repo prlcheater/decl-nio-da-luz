@@ -435,3 +435,6 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Fundo novo estilo Destiny, estático (sem WebGL): azul-marinho na Home e cinza espacial nas outras páginas, com órbitas e grão. Saiu o Topography (React Bits).
 - Menu do topo sem o vidro com filtro SVG (era o outro motivo do travamento). Teste: Home e Códice a 60 fps, sem quadros perdidos.
 - Mapa do mestre virou "Navegador"; planetas com órrery geométrico em volta.
+
+## Beta 3.8.1
+- Fundo animado estilo Beyond Light: cinza espacial escuro com vinheta (área do player mais escura), anéis do órrery girando devagar como engrenagens, brilhos sutis passando pelos anéis e um risco de luz ocasional. Só transform/opacity (60 fps com GPU).
