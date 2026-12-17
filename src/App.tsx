@@ -77,7 +77,8 @@ export default function App() {
       <RoutePrefetch />
       <RouteMeta />
       <IconGradientDefs />
-      {!inVtt && <Suspense fallback={null}><SiteBackground /></Suspense>}
+      {/* Fundo animado só na Home; no resto um fundo estático neutro (desempenho). */}
+      {pathname === '/' ? <Suspense fallback={null}><SiteBackground /></Suspense> : !inVtt && <div className="site-bg site-bg-static" aria-hidden />}
       <DiceFeedHost />
       <Suspense fallback={null}><CinemaHost /></Suspense>
       <Suspense fallback={null}><CombatEndHost /></Suspense>
