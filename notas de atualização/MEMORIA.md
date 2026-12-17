@@ -483,3 +483,6 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 4.1.2
 - Mapa da Terra: Última Cidade mais ao centro do continente (870,410); Perímetro Nulo mais à direita (1240,450). Ícones dos setores 30% menores.
 - Navegador (menu de planetas): ocupa a tela toda (sem limite de largura) e o carrossel fica centralizado na vertical.
+
+## Beta 4.1.3
+- Mapa da Terra: zonas (anéis) dos setores 30% menores; Complexo Meridiam em bege (#d6c4a1).

@@ -30,11 +30,11 @@ type Region = {
 
 // Coordenadas no plano do mapa (Alasca projetado; Denali em 820,430; a Última Cidade fica um pouco a leste, no centro do continente).
 const REGIONS: Region[] = [
-  { id: 'cidade', name: 'Última Cidade', sub: 'Denali', color: '#e5e7eb', icon: 'cidade', x: 870, y: 410, r: 105 },
-  { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 770, y: 205, r: 88 },
-  { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 540, y: 420, r: 120 },
-  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1240, y: 450, r: 92 },
-  { id: 'meridiam', name: 'Complexo Meridiam', sub: 'Cosmódromo', color: '#fbbf24', icon: 'porto', x: 660, y: 680, r: 110 },
+  { id: 'cidade', name: 'Última Cidade', sub: 'Denali', color: '#e5e7eb', icon: 'cidade', x: 870, y: 410, r: 74 },
+  { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 770, y: 205, r: 62 },
+  { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 540, y: 420, r: 84 },
+  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1240, y: 450, r: 64 },
+  { id: 'meridiam', name: 'Complexo Meridiam', sub: 'Cosmódromo', color: '#d6c4a1', icon: 'porto', x: 660, y: 680, r: 77 },
 ]
 const LINKS: [string, string][] = [['cidade', 'artefato'], ['cidade', 'zona'], ['cidade', 'nulo'], ['cidade', 'meridiam'], ['artefato', 'nulo'], ['zona', 'meridiam']]
 const byId = (id: string) => REGIONS.find((r) => r.id === id)!
