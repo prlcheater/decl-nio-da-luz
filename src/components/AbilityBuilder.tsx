@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import GlowCard from './GlowCard'
-import { AREAS, ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, SUMMON_ATTACK_MULT, SUMMON_MAX, SUMMON_PCT, summonCount, validateDefinition, isCombatSupported, type AbilityArea, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
+import { AREAS, ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, RETIRED_KINDS, defaultEffect, SUMMON_ATTACK_MULT, SUMMON_MAX, SUMMON_PCT, summonCount, validateDefinition, isCombatSupported, type AbilityArea, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
 import { GameIcon, SUMMON_ICON } from '@/lib/abilityIcons'
 import IconPicker from './IconPicker'
 import EffectChips from './EffectChips'
 import type { AbilityTier } from '@/lib/diceEngine'
-import { conditionsForElement, dotBonusForTier, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
+import { knownConditions, conditionsForElement, dotBonusForTier, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
 
 /** Linha de uma condição no formulário: nome, efeito por turno e caixa de seleção. */
 function ConditionOption({ entry, bonus, checked, onToggle }: {
@@ -16,7 +16,7 @@ function ConditionOption({ entry, bonus, checked, onToggle }: {
   onToggle: () => void
 }) {
   const perTurn = entry.perTurnPctHp != null
-    ? `${Math.round((entry.perTurnPctHp + bonus) * 100)}% do PV por turno`
+    ? `${Math.round((entry.perTurnPctHp + (entry.kind === 'dano_periodico' ? bonus : 0)) * 100)}% do PV por turno`
     : entry.attribute && entry.perTurnAmount
       ? `${ATTRIBUTES[entry.attribute]} ${entry.perTurnAmount > 0 ? '+' : ''}${entry.perTurnAmount}`
       : 'estado'
@@ -64,7 +64,7 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
   const [tier, setTier] = useState<AbilityTier>(initial?.tier ?? 'comum')
   const [level, setLevel] = useState(initial?.level ?? 1)
   const [effects, setEffects] = useState<Effect[]>(initial?.definition.effects ?? [defaultEffect()])
-  const [condicoes, setCondicoes] = useState<ConditionId[]>(initial?.definition.condicoes ?? [])
+  const [condicoes, setCondicoes] = useState<ConditionId[]>(knownConditions(initial?.definition.condicoes))
   const [particulas, setParticulas] = useState(initial?.definition.particulas ?? false)
   const [area, setArea] = useState<AbilityArea | null>(initial?.definition.area ?? null)
   const [icon, setIcon] = useState<string | null>(initial?.icon ?? null)
@@ -128,7 +128,7 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
       {effects.map((effect, index) => <fieldset key={index} className="min-w-0 rounded border border-neutral-700 p-3">
         <legend className="px-2">{index === 0 ? 'Efeito principal' : 'Efeito adicional ' + index}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>Categoria<select aria-label="Categoria" value={effect.kind} onChange={e => changeKind(index, e.target.value as EffectKind)} className={input}>{Object.entries(EFFECTS).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+          <label>Categoria<select aria-label="Categoria" value={effect.kind} onChange={e => changeKind(index, e.target.value as EffectKind)} className={input}>{Object.entries(EFFECTS).filter(([id]) => id === effect.kind || !RETIRED_KINDS.includes(id as EffectKind)).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
           {!['invocacao','reacoes'].includes(effect.kind) && <label>Atributo escalador<select aria-label="Atributo escalador" value={effect.scaler} onChange={e => update(index, { scaler: e.target.value as Effect['scaler'] })} className={input}>{Object.entries(ATTRIBUTES).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
           {!['invocacao','reacoes'].includes(effect.kind) && <label>Elemento<select aria-label="Elemento" value={effect.element ?? ''} onChange={e => update(index, { element: e.target.value || null, appliesElement: !!e.target.value, duration: e.target.value ? effect.duration ?? 1 : ['buff','debuff','controle','preparacao'].includes(effect.kind) ? effect.duration : null })} className={input}><option value="">Nenhum</option>{ABILITY_ELEMENTS.map(name => <option key={name}>{name}</option>)}</select></label>}
           <label>Destinatário<select aria-label="Destinatário" value={effect.target} onChange={e => update(index, { target: e.target.value as Effect['target'] })} className={input}>
@@ -138,7 +138,7 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
             <label>Atributo alterado<select aria-label="Atributo alterado" value={effect.attribute ?? ''} onChange={e => update(index, { attribute: e.target.value as Effect['attribute'] || null })} className={input}><option value="">Selecione</option>{Object.entries(ATTRIBUTES).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
             <label>{effect.kind === 'buff' ? 'Aumento' : 'Redução'} em pontos<input type="number" min={1} max={10} step={1} value={effect.amount ?? ''} onChange={e => update(index, { amount: e.target.value ? Number(e.target.value) : null })} className={input} /></label>
           </>}
-          {['controle','preparacao','purificacao'].includes(effect.kind) && <label>Comportamento<select aria-label="Comportamento" value={effect.state ?? ''} onChange={e => update(index, { state: e.target.value as Effect['state'] || null })} className={input}><option value="">Selecione</option>{(effect.kind === 'controle' ? ['medo','imobilizacao','silencio'] : effect.kind === 'preparacao' ? ['marca'] : ['remover_penalidade']).map(state => <option key={state} value={state}>{state.replaceAll('_',' ')}</option>)}</select></label>}
+          {['controle','preparacao','purificacao'].includes(effect.kind) && <label>Comportamento<select aria-label="Comportamento" value={effect.state ?? ''} onChange={e => update(index, { state: e.target.value as Effect['state'] || null })} className={input}><option value="">Selecione</option>{(effect.kind === 'controle' ? ['medo','imobilizacao','silencio','atordoamento'] : effect.kind === 'preparacao' ? ['marca'] : ['remover_penalidade']).map(state => <option key={state} value={state}>{state.replaceAll('_',' ')}</option>)}</select></label>}
           {effect.kind === 'invocacao' && <>
             <label>Nome da invocação<input maxLength={40} placeholder="Invocação" value={summonName} onChange={e => setSummonName(e.target.value)} className={input} /></label>
             <label>Duração (turnos do invocador)<input type="number" min={1} max={20} step={1} value={effect.duration ?? ''} onChange={e => update(index, { duration: e.target.value ? Number(e.target.value) : null })} className={input} /></label>
@@ -147,7 +147,7 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
             <label>Reações a mais por rodada<input type="number" min={1} max={5} step={1} value={effect.amount ?? ''} onChange={e => update(index, { amount: e.target.value ? Number(e.target.value) : null })} className={input} /></label>
             <label>Duração (rodadas, contando a do uso)<input type="number" min={1} max={5} step={1} value={effect.duration ?? ''} onChange={e => update(index, { duration: e.target.value ? Number(e.target.value) : null })} className={input} /></label>
           </>}
-          {(effect.appliesElement || ['buff','debuff','controle','preparacao'].includes(effect.kind)) && <label title="Cada turno = um 'Próximo turno' do mestre.">Duração (turnos)<input type="number" min={1} max={40} step={1} value={effect.duration ?? ''} onChange={e => update(index, { duration: e.target.value ? Number(e.target.value) : null })} className={input} /></label>}
+          {(effect.appliesElement || ['buff','debuff','controle','preparacao'].includes(effect.kind)) && <label title={effect.kind === 'controle' ? 'Conta os turnos do alvo. Atordoamento dura sempre 1; os outros, até 2.' : "Cada turno = um 'Próximo turno' do mestre."}>{effect.kind === 'controle' ? 'Duração (turnos do alvo, até 2)' : 'Duração (turnos)'}<input type="number" min={1} max={40} step={1} value={effect.duration ?? ''} onChange={e => update(index, { duration: e.target.value ? Number(e.target.value) : null })} className={input} /></label>}
         </div>
         {effect.kind === 'invocacao' && <SummonPreview tier={tier} level={level} />}
         {effect.element && <label title="A marca pode reagir com marcas de outros elementos postas pela sua equipe." className="mt-3 flex min-h-11 items-center gap-2"><input type="checkbox" checked={effect.appliesElement} onChange={e => update(index, { appliesElement: e.target.checked, duration: e.target.checked ? effect.duration ?? 1 : ['buff','debuff','controle','preparacao'].includes(effect.kind) ? effect.duration : null })} />Aplicar marca elemental</label>}

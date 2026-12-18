@@ -42,6 +42,26 @@ describe('summarizeCombat', () => {
     expect(s.highlights.map((h) => h.key)).toEqual(['dano', 'golpe', 'suporte'])
   })
 
+  it('5.0.2: invocação, dano por turno, escudo e excesso do golpe final', () => {
+    const r = summarizeCombat([
+      { actor_participant_id: 's1', kind: 'ability', round_number: 1, result: { summoner: 'a', effects: [dano('e1', 25)] } },
+      { actor_participant_id: 'e1', kind: 'turn', round_number: 1, result: { ticks: [{ ...dano('e1', 40), source: 'b' }, { target: 'b', target_name: 'Lira', healed: 20, source: 'b' }] } },
+      { actor_participant_id: 'e1', kind: 'ability', round_number: 1, result: { effects: [{ ...dano('a', 10), absorbed: 30, barrier_source: 'b' }] } },
+      { actor_participant_id: 'a', kind: 'ability', round_number: 2, result: { effects: [{ ...dano('e1', 500), hp_before: 35 }] } },
+    ], allies)
+    const [v, l] = ['Veigas', 'Lira'].map((n) => r.allies.find((x) => x.name === n)!)
+    expect([v.damage, v.biggestHit, v.taken]).toEqual([60, 500, 10])
+    expect([l.damage, l.healing]).toEqual([40, 50])
+    expect(r.teamDamage).toBe(100)
+    expect([v.score, l.score]).toEqual([65, 115])
+  })
+
+  it('empate sai sempre na mesma ordem', () => {
+    const tie: SummaryAction[] = ['a', 'b'].map((id) => ({ actor_participant_id: id, kind: 'ability', round_number: 1, result: { effects: [dano('e1', 10)] } }))
+    expect(summarizeCombat(tie, allies).mvp?.name).toBe('Lira')
+    expect(summarizeCombat([...tie].reverse(), [...allies].reverse()).mvp?.name).toBe('Lira')
+  })
+
   it('sem cura, o terceiro destaque é a Muralha; sem ações, não há MVP', () => {
     const noHeal = summarizeCombat(actions.slice(0, 5), allies)
     expect(noHeal.highlights.at(-1)?.key).toBe('muralha')

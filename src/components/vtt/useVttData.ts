@@ -15,6 +15,12 @@ export type ActionLogRow = {
 }
 
 const EFFECT_COLUMNS = 'id, target_participant_id, kind, attribute, amount, remaining_turns, element, label, source_participant_id, condition_id, stacks, updated_at'
+/** 4.9: own_turns vem do patch 39; sem ele, cai na consulta antiga. */
+async function fetchEffects(battleId: string): Promise<EffectRow[]> {
+  const full = await supabase.from('battle_effects').select(EFFECT_COLUMNS + ', own_turns').eq('battle_session_id', battleId)
+  const { data } = full.error ? await supabase.from('battle_effects').select(EFFECT_COLUMNS).eq('battle_session_id', battleId) : full
+  return (data as unknown as EffectRow[] | null) ?? []
+}
 
 function byId<T extends { id: string }>(rows: T[]): Record<string, T> {
   return Object.fromEntries(rows.map((r) => [r.id, r] as const))
@@ -78,11 +84,11 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
         setCharactersById({}); setInstancesById({})
         return
       }
-      const [{ data: mapRow }, { data: tokenRows }, { data: partRowsNew, error: partError }, { data: effectRows }] = await Promise.all([
+      const [{ data: mapRow }, { data: tokenRows }, { data: partRowsNew, error: partError }, effectRows] = await Promise.all([
         supabase.from('battle_maps').select('*').eq('battle_session_id', battleRow.id).maybeSingle(),
         supabase.from('battle_tokens').select('*').eq('battle_session_id', battleRow.id).order('z', { ascending: true }),
         supabase.from('battle_participants').select('id, battle_session_id, character_id, enemy_instance_id, name, side, initiative_total, summoner_participant_id, summon_tier, summon_hp, summon_hp_max, summon_turns').eq('battle_session_id', battleRow.id),
-        supabase.from('battle_effects').select(EFFECT_COLUMNS).eq('battle_session_id', battleRow.id),
+        fetchEffects(battleRow.id),
       ])
       // Banco ainda sem o patch 23 (colunas de invocação): cai na consulta antiga.
       const partRows = partError
@@ -143,8 +149,7 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
 
   const refreshEffects = useDebounced(async () => {
     if (!battleId) return
-    const { data } = await supabase.from('battle_effects').select(EFFECT_COLUMNS).eq('battle_session_id', battleId)
-    setEffects((data as EffectRow[] | null) ?? [])
+    setEffects(await fetchEffects(battleId))
   }, 120)
 
   useEffect(() => {

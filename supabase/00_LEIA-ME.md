@@ -44,6 +44,11 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 36 | `36_beta-4.6-reacoes-extras.sql` | Efeito "Reações extras" nas habilidades: `battle_reaction_bonus`, várias reações por rodada em `combat_react` — Beta 4.6 | Reaplicável. Rodar de novo (depois do 35) se reaplicar 25, 27 ou 30 |
 | 37 | `37_beta-4.7-reacao-com-acao-e-trocas.sql` | Ação na reação (1 básico + 1 habilidade, sem Suprema), invocações que somam até 6, troca de turno fora da vez e correção das condições que baixam atributo — Beta 4.7 | Reaplicável. Rodar de novo (depois de 35 e 36) se reaplicar 23, 24, 25, 30 ou 36 |
 | 38 | `38_beta-4.8-fila-metricas-energia.sql` | Fila de reações por ordem de clique, PV/PE travados para o jogador, 20% de energia por rodada e histórico de combates (`combat_metrics`) — Beta 4.8 | Reaplicável. Rodar de novo se reaplicar 13, 25, 28, 30, 36 ou 37 |
+| 39 | `39_beta-4.9-revisao-do-combate.sql` | Reação como turno compartilhado em fila, só petrificação, congelamento e atordoamento tiram a ação, fim do espasmo, "tentar se soltar", condições contadas em turnos do alvo, esquiva por Agilidade, limites de ponto vital e Suprema por rodada, invocações sem sobrepor — Beta 4.9 | Reaplicável. Exige o 38. Rodar de novo no fim se reaplicar qualquer patch de 15 a 38 |
+| 40 | `40_beta-4.9.1-condicoes-da-arma.sql` | Condições escolhidas na arma valem no ataque básico e em habilidade de dano — Beta 4.9.1 | Reaplicável. Exige o 39. Rodar de novo depois do 39 se reaplicar qualquer patch de 15 a 38 |
+| 41 | `41_beta-5.0-custo-das-habilidades.sql` | Custo das habilidades: Suprema 45%, Especial 22,5%, Comum 9% do PE — Beta 5.0 | Reaplicável. Exige o 40. Rodar de novo no fim se reaplicar qualquer patch de 15 a 38 |
+| 42 | `42_beta-5.0.1-reacao-de-uma-acao.sql` | Cada reação vale uma ação (básico ou habilidade) e termina sozinha — Beta 5.0.1 | Reaplicável. Exige o 41. Rodar de novo no fim se reaplicar qualquer patch de 15 a 39 |
+| 43 | `43_beta-5.0.2-metricas.sql` | Log com autor do dano por turno, escudo e vida real; retratos no histórico das Métricas — Beta 5.0.2 | Reaplicável. Exige o 42. Rodar de novo no fim se reaplicar qualquer patch de 15 a 39 |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

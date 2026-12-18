@@ -26,6 +26,8 @@ export type EffectRow = {
   attribute: Attribute | ''
   amount: number
   remaining_turns: number | null
+  /** 4.9: duração em turnos do próprio alvo (condições e escudo). */
+  own_turns?: number | null
   element: string | null
   label: string | null
   source_participant_id: string | null
@@ -40,13 +42,25 @@ export type ReactionInfo = { name: ReactionId; consumed: string; element: string
 
 /** Um item de `effects` do resultado de uma ação (ou de `ticks` do turno). */
 export type ActionEffect = {
-  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula' | 'invocacao' | 'energia' | 'controle' | 'purificacao' | 'reacoes'
+  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula' | 'invocacao' | 'energia' | 'controle' | 'purificacao' | 'reacoes' | 'soltar'
   target: string
   target_name: string
   raw?: number
   mitigation?: number
   absorbed?: number
   hp_loss?: number
+  /** 5.0.2: vida do alvo antes do golpe, de quem era o escudo e quem aplicou o efeito por turno. */
+  hp_before?: number
+  barrier_source?: string | null
+  source?: string | null
+  /** 4.9: esquivou (metade do dano) e resistiu ao controle. */
+  dodged?: boolean
+  resisted?: boolean
+  /** 4.9: tentativa de se soltar (kind = 'soltar'). */
+  roll?: number
+  modifier?: number
+  total?: number
+  success?: boolean
   healed?: number
   barrier?: number
   attribute?: Attribute

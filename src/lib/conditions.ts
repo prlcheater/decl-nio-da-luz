@@ -17,7 +17,7 @@
 
 export type ConditionId =
   // padrões (qualquer elemento ou arma)
-  | 'lentidao' | 'veneno' | 'sangramento' | 'corrosao' | 'fragilidade' | 'enfraquecimento' | 'regeneracao' | 'foco'
+  | 'lentidao' | 'veneno' | 'sangramento' | 'corrosao' | 'fragilidade' | 'enfraquecimento' | 'regeneracao' | 'foco' | 'atordoamento'
   // Ignis
   | 'queimadura' | 'crepitacao' | 'brasa'
   // Marine
@@ -27,7 +27,7 @@ export type ConditionId =
   // Gaia
   | 'germinacao' | 'esporos' | 'enraizado'
   // Élix
-  | 'eletrocucao' | 'espasmo' | 'sobrecarga'
+  | 'eletrocucao' | 'sobrecarga'
   // Galeo
   | 'desorientacao' | 'vendaval'
   // Granite
@@ -59,7 +59,7 @@ export type ConditionEntry = {
   perTurnAmount: number | null
   /** Quando o efeito "paga" no turno do alvo. */
   tick: ConditionTick
-  /** Duração padrão, em turnos do alvo. */
+  /** Duração em turnos do alvo (4.9). Partículas contam passadas de vez. */
   turns: number
   /** Quantas cópias somam no máximo (acima disso só estende a duração). */
   maxStacks: number
@@ -71,67 +71,67 @@ export type ConditionEntry = {
   ignoresBarrier?: boolean
   /** Devolve metade do dano causado como cura para quem aplicou. */
   leeches?: boolean
-  /** Impede cura no alvo enquanto durar. */
-  blocksHeal?: boolean
+  /** Quanto da cura entra no alvo (0 = nada, 0.5 = metade). */
+  healMult?: number
   /** Dano recebido amplificado (0.10 = +10%) enquanto durar. */
   incomingDamagePct?: number
-  /** Dano causado reduzido, em pontos, enquanto durar. */
-  outgoingDamageAmount?: number
+  /** Dano causado reduzido (0.10 = −10%) por acúmulo. */
+  outgoingDamagePct?: number
   description: string
 }
 
 export const CONDITIONS: Record<ConditionId, ConditionEntry> = {
   // ---------- padrões: qualquer elemento ou arma ----------
-  lentidao: { id: 'lentidao', name: 'Lentidão', kind: 'debuff', element: null, attribute: 'agility', perTurnPctHp: null, perTurnAmount: -2, tick: 'nenhum', turns: 6, maxStacks: 3, beneficial: false, description: 'Agilidade −2 enquanto durar.' },
-  veneno: { id: 'veneno', name: 'Envenenamento', kind: 'dano_periodico', element: null, attribute: null, perTurnPctHp: 0.02, perTurnAmount: null, tick: 'fim_turno', turns: 8, maxStacks: 4, beneficial: false, description: 'Toxina acumulada: sofre dano no fim de cada turno.' },
-  sangramento: { id: 'sangramento', name: 'Sangramento', kind: 'dano_periodico', element: null, attribute: null, perTurnPctHp: 0.01, perTurnAmount: 1, tick: 'fim_turno', turns: 6, maxStacks: 5, beneficial: false, description: 'Ferida aberta: dano fixo + fatia do PV por turno, somando acúmulos.' },
-  corrosao: { id: 'corrosao', name: 'Corrosão', kind: 'debuff', element: null, attribute: 'resistance', perTurnPctHp: null, perTurnAmount: -2, tick: 'nenhum', turns: 6, maxStacks: 3, beneficial: false, description: 'Reduz Resistência enquanto durar.' },
-  fragilidade: { id: 'fragilidade', name: 'Fragilidade', kind: 'debuff', element: null, attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 4, maxStacks: 2, beneficial: false, incomingDamagePct: 0.1, description: 'Recebe +10% de dano por acúmulo enquanto durar.' },
-  enfraquecimento: { id: 'enfraquecimento', name: 'Enfraquecimento', kind: 'debuff', element: null, attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 6, maxStacks: 3, beneficial: false, outgoingDamageAmount: 2, description: 'Causa −2 de dano por acúmulo enquanto durar.' },
-  regeneracao: { id: 'regeneracao', name: 'Regeneração', kind: 'buff', element: null, attribute: null, perTurnPctHp: 0.025, perTurnAmount: null, tick: 'inicio_turno', turns: 6, maxStacks: 2, beneficial: true, description: 'Recupera PV no início de cada turno.' },
-  foco: { id: 'foco', name: 'Foco', kind: 'buff', element: null, attribute: 'intellect', perTurnPctHp: null, perTurnAmount: 2, tick: 'nenhum', turns: 4, maxStacks: 2, beneficial: true, description: 'Aumenta Intelecto enquanto durar.' },
+  lentidao: { id: 'lentidao', name: 'Lentidão', kind: 'debuff', element: null, attribute: 'agility', perTurnPctHp: null, perTurnAmount: -2, tick: 'nenhum', turns: 3, maxStacks: 3, beneficial: false, description: 'Agilidade −2 enquanto durar.' },
+  veneno: { id: 'veneno', name: 'Envenenamento', kind: 'dano_periodico', element: null, attribute: null, perTurnPctHp: 0.04, perTurnAmount: null, tick: 'fim_turno', turns: 4, maxStacks: 4, beneficial: false, description: 'Toxina acumulada: sofre dano no fim de cada turno.' },
+  sangramento: { id: 'sangramento', name: 'Sangramento', kind: 'dano_periodico', element: null, attribute: null, perTurnPctHp: 0.02, perTurnAmount: 1, tick: 'fim_turno', turns: 3, maxStacks: 5, beneficial: false, description: 'Ferida aberta: dano fixo + fatia do PV por turno, somando acúmulos.' },
+  corrosao: { id: 'corrosao', name: 'Corrosão', kind: 'debuff', element: null, attribute: 'resistance', perTurnPctHp: null, perTurnAmount: -2, tick: 'nenhum', turns: 3, maxStacks: 3, beneficial: false, description: 'Reduz Resistência enquanto durar.' },
+  fragilidade: { id: 'fragilidade', name: 'Fragilidade', kind: 'debuff', element: null, attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 2, beneficial: false, incomingDamagePct: 0.1, description: 'Recebe +10% de dano por acúmulo enquanto durar.' },
+  enfraquecimento: { id: 'enfraquecimento', name: 'Enfraquecimento', kind: 'debuff', element: null, attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 3, maxStacks: 3, beneficial: false, outgoingDamagePct: 0.1, description: 'Causa −10% de dano por acúmulo enquanto durar.' },
+  regeneracao: { id: 'regeneracao', name: 'Regeneração', kind: 'buff', element: null, attribute: null, perTurnPctHp: 0.05, perTurnAmount: null, tick: 'inicio_turno', turns: 3, maxStacks: 2, beneficial: true, description: 'Recupera PV a cada turno. Em golpe, vale para quem usou.' },
+  foco: { id: 'foco', name: 'Foco', kind: 'buff', element: null, attribute: 'intellect', perTurnPctHp: null, perTurnAmount: 2, tick: 'nenhum', turns: 2, maxStacks: 2, beneficial: true, description: 'Aumenta Intelecto enquanto durar.' },
+  atordoamento: { id: 'atordoamento', name: 'Atordoado', kind: 'estado', element: null, attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 1, maxStacks: 1, beneficial: false, description: 'Não age nem se move por 1 turno. Dá para tentar se soltar.' },
 
   // ---------- Ignis (fogo) ----------
-  queimadura: { id: 'queimadura', name: 'Queimadura', kind: 'dano_periodico', element: 'Ignis', attribute: null, perTurnPctHp: 0.025, perTurnAmount: null, tick: 'inicio_turno', turns: 6, maxStacks: 3, beneficial: false, description: 'Fogo persistente: sofre dano no início de cada turno.' },
-  crepitacao: { id: 'crepitacao', name: 'Crepitação', kind: 'dano_periodico', element: 'Ignis', attribute: null, perTurnPctHp: 0.01, perTurnAmount: null, tick: 'inicio_turno', turns: 6, maxStacks: 1, beneficial: false, escalating: true, description: 'O dano dobra a cada turno (2% → 4% → 8%).' },
-  brasa: { id: 'brasa', name: 'Brasa', kind: 'dano_periodico', element: 'Ignis', attribute: null, perTurnPctHp: 0.01, perTurnAmount: null, tick: 'inicio_turno', turns: 4, maxStacks: 1, beneficial: false, blocksHeal: true, description: 'Dano leve que impede cura enquanto durar.' },
+  queimadura: { id: 'queimadura', name: 'Queimadura', kind: 'dano_periodico', element: 'Ignis', attribute: null, perTurnPctHp: 0.05, perTurnAmount: null, tick: 'inicio_turno', turns: 3, maxStacks: 3, beneficial: false, description: 'Fogo persistente: sofre dano no início de cada turno.' },
+  crepitacao: { id: 'crepitacao', name: 'Crepitação', kind: 'dano_periodico', element: 'Ignis', attribute: null, perTurnPctHp: 0.02, perTurnAmount: null, tick: 'inicio_turno', turns: 3, maxStacks: 1, beneficial: false, escalating: true, description: 'O dano cresce a cada turno (2% → 4% → 6%).' },
+  brasa: { id: 'brasa', name: 'Brasa', kind: 'dano_periodico', element: 'Ignis', attribute: null, perTurnPctHp: 0.02, perTurnAmount: null, tick: 'inicio_turno', turns: 2, maxStacks: 1, beneficial: false, healMult: 0, description: 'Dano leve que impede cura enquanto durar.' },
 
   // ---------- Marine (água) ----------
-  molhado: { id: 'molhado', name: 'Molhado', kind: 'estado', element: 'Marine', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 4, maxStacks: 1, beneficial: false, description: 'Estado: prepara Condução (Élix) e Choque térmico (Ignis/Glácis).' },
-  afogamento: { id: 'afogamento', name: 'Afogamento', kind: 'dano_periodico', element: 'Marine', attribute: null, perTurnPctHp: 0.015, perTurnAmount: null, tick: 'fim_turno', turns: 4, maxStacks: 1, beneficial: false, description: 'Dano enquanto o alvo estiver Molhado.' },
+  molhado: { id: 'molhado', name: 'Molhado', kind: 'estado', element: 'Marine', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: false, description: 'Estado: prepara Condução (Élix) e Choque térmico (Ignis/Glácis).' },
+  afogamento: { id: 'afogamento', name: 'Afogamento', kind: 'dano_periodico', element: 'Marine', attribute: null, perTurnPctHp: 0.03, perTurnAmount: null, tick: 'fim_turno', turns: 2, maxStacks: 1, beneficial: false, description: 'Dano por turno; dobra se o alvo estiver Molhado.' },
 
   // ---------- Glácis (gelo) ----------
-  congelado: { id: 'congelado', name: 'Congelado', kind: 'estado', element: 'Glácis', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: false, description: 'Estado: o alvo não age nem se move até acabar ou ser purificado.' },
-  hipotermia: { id: 'hipotermia', name: 'Hipotermia', kind: 'dano_periodico', element: 'Glácis', attribute: 'agility', perTurnPctHp: 0.015, perTurnAmount: -2, tick: 'fim_turno', turns: 6, maxStacks: 2, beneficial: false, description: 'Dano por turno e Agilidade −2 por acúmulo.' },
-  geada: { id: 'geada', name: 'Geada', kind: 'debuff', element: 'Glácis', attribute: 'agility', perTurnPctHp: null, perTurnAmount: -1, tick: 'nenhum', turns: 6, maxStacks: 3, beneficial: false, description: 'Agilidade −1 por acúmulo enquanto durar.' },
+  congelado: { id: 'congelado', name: 'Congelado', kind: 'estado', element: 'Glácis', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 1, maxStacks: 1, beneficial: false, description: 'Não age nem se move por 1 turno. Dá para tentar se soltar.' },
+  hipotermia: { id: 'hipotermia', name: 'Hipotermia', kind: 'dano_periodico', element: 'Glácis', attribute: 'agility', perTurnPctHp: 0.03, perTurnAmount: -2, tick: 'fim_turno', turns: 3, maxStacks: 2, beneficial: false, description: 'Dano por turno e Agilidade −2 por acúmulo.' },
+  geada: { id: 'geada', name: 'Geada', kind: 'debuff', element: 'Glácis', attribute: 'agility', perTurnPctHp: null, perTurnAmount: -1, tick: 'nenhum', turns: 3, maxStacks: 3, beneficial: false, description: 'Agilidade −1 por acúmulo enquanto durar.' },
 
   // ---------- Gaia (natureza) ----------
-  germinacao: { id: 'germinacao', name: 'Germinação', kind: 'dano_periodico', element: 'Gaia', attribute: null, perTurnPctHp: 0.01, perTurnAmount: null, tick: 'fim_turno', turns: 8, maxStacks: 3, beneficial: false, escalating: true, description: 'Raízes crescem: o dano aumenta a cada turno.' },
-  esporos: { id: 'esporos', name: 'Esporos', kind: 'dano_periodico', element: 'Gaia', attribute: 'intellect', perTurnPctHp: 0.005, perTurnAmount: -1, tick: 'fim_turno', turns: 6, maxStacks: 2, beneficial: false, description: 'Névoa tóxica: dano leve e Intelecto −1 por acúmulo.' },
-  enraizado: { id: 'enraizado', name: 'Enraizado', kind: 'estado', element: 'Gaia', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 4, maxStacks: 1, beneficial: false, description: 'Estado: raízes prendem o alvo; ele age, mas não se move.' },
+  germinacao: { id: 'germinacao', name: 'Germinação', kind: 'dano_periodico', element: 'Gaia', attribute: null, perTurnPctHp: 0.02, perTurnAmount: null, tick: 'fim_turno', turns: 4, maxStacks: 3, beneficial: false, escalating: true, description: 'Raízes crescem: o dano aumenta a cada turno.' },
+  esporos: { id: 'esporos', name: 'Esporos', kind: 'dano_periodico', element: 'Gaia', attribute: 'intellect', perTurnPctHp: 0.01, perTurnAmount: -1, tick: 'fim_turno', turns: 3, maxStacks: 2, beneficial: false, description: 'Névoa tóxica: dano leve e Intelecto −1 por acúmulo.' },
+  enraizado: { id: 'enraizado', name: 'Enraizado', kind: 'estado', element: 'Gaia', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 1, maxStacks: 1, beneficial: false, description: 'Raízes prendem o alvo: ele age, mas não se move.' },
 
   // ---------- Élix (raio) ----------
-  eletrocucao: { id: 'eletrocucao', name: 'Eletrocução', kind: 'dano_periodico', element: 'Élix', attribute: null, perTurnPctHp: 0.015, perTurnAmount: null, tick: 'fim_turno', turns: 4, maxStacks: 3, beneficial: false, description: 'Corrente presa no alvo (dobra se ele estiver Molhado).' },
-  espasmo: { id: 'espasmo', name: 'Espasmo', kind: 'estado', element: 'Élix', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: false, description: 'Estado: o alvo não age nem se move até acabar ou ser purificado.' },
-  sobrecarga: { id: 'sobrecarga', name: 'Sobrecarga', kind: 'estado', element: 'Élix', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 4, maxStacks: 1, beneficial: false, description: 'Estado: habilidades custam +25% de PE enquanto durar.' },
+  eletrocucao: { id: 'eletrocucao', name: 'Eletrocução', kind: 'dano_periodico', element: 'Élix', attribute: null, perTurnPctHp: 0.03, perTurnAmount: null, tick: 'fim_turno', turns: 2, maxStacks: 3, beneficial: false, description: 'Corrente presa no alvo (dobra se ele estiver Molhado).' },
+  sobrecarga: { id: 'sobrecarga', name: 'Sobrecarga', kind: 'estado', element: 'Élix', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: false, description: 'Estado: habilidades custam +25% de PE enquanto durar.' },
 
   // ---------- Galeo (vento) ----------
-  desorientacao: { id: 'desorientacao', name: 'Desorientação', kind: 'debuff', element: 'Galeo', attribute: 'agility', perTurnPctHp: null, perTurnAmount: -2, tick: 'nenhum', turns: 4, maxStacks: 2, beneficial: false, description: 'Rajada na cara: Agilidade −2 por acúmulo.' },
-  vendaval: { id: 'vendaval', name: 'Vendaval', kind: 'debuff', element: 'Galeo', attribute: 'agility', perTurnPctHp: null, perTurnAmount: -2, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: false, description: 'Empurra o alvo e reduz Agilidade por 1 turno.' },
+  desorientacao: { id: 'desorientacao', name: 'Desorientação', kind: 'debuff', element: 'Galeo', attribute: 'agility', perTurnPctHp: null, perTurnAmount: -2, tick: 'nenhum', turns: 2, maxStacks: 2, beneficial: false, description: 'Rajada na cara: Agilidade −2 por acúmulo.' },
+  vendaval: { id: 'vendaval', name: 'Vendaval', kind: 'debuff', element: 'Galeo', attribute: 'agility', perTurnPctHp: null, perTurnAmount: -2, tick: 'nenhum', turns: 1, maxStacks: 1, beneficial: false, description: 'Agilidade −2 por 1 turno.' },
 
   // ---------- Granite (terra) ----------
-  esmagamento: { id: 'esmagamento', name: 'Esmagamento', kind: 'dano_periodico', element: 'Granite', attribute: 'resistance', perTurnPctHp: 0.01, perTurnAmount: -2, tick: 'fim_turno', turns: 6, maxStacks: 3, beneficial: false, description: 'Peso sobre o alvo: dano por turno e Resistência −2 por acúmulo.' },
-  gravidade: { id: 'gravidade', name: 'Gravidade', kind: 'debuff', element: 'Granite', attribute: 'agility', perTurnPctHp: null, perTurnAmount: -4, tick: 'nenhum', turns: 4, maxStacks: 1, beneficial: false, description: 'Agilidade −4 enquanto durar.' },
-  petrificacao: { id: 'petrificacao', name: 'Petrificação', kind: 'estado', element: 'Granite', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: false, description: 'Estado: o alvo não age nem se move até acabar ou ser purificado.' },
+  esmagamento: { id: 'esmagamento', name: 'Esmagamento', kind: 'dano_periodico', element: 'Granite', attribute: 'resistance', perTurnPctHp: 0.02, perTurnAmount: -2, tick: 'fim_turno', turns: 3, maxStacks: 3, beneficial: false, description: 'Peso sobre o alvo: dano por turno e Resistência −2 por acúmulo.' },
+  gravidade: { id: 'gravidade', name: 'Gravidade', kind: 'debuff', element: 'Granite', attribute: 'agility', perTurnPctHp: null, perTurnAmount: -4, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: false, description: 'Agilidade −4 enquanto durar.' },
+  petrificacao: { id: 'petrificacao', name: 'Petrificação', kind: 'estado', element: 'Granite', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 1, maxStacks: 1, beneficial: false, description: 'Não age nem se move por 1 turno. Dá para tentar se soltar.' },
 
   // ---------- Umbra (escuridão) ----------
-  drenagem: { id: 'drenagem', name: 'Drenagem', kind: 'dano_periodico', element: 'Umbra', attribute: null, perTurnPctHp: 0.015, perTurnAmount: null, tick: 'fim_turno', turns: 4, maxStacks: 2, beneficial: false, leeches: true, description: 'Suga PV: o autor recupera metade do dano causado.' },
-  maldicao: { id: 'maldicao', name: 'Maldição', kind: 'dano_periodico', element: 'Umbra', attribute: null, perTurnPctHp: 0.01, perTurnAmount: null, tick: 'fim_turno', turns: 6, maxStacks: 2, beneficial: false, blocksHeal: true, description: 'Dano por turno e cura recebida pela metade.' },
-  corrosao_sombria: { id: 'corrosao_sombria', name: 'Corrosão sombria', kind: 'debuff', element: 'Umbra', attribute: 'resistance', perTurnPctHp: null, perTurnAmount: -3, tick: 'nenhum', turns: 6, maxStacks: 2, beneficial: false, description: 'Resistência −3 por acúmulo enquanto durar.' },
+  drenagem: { id: 'drenagem', name: 'Drenagem', kind: 'dano_periodico', element: 'Umbra', attribute: null, perTurnPctHp: 0.03, perTurnAmount: null, tick: 'fim_turno', turns: 2, maxStacks: 2, beneficial: false, leeches: true, description: 'Suga PV: o autor recupera metade do dano causado.' },
+  maldicao: { id: 'maldicao', name: 'Maldição', kind: 'dano_periodico', element: 'Umbra', attribute: null, perTurnPctHp: 0.02, perTurnAmount: null, tick: 'fim_turno', turns: 3, maxStacks: 2, beneficial: false, healMult: 0.5, description: 'Dano por turno e cura recebida pela metade.' },
+  corrosao_sombria: { id: 'corrosao_sombria', name: 'Corrosão sombria', kind: 'debuff', element: 'Umbra', attribute: 'resistance', perTurnPctHp: null, perTurnAmount: -3, tick: 'nenhum', turns: 3, maxStacks: 2, beneficial: false, description: 'Resistência −3 por acúmulo enquanto durar.' },
 
   // ---------- Lexus (restrito) ----------
-  julgamento: { id: 'julgamento', name: 'Julgamento', kind: 'dano_periodico', element: 'Lexus', attribute: null, perTurnPctHp: 0.02, perTurnAmount: null, tick: 'fim_turno', turns: 4, maxStacks: 1, beneficial: false, ignoresBarrier: true, description: 'Dano que fura a barreira: vai direto no PV.' },
-  purificacao: { id: 'purificacao', name: 'Purificação', kind: 'estado', element: 'Lexus', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 2, maxStacks: 1, beneficial: true, description: 'Remove os enfraquecimentos e as condições negativas do aliado.' },
+  julgamento: { id: 'julgamento', name: 'Julgamento', kind: 'dano_periodico', element: 'Lexus', attribute: null, perTurnPctHp: 0.04, perTurnAmount: null, tick: 'fim_turno', turns: 2, maxStacks: 1, beneficial: false, ignoresBarrier: true, description: 'Dano que fura a barreira: vai direto no PV.' },
+  purificacao: { id: 'purificacao', name: 'Purificação', kind: 'estado', element: 'Lexus', attribute: null, perTurnPctHp: null, perTurnAmount: null, tick: 'nenhum', turns: 1, maxStacks: 1, beneficial: true, description: 'Remove os enfraquecimentos e as condições negativas do aliado.' },
 
   // ---------- partículas (acúmulos): sem dano por turno, validade 3 turnos ----------
   // Sem teto de acúmulos (maxStacks alto). Quem aplica é arma (com elemento) ou
@@ -148,6 +148,10 @@ export const CONDITIONS: Record<ConditionId, ConditionEntry> = {
 }
 
 export const CONDITION_IDS = Object.keys(CONDITIONS) as ConditionId[]
+/** Saíram do jogo. Definições antigas ainda podem citá-las: são ignoradas, sem invalidar a habilidade. */
+export const REMOVED_CONDITIONS = ['espasmo']
+/** Só as condições que existem hoje (descarta as removidas de uma definição salva). */
+export const knownConditions = (ids: readonly string[] | null | undefined) => (ids ?? []).filter((id): id is ConditionId => Object.hasOwn(CONDITIONS, id))
 
 /** Dano/cura efetivos de uma condição num turno, dado o PV máximo do alvo. */
 export function conditionTickValue(condition: ConditionEntry, hpMax: number): number {
@@ -187,10 +191,10 @@ export function conditionDamagePct(condition: ConditionEntry, sourceBonus = 0, s
   return (condition.perTurnPctHp + sourceBonus) * stacks
 }
 
-/** Dano do turno: fatia do PV (que dobra se `escalating`) + valor fixo, por acúmulo. */
+/** Dano do turno: fatia do PV (×2, ×3, ×4 a cada turno se `escalating`) + valor fixo, por acúmulo. */
 export function conditionTickDamage(condition: ConditionEntry, hpMax: number, sourceBonus = 0, stacks = 1, elapsedTurns = 0): number {
   if (condition.kind !== 'dano_periodico') return 0
-  const escalation = condition.escalating ? 2 ** elapsedTurns : 1
+  const escalation = condition.escalating ? 1 + Math.min(elapsedTurns, 3) : 1
   const raw = conditionDamagePct(condition, sourceBonus, stacks) * hpMax * escalation
   const flat = (condition.perTurnAmount ?? 0) * stacks
   return Math.max(0, Math.round(raw) + flat)

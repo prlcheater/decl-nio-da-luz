@@ -12,10 +12,24 @@ export function combatResult(allies: { hpCurrent: number }[], enemies: { hp: num
   return 'encerrado'
 }
 
-/** Retratos ficam de fora: podem ser imagens inteiras em texto e pesariam no histórico. */
-function withoutPortraits(s: CombatSummary): CombatSummary {
-  const bare = (a: AllyStats): AllyStats => ({ ...a, portraitUrl: null })
-  return { ...s, allies: s.allies.map(bare), mvp: s.mvp && bare(s.mvp), highlights: s.highlights.map((h) => ({ ...h, ally: bare(h.ally) })) }
+/** Troca os retratos do resumo inteiro (lista, MVP e destaques). */
+export function setPortraits(s: CombatSummary, of: (participantId: string) => string | null): CombatSummary {
+  const put = (a: AllyStats): AllyStats => ({ ...a, portraitUrl: of(a.participantId) })
+  return { ...s, allies: s.allies.map(put), mvp: s.mvp && put(s.mvp), highlights: s.highlights.map((h) => ({ ...h, ally: put(h.ally) })) }
+}
+
+/** 5.0.2: o histórico guarda só os números; os retratos vêm do elenco, pelo servidor. */
+export async function withPortraits(id: string, s: CombatSummary, known: SummaryAlly[] = []): Promise<CombatSummary> {
+  const { data } = await supabase.rpc('combat_metric_portraits', { p_id: id })
+  const urls = new Map(known.map((a) => [a.participantId, a.portraitUrl] as const))
+  for (const r of (data as { participant_id: string; portrait_url: string }[] | null) ?? []) urls.set(r.participant_id, r.portrait_url)
+  return setPortraits(s, (pid) => urls.get(pid) ?? null)
+}
+
+/** O resumo que o mestre gravou ao encerrar: um só, igual para todos. null = não foi salvo. */
+export async function loadSavedSummary(battleId: string, known: SummaryAlly[] = []): Promise<CombatSummary | null> {
+  const { data } = await supabase.from('combat_metrics').select('summary').eq('id', battleId).maybeSingle()
+  return data ? withPortraits(battleId, (data as { summary: CombatSummary }).summary, known) : null
 }
 
 /** Grava o combate nas Métricas (só o mestre). Devolve o motivo se falhar. */
@@ -25,7 +39,8 @@ export async function saveCombatMetrics(battleId: string, allies: SummaryAlly[],
     .eq('battle_session_id', battleId)
     .order('created_at', { ascending: true })
   if (error) return error.message
-  const summary = withoutPortraits(summarizeCombat((data as SummaryAction[] | null) ?? [], allies))
+  // Retrato fica de fora: pode ser uma imagem inteira em texto e pesaria no histórico.
+  const summary = setPortraits(summarizeCombat((data as SummaryAction[] | null) ?? [], allies), () => null)
   const { error: saveError } = await supabase.from('combat_metrics')
     .upsert({ id: battleId, ended_at: new Date().toISOString(), result: combatResult(allies, enemies), enemies, summary })
   return saveError?.message ?? null

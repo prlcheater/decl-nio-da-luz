@@ -52,7 +52,7 @@ with checks (ord, item, ok) as (
                   where table_schema = 'public' and table_name = 'combat_conditions')
   union all
   select 12, '1.9 · catálogo com as 31 condições',
-         (select count(*) from public.combat_conditions where kind <> 'particula') = 31
+         (select count(*) from public.combat_conditions where kind <> 'particula') >= 31
   union all
   select 13, '1.9 · função combat_condition_tick',
          exists (select 1 from pg_proc where proname = 'combat_condition_tick')
@@ -89,7 +89,7 @@ with checks (ord, item, ok) as (
   union all
   select 22, '2.2 · ataque básico 1x por turno (sem ability_tier_config)',
          exists (select 1 from pg_proc
-                  where proname = 'combat_basic_attack' and pg_get_functiondef(oid) like '%já usado neste turno%')
+                  where proname = 'combat_basic_attack' and pg_get_functiondef(oid) ~ 'já usado neste turno|combat_act_gate')
   union all
   select 23, '2.4 · jogador só move o token na própria vez',
          exists (select 1 from pg_proc
@@ -156,9 +156,31 @@ with checks (ord, item, ok) as (
   union all
   select 38, '4.8 · fila de reações, PV/PE travados, energia 20% e Métricas',
          exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'combat_metrics')
-         and exists (select 1 from pg_proc where proname = 'combat_act_gate' and prosrc like '%combat_reaction_head(%')
+         and exists (select 1 from pg_proc where proname = 'combat_act_gate' and (prosrc like '%combat_reaction_head(%' or prosrc like '%turno compartilhado%'))
          and exists (select 1 from pg_proc where proname = 'protect_character_fields' and prosrc like '%current_user%')
          and exists (select 1 from pg_proc where proname = 'combat_next_turn' and prosrc like '%* 0.20)%')
+  union all
+  select 39, '4.9 · revisão do combate: turno compartilhado, controle, condições e invocações',
+         exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'battle_effects' and column_name = 'own_turns')
+         and exists (select 1 from pg_proc where proname = 'combat_break_free')
+         and exists (select 1 from public.combat_conditions where id = 'atordoamento')
+         and exists (select 1 from pg_proc where proname = 'combat_act_gate' and prosrc like '%turno compartilhado%')
+         and (select count(*) from pg_proc where prosrc like '%combat_hit(%' and proname in ('combat_use_ability','combat_basic_attack','combat_summon_attack')) = 3
+  union all
+  select 40, '4.9.1 · condições da arma no combate',
+         exists (select 1 from pg_proc where proname = 'combat_weapon_conditions')
+         and (select count(*) from pg_proc where prosrc like '%combat_weapon_conditions(%' and proname in ('combat_use_ability','combat_basic_attack')) = 2
+  union all
+  select 41, '5.0 · custo das habilidades (45% / 22,5% / 9%)',
+         exists (select 1 from pg_proc where proname = 'combat_use_ability' and prosrc like '%then 0.225 when ''suprema'' then 0.45 else 0.09 end%')
+  union all
+  select 42, '5.0.1 · reação de uma ação só',
+         exists (select 1 from pg_proc where proname = 'combat_act_gate' and prosrc like '%uma ação por reação%')
+  union all
+  select 43, '5.0.2 · Métricas precisas e retratos no histórico',
+         exists (select 1 from pg_proc where proname = 'combat_metric_portraits')
+         and exists (select 1 from pg_proc where proname = 'combat_damage_core' and prosrc like '%hp_before%')
+         and exists (select 1 from pg_proc where proname = 'combat_tick_owner' and prosrc like '%''source'', v_e.source_participant_id%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

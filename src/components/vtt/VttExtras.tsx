@@ -135,14 +135,15 @@ export function BoltIcon({ size = 16, className }: { size?: number; className?: 
   return <svg viewBox="0 0 24 24" width={size} height={size} className={className} fill="currentColor" aria-hidden><path d="M14.5 1 5 13.6h5.6L8.6 23 19 9.6h-5.9z" /></svg>
 }
 
-/** `seq` e `closed` vêm do patch 38 (fila). */
+/** `seq` e `closed` vêm do patch 38. */
 type ReactionRow = { participant_id: string; round_number: number; slot: number; turn_index: number | null; basic_used: boolean; ability_used: boolean; seq?: number; closed?: boolean }
 const reactionKey = (r: ReactionRow) => `${r.participant_id}:${r.round_number}:${r.slot}`
 type ReactionBonus = { participant_id: string; extra: number; until_round: number }
 
-/** 4.8: fila por ordem de clique; `skip` tira quem não pode agir (caído, incapacitado, na própria vez).
- *  Reações da rodada atual: quantas cada um já usou, quantas tem (4.6: habilidades dão reações extras) e o aviso grande para todos. */
-export function useReactions(battleId: string | null, round: number, turnIndex: number, nameOf: (id: string) => string, skip: (id: string) => boolean) {
+/** 4.9: reagir divide o turno: quem reagiu se move quando quiser e age na ordem da fila (quem clicou primeiro).
+ *  `skip` tira quem não pode (caído, na própria vez); `locked` (sem ação) não segura a fila.
+ *  `baseOf`: reações por rodada (Elite 2, Boss 3, demais 1); 4.6: habilidades dão extras. */
+export function useReactions(battleId: string | null, round: number, turnIndex: number, nameOf: (id: string) => string, skip: (id: string) => boolean, locked: (id: string) => boolean, baseOf: (id: string) => number) {
   const [rows, setRows] = useState<Record<string, ReactionRow>>({})
   const [bonus, setBonus] = useState<Record<string, ReactionBonus>>({})
   const [flash, setFlash] = useState<{ id: string; name: string } | null>(null)
@@ -209,25 +210,25 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
     return null
   }, [add])
 
-  const total = (id: string) => 1 + (bonus[id] && bonus[id].until_round >= round ? bonus[id].extra : 0)
+  const total = (id: string) => baseOf(id) + (bonus[id] && bonus[id].until_round >= round ? bonus[id].extra : 0)
   const mine = (id: string) => Object.values(rows).filter((r) => r.participant_id === id && r.round_number === round)
   const left = (id: string) => Math.max(0, total(id) - mine(id).length)
-  // 4.7: o que a reação aberta neste turno ainda deixa fazer (1 básico + 1 habilidade por reação).
-  const open = (id: string) => {
-    const now = mine(id).filter((r) => r.turn_index === turnIndex && !r.closed)
-    return { basic: now.some((r) => !r.basic_used), ability: now.some((r) => !r.ability_used) }
-  }
+  // 5.0.1: cada reação vale uma ação (básico ou habilidade). Está aberta enquanto não for usada.
+  const open = (id: string) => mine(id).some((r) => r.turn_index === turnIndex && !r.closed)
   // Marca na hora o que acabou de ser usado; o Realtime confirma depois.
-  const spend = (id: string, what: 'basic_used' | 'ability_used') => {
-    const row = mine(id).filter((r) => r.turn_index === turnIndex && !r.closed && !r[what]).sort((a, b) => a.slot - b.slot)[0]
-    if (row) store({ ...row, [what]: true })
+  const spend = (id: string) => {
+    const row = mine(id).filter((r) => r.turn_index === turnIndex && !r.closed).sort((a, b) => a.slot - b.slot)[0]
+    if (row) store({ ...row, basic_used: true, ability_used: true, closed: true })
   }
 
-  // Fila deste turno, na ordem em que clicaram.
-  const queue = Object.values(rows)
-    .filter((r) => r.round_number === round && r.turn_index === turnIndex && !r.closed && !(r.basic_used && r.ability_used) && !skip(r.participant_id))
+  // Quem divide o turno agora (até concluir ou o turno passar), na ordem em que entrou.
+  const openRows = Object.values(rows)
+    .filter((r) => r.round_number === round && r.turn_index === turnIndex && !r.closed && !skip(r.participant_id))
     .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
-  const head = queue[0] ?? null
+  const sharing = [...new Set(openRows.map((r) => r.participant_id))]
+  // Fila das ações: quem ainda tem o que fazer, por ordem de clique.
+  const waiting = openRows.filter((r) => !locked(r.participant_id))
+  const head = waiting[0] ?? null
   const headKey = head ? reactionKey(head) : null
   const headId = head?.participant_id ?? null
   // O aviso grande sai quando a pessoa assume a ponta da fila.
@@ -244,7 +245,7 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
     return null
   }
 
-  return { total, left, open, spend, flash, react, end, queue: queue.map((r) => r.participant_id), headId }
+  return { total, left, open, spend, flash, react, end, sharing, queue: waiting.map((r) => r.participant_id), headId }
 }
 
 export function ReactionFlash({ name }: { name: string }) {

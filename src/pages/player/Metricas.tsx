@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, Trash2 } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
-import type { CombatMetric, CombatResult } from '@/lib/combatMetrics'
+import { withPortraits, type CombatMetric, type CombatResult } from '@/lib/combatMetrics'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
 import VttSummary from '@/components/vtt/VttSummary'
@@ -42,6 +42,12 @@ export default function Metricas() {
   }, [])
   useEffect(() => { void load(0) }, [load])
   const close = useCallback(() => setOpen(null), [])
+  // Abre na hora com os números; os retratos entram em seguida.
+  async function show(m: CombatMetric) {
+    setOpen(m)
+    const summary = await withPortraits(m.id, m.summary)
+    setOpen((prev) => (prev?.id === m.id ? { ...m, summary } : prev))
+  }
 
   async function remove(m: CombatMetric) {
     if (!window.confirm('Excluir o combate de ' + when(m.ended_at) + '? Não dá para desfazer.')) return
@@ -67,7 +73,7 @@ export default function Metricas() {
         {items?.map((m) => (
           <li key={m.id}>
             <GlowCard contentClassName="flex items-center gap-2 p-3">
-              <button onClick={() => setOpen(m)} className="group flex min-w-0 flex-1 items-center gap-3 text-left">
+              <button onClick={() => void show(m)} className="group flex min-w-0 flex-1 items-center gap-3 text-left">
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className={'shrink-0 rounded border px-1.5 py-0.5 font-body text-[12px] ' + RESULT[m.result].className}>{RESULT[m.result].label}</span>

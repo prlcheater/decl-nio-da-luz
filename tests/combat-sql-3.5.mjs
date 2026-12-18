@@ -19,7 +19,7 @@ await db.exec(`
   create function auth.role() returns text language sql stable as $$ select 'authenticated' $$;
   create publication supabase_realtime;
 `)
-const PATCHES = fs.readdirSync(path.join(root, 'supabase')).filter((f) => /^\d\d_.*\.sql$/.test(f) && !/storage|musica|^99/.test(f)).sort()
+const PATCHES = fs.readdirSync(path.join(root, 'supabase')).filter((f) => /^\d\d_.*\.sql$/.test(f) && f.slice(0, 2) <= '38' && !/storage|musica|^99/.test(f)).sort()
 PATCHES.push('30_beta-3.5-vtt-reacao-invocacoes-desenho.sql')
 for (const f of PATCHES) {
   try { await db.exec(sql(f)) } catch (e) { console.error('FALHOU em', f, e.message); process.exit(1) }

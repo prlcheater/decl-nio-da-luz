@@ -146,9 +146,9 @@ Observação: muitos dados somados ficam estáveis. 100d2+3 tem média 153 e des
 
 **Combate**
 - Ações por turno sem limite (só PE e recarga limitam). Exceção: o ataque básico vale 1x por turno (2.2).
-- Habilidades sempre acertam; não há esquiva.
+- (4.9 resolveu) Esquiva: 3% por ponto de Agilidade, até 30%, metade do dano.
 - Escudo é cura limitada ao PV máximo (inútil com vida cheia).
-- Ponto vital sem custo e válido também para cura/escudo.
+- (4.9 resolveu) Ponto vital: só dano, 1 vez por rodada.
 - Turno não pula quem tem 0 PV; inimigo não é marcado derrotado.
 - Só o mestre passa turno; jogador fora do turno não vê PV dos participantes.
 - Cada ficha de inimigo só entra uma vez por combate; instâncias criadas ficam listadas depois da luta; botão "instanciar" do Painel de Inimigos é inútil.
@@ -560,3 +560,46 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Jogador não altera mais PV nem PE na ficha (só barra de leitura; o banco também barra). Só o combate e o mestre mudam.
 - Energia: cada rodada nova devolve 20% do máximo (antes 10%). Vida segue 3%.
 - Métricas (/player/metricas): todo combate encerrado fica salvo com resultado, inimigos, rodadas, MVP e números. Todos leem; só o mestre exclui. Combates anteriores à 4.8 não entram.
+
+## Beta 4.9.0 (rodar supabase/39_beta-4.9-revisao-do-combate.sql ANTES do deploy; exige o 38)
+
+- Reação = turno compartilhado com fila. Quem reage entra no turno atual e já pode mover o token; o ataque básico e a habilidade (sem Suprema) seguem a ordem de clique. A vez passa ao usar os dois, ao Concluir, ou se a pessoa cair ou ficar sem ação. O dono da vez segue agindo. Elite reage 2x por rodada e Boss 3x. Num turno de inimigo, o mestre alterna entre ele e quem está na ponta da fila tocando no nome, no topo.
+- Só petrificação, congelamento e atordoamento (novo) tiram a ação. Enraizado e imobilizado só prendem o token. Espasmo saiu do jogo (habilidade antiga que o cita só o ignora). Medo e silêncio deixam o ataque básico.
+- Controle dura 1 turno do alvo (Controle de habilidade: até 2) e não renova. Quem sai de petrificação, congelamento, atordoamento, medo ou silêncio fica Firme: imune a eles até o fim do próximo turno.
+- Tentar se soltar: d20 puro, precisa de 11, 1 vez por rodada. Comum e invocação −4 (30%), jogador e NPC aliado 0 (50%), Elite +2 (60%), Boss +6 (80%). Petrificado fora da vez gasta uma reação.
+- Condições e escudo contam turnos de quem carrega ("t" na tela); buffs, debuffs e marcas contam passadas de vez ("p"). Dano contínuo: 1 acúmulo por uso, cai uma vez por turno do alvo, ignora a mitigação e respeita o escudo (menos Julgamento).
+- Passaram a valer: fragilidade (+10% recebido), enfraquecimento (−10% causado), sobrecarga (+25% PE; no inimigo, +1 rodada de recarga), brasa (sem cura), maldição (meia cura), drenagem (cura metade), afogamento e eletrocução (dobram no Molhado), hipotermia, esmagamento e esporos (dano + atributo).
+- Esquiva por Agilidade (3% por ponto, até 30%: metade do dano; preso não esquiva). Ponto vital e Suprema 1 vez por rodada. Quem caiu não age. Escudo dura 2 turnos.
+- Invocações: a duração conta passadas de vez, como buff e debuff, só que mais longa (turnos da habilidade x tamanho da fila); o card do token mostra quantas faltam. Nascem em lugar livre; cura e dano por turno funcionam nelas.
+- Teste: tests/combat-sql-4.9.mjs. Os testes 3.5, 4.7 e 4.8 ficaram presos ao patch 38.
+
+## Beta 4.9.1 (rodar supabase/40_beta-4.9.1-condicoes-da-arma.sql ANTES do deploy; exige o 39)
+
+- Condições da arma valem no combate: no ataque básico e em habilidade de dano, só com a arma equipada do personagem (invocação e inimigo não usam).
+- Cada condição pega 1 vez por rodada em cada alvo. A arma renova a duração, mas não acumula; quem empilha é a habilidade.
+- Qualidade soma no dano por turno: Raro +1%, Mítico +2%, Exótico +4%.
+- As que prendem ou tiram a ação (enraizado, congelado, petrificação, atordoamento) têm 25% de chance; Firme resiste. As benéficas vão para quem usa a arma.
+- Condição de elemento só vale se a arma for daquele elemento; trocar o elemento na ficha desmarca as do antigo. Condições e partículas só aparecem no formulário da arma, e o card mostra "No golpe: ...".
+- Teste: tests/combat-sql-4.9.1.mjs.
+
+## Beta 5.0.0 (rodar supabase/41_beta-5.0-custo-das-habilidades.sql ANTES do deploy; exige o 40)
+
+- Custo em % do PE máximo: Suprema 45% (era 50%), Especial 22,5% (era 25%), Comum 9% (era 10%). Mesma proporção entre os tiers; o dano não mudou.
+- Com 20% de PE por rodada, quem só usa Suprema solta 3 seguidas (antes 2).
+- Preparação e Energia saíram do formulário de habilidade. As habilidades antigas que as usam continuam valendo.
+- Teste: tests/combat-sql-5.0.mjs.
+
+## Beta 5.0.1 (rodar supabase/42_beta-5.0.1-reacao-de-uma-acao.sql ANTES do deploy; exige o 41)
+
+- Reação = UMA ação: ataque básico OU habilidade (sem Suprema). Usou, termina sozinha e a fila (ordem de clique) anda. Saiu o X do mestre; quem reagiu pode "Desistir". Passar o turno limpa a fila.
+- Quem reagiu só move o token até usar a ação.
+- A mesa ocupa 100% da aba para todos, mestre incluído; "Encerrar combate" foi para o topo direito.
+- Mestre com personagem na mesa: botão "Jogar como <personagem>" / "Jogar como Mestre". Jogando, a tela é igual à de um jogador (sem controles de mestre). Como Mestre, o personagem dele é tratado como o de qualquer jogador.
+- Teste: tests/combat-sql-5.0.1.mjs.
+
+## Beta 5.0.2 (rodar supabase/43_beta-5.0.2-metricas.sql ANTES do deploy; exige o 42)
+
+- MVP único: o mestre grava o resultado ao encerrar e todos (mesa, outras páginas e Métricas) leem esse mesmo registro. Antes cada navegador refazia a conta, e fora da mesa o RLS escondia a vida dos outros personagens.
+- Pontos = dano + cura e escudo × 1,5 + dano recebido × 0,5 (só de quem terminou de pé). Dano de invocação e dano/cura por turno contam para quem usou; escudo conta o que segurou; o excesso do golpe final não conta. Empate: mais dano, depois ordem alfabética.
+- Retratos no histórico vêm de combat_metric_portraits (também nos combates antigos). Os números dos combates antigos não foram recalculados.
+- Teste: tests/combat-sql-5.0.2.mjs.

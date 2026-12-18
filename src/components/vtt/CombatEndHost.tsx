@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
-import { summarizeCombat, type CombatSummary, type SummaryAction, type SummaryAlly } from '@/lib/combatSummary'
+import { loadSavedSummary } from '@/lib/combatMetrics'
+import type { CombatSummary } from '@/lib/combatSummary'
 import VttSummary from '@/components/vtt/VttSummary'
 
 // 3.5: quando o mestre encerra o combate, o resumo (MVP e destaques) abre para
@@ -25,17 +26,8 @@ export default function CombatEndHost() {
       if (row.status !== 'ended' || seen.current.has(row.id) || pathRef.current.startsWith('/player/vtt')) return
       seen.current.add(row.id)
       setSummary('loading')
-      void (async () => {
-        const [{ data: parts }, { data: actions }] = await Promise.all([
-          supabase.from('battle_participants').select('id, name, side, character_id, summoner_participant_id, characters(portrait_url, hp_current)').eq('battle_session_id', row.id),
-          supabase.from('battle_actions').select('actor_participant_id, kind, round_number, result').eq('battle_session_id', row.id).order('created_at', { ascending: true }),
-        ])
-        type Part = { id: string; name: string; side: string; character_id: string | null; summoner_participant_id: string | null; characters: { portrait_url: string | null; hp_current: number } | null }
-        const allies: SummaryAlly[] = ((parts as unknown as Part[] | null) ?? [])
-          .filter((x) => x.side === 'aliado' && !x.summoner_participant_id && x.character_id)
-          .map((x) => ({ participantId: x.id, name: x.name, portraitUrl: x.characters?.portrait_url ?? null, hpCurrent: x.characters?.hp_current ?? 0 }))
-        setSummary(summarizeCombat((actions as SummaryAction[] | null) ?? [], allies))
-      })()
+      // 5.0.2: lê o resultado que o mestre gravou. Sem ele, não mostra um MVP calculado por conta própria.
+      void loadSavedSummary(row.id).then(setSummary, () => setSummary(null))
     }).subscribe()
     return () => { void supabase.removeChannel(ch) }
   }, [loggedIn])

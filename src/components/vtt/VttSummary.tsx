@@ -101,7 +101,7 @@ export default function VttSummary({ summary, onClose, title = 'Fim do combate',
                       <th className="py-1 font-normal">Personagem</th>
                       <th className="py-1 font-normal">Dano</th>
                       <th className="py-1 font-normal">Dano/turno</th>
-                      <th className="py-1 font-normal">Cura</th>
+                      <th className="py-1 font-normal">Cura/escudo</th>
                       <th className="py-1 font-normal">Recebido</th>
                       <th className="py-1 font-normal">Pontos</th>
                     </tr>
@@ -119,7 +119,7 @@ export default function VttSummary({ summary, onClose, title = 'Fim do combate',
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-2 font-body text-[11px] text-neutral-400">Pontos = dano + cura × 1,5 + dano aguentado × 0,5 (só de quem terminou de pé).</p>
+                <p className="mt-2 font-body text-[11px] text-neutral-400">Pontos = dano + cura e escudo × 1,5 + dano recebido × 0,5 (só de quem terminou de pé). Marionetes e dano por turno contam para quem usou.</p>
               </div>
             )}
           </>

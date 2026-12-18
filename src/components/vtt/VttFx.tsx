@@ -31,13 +31,20 @@ export type ParticipantFx = { marks: string[]; particles: Map<string, number>; e
 const ATTR_SHORT: Record<string, string> = { attack: 'ATQ', resistance: 'RES', agility: 'AGI', intellect: 'INT', charisma: 'CAR' }
 
 // 3.1: controles das habilidades (não estão no catálogo do front).
-const CONTROL_NAME: Record<string, string> = { medo: 'Medo', imobilizacao: 'Imobilização', silencio: 'Silêncio' }
+const CONTROL_NAME: Record<string, string> = { medo: 'Medo', imobilizacao: 'Imobilização', silencio: 'Silêncio', firmeza: 'Firme' }
+
+/** 4.9: condições e escudo contam turnos de quem carrega (t); buffs, debuffs e marcas contam passadas de vez (p). */
+export function effectDuration(e: Pick<EffectRow, 'remaining_turns' | 'own_turns'>): { text: string; title: string } | null {
+  if (e.own_turns) return { text: e.own_turns + 't', title: `Acaba em ${e.own_turns} ${e.own_turns === 1 ? 'turno' : 'turnos'} de quem carrega` }
+  if (e.remaining_turns) return { text: e.remaining_turns + 'p', title: `Acaba em ${e.remaining_turns} ${e.remaining_turns === 1 ? 'passada' : 'passadas'} de vez` }
+  return null
+}
 
 export function effectLabel(e: Pick<EffectRow, 'kind' | 'attribute' | 'amount' | 'label' | 'condition_id'>): { text: string; color: string } {
   if (e.kind === 'barreira') return { text: `Escudo ${e.amount}`, color: '#e5e7eb' }
   if (e.kind === 'condicao') {
     const c = CONDITIONS[e.condition_id as ConditionId]
-    const color = c?.element ? elementInfo(c.element).colors[0] : c?.beneficial ? '#34d399' : '#f87171'
+    const color = c?.element ? elementInfo(c.element).colors[0] : c?.beneficial || e.condition_id === 'firmeza' ? '#34d399' : '#f87171'
     return { text: c?.name ?? CONTROL_NAME[e.condition_id ?? ''] ?? e.condition_id ?? 'Condição', color }
   }
   const up = e.kind === 'buff'
@@ -70,10 +77,11 @@ export const FxRow = memo(function FxRow({ fx, showEffects }: { fx: ParticipantF
       })}
       {effects.map((e) => {
         const l = effectLabel(e)
+        const d = effectDuration(e)
         return (
-          <span key={e.id} className="rounded-full bg-neutral-900 px-1.5 py-px font-body text-[11px]" style={{ color: l.color, boxShadow: `inset 0 0 0 1px ${l.color}55` }}>
+          <span key={e.id} title={d?.title} className="rounded-full bg-neutral-900 px-1.5 py-px font-body text-[11px]" style={{ color: l.color, boxShadow: `inset 0 0 0 1px ${l.color}55` }}>
             {l.text}{e.kind === 'condicao' && (e.stacks ?? 1) > 1 ? ` ×${e.stacks}` : ''}
-            {e.remaining_turns ? <span className="ml-1 text-neutral-500">{e.remaining_turns}t</span> : null}
+            {d && <span className="ml-1 text-neutral-500">{d.text}</span>}
           </span>
         )
       })}

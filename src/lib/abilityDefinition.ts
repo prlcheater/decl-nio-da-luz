@@ -1,11 +1,13 @@
 import { EFEITO_STATUS_ESCALADOR, type TipoEfeito } from './diceEngine'
-import { CONDITION_IDS, type ConditionId } from './conditions'
+import { CONDITION_IDS, REMOVED_CONDITIONS, type ConditionId } from './conditions'
 
 export const ATTRIBUTES = { attack: 'Ataque', resistance: 'Resistência', agility: 'Agilidade', intellect: 'Intelecto', charisma: 'Carisma' } as const
 export type Attribute = keyof typeof ATTRIBUTES
 export const EFFECTS = { dano: 'Dano', cura: 'Cura', escudo: 'Escudo', buff: 'Fortalecimento', debuff: 'Enfraquecimento', controle: 'Controle', purificacao: 'Purificação', preparacao: 'Preparação', movimento: 'Movimentação', invocacao: 'Invocação', energia: 'Energia', reacoes: 'Reações extras' } as const
 export type EffectKind = keyof typeof EFFECTS
-export const STATES = ['medo', 'imobilizacao', 'silencio', 'marca', 'remover_penalidade'] as const
+/** 5.0: saíram do formulário. Habilidade antiga que as usa continua valendo. */
+export const RETIRED_KINDS: EffectKind[] = ['preparacao', 'energia']
+export const STATES = ['medo', 'imobilizacao', 'silencio', 'atordoamento', 'marca', 'remover_penalidade'] as const
 export const ABILITY_ELEMENTS = ['Élix', 'Gaia', 'Galeo', 'Glácis', 'Granite', 'Ignis', 'Marine', 'Umbra', 'Lexus'] as const
 export type Effect = {
   kind: EffectKind
@@ -80,7 +82,7 @@ export function validateDefinition(value: unknown): string | null {
       if (!Number.isInteger(e.duration) || e.duration! < 1 || e.duration! > 40) return 'Informe duração de 1 a 40 turnos.'
     } else if (e.duration !== null) return 'Este efeito é instantâneo.'
     if (e.kind === 'controle') {
-      if (!['medo', 'imobilizacao', 'silencio'].includes(e.state ?? '')) return 'Escolha o controle.'
+      if (!['medo', 'imobilizacao', 'silencio', 'atordoamento'].includes(e.state ?? '')) return 'Escolha o controle.'
     } else if (e.kind === 'preparacao') {
       if (e.state !== 'marca') return 'Escolha a marca.'
     } else if (e.kind === 'purificacao') {
@@ -90,7 +92,7 @@ export function validateDefinition(value: unknown): string | null {
   if (d.effects[0].kind === 'movimento' && d.effects.some(e => e.target !== 'self')) return 'Movimentação só permite efeitos pessoais.'
   if (d.condicoes !== undefined) {
     if (!Array.isArray(d.condicoes) || d.condicoes.length > 3) return 'Informe no máximo 3 danos contínuos.'
-    for (const id of d.condicoes) if (!CONDITION_IDS.includes(id)) return 'Dano contínuo inválido.'
+    for (const id of d.condicoes) if (!CONDITION_IDS.includes(id) && !REMOVED_CONDITIONS.includes(id)) return 'Dano contínuo inválido.'
   }
   if (d.area != null && !Object.hasOwn(AREAS, d.area)) return 'Alcance inválido.'
   return null

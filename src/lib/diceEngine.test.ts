@@ -138,10 +138,11 @@ describe('recursos e progressão', () => {
   })
 
   it('custo de energia é percentual do PE máximo', () => {
-    expect(energyCost('comum', 1000)).toBe(100)
-    expect(energyCost('especial', 1000)).toBe(250)
-    expect(energyCost('suprema', 1000)).toBe(500)
-    expect(ABILITY_TIER_CONFIG.comum.custoEnergiaPct).toBe(0.1)
+    expect(energyCost('comum', 1000)).toBe(90)
+    expect(energyCost('especial', 1000)).toBe(225)
+    expect(energyCost('especial', 340)).toBe(77)
+    expect(energyCost('suprema', 1000)).toBe(450)
+    expect(ABILITY_TIER_CONFIG.comum.custoEnergiaPct).toBe(0.09)
   })
 
   it('pontos de status = 5 iniciais + floor(nível/5) × 2', () => {

@@ -6,7 +6,7 @@ import EffectChips from '@/components/EffectChips'
 import { describeBonuses, describeTraitBonuses, ITEM_QUALITIES, ITEM_TRAITS, qualityMeta, totalBonuses, type ItemQualityId, type ItemTraitId } from '@/lib/items'
 import { describeSkillBuffs, parseSkillBonuses, parseSkillBuffs, skillTierLabel, withSkillBonuses, type SkillInput } from '@/lib/skills'
 import SkillForm from '@/components/SkillForm'
-import { conditionsForElement, dotBonusForQuality, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
+import { knownConditions, CONDITIONS, conditionsForElement, dotBonusForQuality, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
 import { ABILITY_ELEMENTS, ATTRIBUTES, defaultEffect, isAbilityReady, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
@@ -974,12 +974,13 @@ function AddSkillCard({ onAdd }: { onAdd: (value: SkillInput) => Promise<void> }
 
 /** Resumo curto do efeito por turno da condição, já com o bônus da qualidade da arma. */
 function conditionPreview(entry: ConditionEntry, bonus: number): string {
-  if (entry.perTurnPctHp != null) return `${Math.round((entry.perTurnPctHp + bonus) * 100)}% do PV`
+  if (entry.perTurnPctHp != null) return `${Math.round((entry.perTurnPctHp + (entry.kind === 'dano_periodico' ? bonus : 0)) * 100)}% do PV`
   if (entry.attribute && entry.perTurnAmount) return `${ATTRIBUTES[entry.attribute]} ${entry.perTurnAmount > 0 ? '+' : ''}${entry.perTurnAmount}`
   return 'estado'
 }
 
 function ItemFields({
+  slot,
   quality,
   traits,
   element,
@@ -991,6 +992,7 @@ function ItemFields({
   onCondicoes,
   onParticulas,
 }: {
+  slot: string
   quality: ItemQualityId
   traits: ItemTraitId[]
   element: string | null
@@ -1049,8 +1051,8 @@ function ItemFields({
           {ABILITY_ELEMENTS.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
       </div>
-      <div>
-        <p className="font-body text-[12px] uppercase tracking-wide text-neutral-500">Danos contínuos</p>
+      {slot === 'arma' && <div>
+        <p className="font-body text-[12px] uppercase tracking-wide text-neutral-500">Condições no golpe</p>
         <div className="mt-1 flex flex-col">
           {standardConditions().map((c) => (
             <label key={c.id} className="flex min-h-9 items-center gap-2 font-body text-[12px] text-neutral-300">
@@ -1065,9 +1067,9 @@ function ItemFields({
             </label>
           ))}
         </div>
-        <p className="mt-1 font-body text-[12px] text-neutral-400">Até 2 por arma. Sem elemento, só os padrões.</p>
-      </div>
-      {element && (
+        <p className="mt-1 font-body text-[12px] text-neutral-400">Até 2 por arma, 1 vez por rodada em cada alvo. As que prendem ou tiram a ação têm 25% de chance. Sem elemento, só as padrões.</p>
+      </div>}
+      {slot === 'arma' && element && (
         <div>
           <p className="font-body text-[12px] uppercase tracking-wide text-neutral-500">Partículas</p>
           <label className="mt-1 flex items-start gap-2 font-body text-[12px] text-neutral-300">
@@ -1091,7 +1093,7 @@ const EMPTY_ITEM: ItemValue = { name: '', quality: 'regular', traits: [], elemen
 /** Valores do formulário a partir de um item salvo (para editar). */
 function itemValue(item: ItemData): ItemValue {
   const d = (item.definition ?? {}) as Partial<Omit<ItemValue, 'name' | 'icon'>>
-  return { name: item.name, quality: (d.quality ?? item.category) as ItemQualityId, traits: d.traits ?? [], element: d.element ?? null, condicoes: d.condicoes ?? [], particulas: !!d.particulas, icon: item.icon ?? null }
+  return { name: item.name, quality: (d.quality ?? item.category) as ItemQualityId, traits: d.traits ?? [], element: d.element ?? null, condicoes: knownConditions(d.condicoes), particulas: !!d.particulas, icon: item.icon ?? null }
 }
 
 /** Formulário de item (criar ou editar): ícone, nome e os campos de regra. */
@@ -1105,8 +1107,8 @@ function ItemEditor({ initial, slot, saveLabel, onSave, onCancel }: { initial: I
         <input value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nome do item" className={`${inputClass} flex-1 py-1.5 text-xs`} />
       </div>
       <IconPicker value={v.icon} element={v.element} onChange={(icon) => set({ icon })} />
-      <ItemFields quality={v.quality} traits={v.traits} element={v.element} condicoes={v.condicoes} particulas={v.particulas}
-        onQuality={(quality) => set({ quality })} onTraits={(traits) => set({ traits })} onElement={(element) => set({ element })}
+      <ItemFields slot={slot} quality={v.quality} traits={v.traits} element={v.element} condicoes={v.condicoes} particulas={v.particulas}
+        onQuality={(quality) => set({ quality })} onTraits={(traits) => set({ traits })} onElement={(element) => set({ element, condicoes: v.condicoes.filter((id) => !CONDITIONS[id].element || CONDITIONS[id].element === element) })}
         onCondicoes={(condicoes) => set({ condicoes })} onParticulas={(particulas) => set({ particulas })} />
       <div className="flex gap-2">
         <button onClick={() => v.name.trim() && onSave({ ...v, name: v.name.trim() })} className="flex-1 rounded bg-white py-1.5 font-body text-xs font-semibold text-neutral-950">{saveLabel}</button>
@@ -1139,6 +1141,9 @@ function EquipmentSlotCard({
   const meta = item ? qualityMeta(item.category) : null
   const bonusText = item ? describeBonuses(item.definition, item.category) : ''
   const element = item ? itemValue(item).element : null
+  const onHit = item && slot === 'arma'
+    ? itemValue(item).condicoes.map((id) => CONDITIONS[id]).filter((c) => !c.element || c.element === element).map((c) => c.name).join(', ')
+    : ''
 
   return (
     <GlowCard contentClassName="p-5 text-center">
@@ -1162,6 +1167,7 @@ function EquipmentSlotCard({
           {meta && <CategoryTag id={meta.id} label={meta.label} color={meta.color} />}
           <p className="mt-1.5 font-title font-semibold text-neutral-100">{item.name}</p>
           {bonusText && <p className="mt-1 font-body text-xs text-emerald-400">{bonusText}</p>}
+          {onHit && <p className="mt-1 font-body text-xs text-neutral-300">No golpe: {onHit}</p>}
           {canEdit && (
             <div className="mt-2 flex justify-center gap-3">
               <button onClick={() => setMode('edit')} className="font-body text-[12px] text-neutral-500 hover:text-white">Editar</button>

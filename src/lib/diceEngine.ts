@@ -79,9 +79,9 @@ export type AbilityTier = 'comum' | 'especial' | 'suprema'
 export type TipoEfeito = 'dano' | 'cura' | 'escudo'
 
 export const ABILITY_TIER_CONFIG: Record<AbilityTier, { dado: number; incremento: number; custoEnergiaPct: number }> = {
-  comum: { dado: 2, incremento: 3, custoEnergiaPct: 0.1 },
-  especial: { dado: 4, incremento: 15, custoEnergiaPct: 0.25 },
-  suprema: { dado: 8, incremento: 75, custoEnergiaPct: 0.5 },
+  comum: { dado: 2, incremento: 3, custoEnergiaPct: 0.09 },
+  especial: { dado: 4, incremento: 15, custoEnergiaPct: 0.225 },
+  suprema: { dado: 8, incremento: 75, custoEnergiaPct: 0.45 },
 }
 
 // Qual traço escala a quantidade de dados de cada tipo de efeito. Carisma não escala habilidades.
@@ -92,7 +92,8 @@ export const EFEITO_STATUS_ESCALADOR: Record<TipoEfeito, 'attack' | 'intellect' 
 }
 
 export function energyCost(tier: AbilityTier, epMax: number): number {
-  return Math.round(ABILITY_TIER_CONFIG[tier].custoEnergiaPct * epMax)
+  // Conta em milésimos para arredondar igual ao servidor (0.225 * 340 = 76,5 → 77).
+  return Math.round(Math.round(ABILITY_TIER_CONFIG[tier].custoEnergiaPct * 1000) * epMax / 1000)
 }
 
 export type DamageResult = {
