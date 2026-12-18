@@ -22,6 +22,7 @@ Não invente lore além disso: textos provisórios são curtos e avisados como p
 
 ## Regras de funcionamento
 
+- A bússola entra sozinha em todo setor, no canto superior direito. O norte é o topo do mapa: posicione os locais pensando nisso e não coloque nenhum embaixo dela.
 - Clicar no setor entra direto. A frase do setor e o autor ficam no canto superior esquerdo, sob o nome, em cinza claro; o mestre edita ali.
 - Estados de cada local: **oculto** ("Região não explorada", olho riscado), **localizado** (nome e ícone, névoa fechada) e **explorado** (névoa abre, descrição aparece).
 - Setor sem mapa, ou com `liberado: false` para o jogador: card com a frase e "Exploração deste local indisponível no momento."

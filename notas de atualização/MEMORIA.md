@@ -525,3 +525,6 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Invocações no mapa de combate: só a peça de tabuleiro (Comum = peão, Especial = bispo, Suprema = rainha), sem bolinha e sem contorno, no gradiente do elemento do invocador, com sombra leve e brilho. Setinha em cima: azul aliada, vermelha inimiga; a mira segue a mesma cor. Quem pode mover não mudou.
 - O elemento do inimigo só é buscado se ele tiver invocação em campo.
 - Zona Morta: névoa mais densa e quase 2x mais rápida. Mapa da Terra: anéis dos setores 20% menores.
+
+## Beta 4.4.2 (sem SQL novo)
+- Bússola animada (N, S, E, O) em todo mapa de setor, abaixo do botão Terra (src/components/mapa/Bussola.tsx). Norte = topo do mapa; a cor é a do setor.

@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, EyeOff, MapPin, Pencil, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import HudCorners from '@/components/HudCorners'
 import type { Setor, Spot } from '@/lib/setores'
+import Bussola from '@/components/mapa/Bussola'
 import FraseForm, { type Frase } from '@/components/mapa/FraseForm'
 
 // 4.3: mapa de dentro de um setor (configurado em src/lib/setores.ts). O lugar fica
@@ -300,7 +301,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
         <h2 className="mt-1 pr-28 font-title text-xl font-bold uppercase tracking-[0.1em] text-white sm:whitespace-nowrap sm:pr-0 sm:text-2xl">{name}</h2>
         {editing ? <div className="pointer-events-auto"><FraseForm frase={frase} color={color} onSave={onSaveFrase} onDone={() => setEditing(false)} /></div> : (
           <>
-            {frase.description && <p className="mt-3 max-h-[26dvh] overflow-hidden whitespace-pre-line font-body text-[13px] leading-relaxed text-neutral-300 sm:text-sm">“{frase.description}”</p>}
+            {frase.description && <p className="mt-3 max-h-[26dvh] overflow-hidden pr-24 sm:pr-0 whitespace-pre-line font-body text-[13px] leading-relaxed text-neutral-300 sm:text-sm">“{frase.description}”</p>}
             {frase.author && <p className="mt-2 font-body text-[13px] text-neutral-400 sm:text-sm">— {frase.author}</p>}
             {isMestre && <button onClick={() => setEditing(true)} className="pointer-events-auto mt-2 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-400 hover:text-white"><Pencil size={12} /> Editar frase</button>}
           </>
@@ -309,6 +310,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
       <button onClick={onBack} className="absolute right-5 top-6 flex items-center gap-1.5 border border-neutral-600 bg-neutral-950/80 px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-200 transition-colors hover:bg-neutral-900 hover:text-white sm:right-7">
         <ArrowLeft size={14} /> Terra
       </button>
+      <div className="pointer-events-none absolute right-5 top-[4.75rem] sm:right-7 sm:top-20"><Bussola color={color} /></div>
 
       {failed && !places && (
         <div className="absolute left-1/2 top-1/2 w-72 -translate-x-1/2 -translate-y-1/2 border border-neutral-700 bg-neutral-950/95 p-5 text-center font-body text-sm text-neutral-300" role="alert">

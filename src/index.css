@@ -309,6 +309,11 @@ h6 {
 @keyframes nevoa-1 { to { transform: translate3d(-900px, -900px, 0); } }
 @keyframes nevoa-2 { from { transform: translate3d(-1400px, 0, 0); } to { transform: translate3d(0, -1400px, 0); } }
 .setor-foto { transition: opacity 500ms ease; }
+/* 4.4.2: bússola do setor. O aro gira devagar; a agulha oscila em torno do norte. */
+.bussola-aro { animation: mapa-spin 48s linear infinite; will-change: transform; }
+.bussola-agulha { animation: bussola-agulha 7s ease-in-out infinite; will-change: transform; }
+@keyframes bussola-agulha { 0%, 100% { transform: rotate(-5deg); } 30% { transform: rotate(4deg); } 55% { transform: rotate(-2deg); } 78% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .bussola-aro, .bussola-agulha { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .setor-mapa, .nevoa-nuvem { animation: none; } .nevoa, .setor-foto { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .mapa-ping, .mapa-orbit, .mapa-orrery-spin, .setor-spin, .setor-pick { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .lore-slot { transition: none; } .lore-new, .lore-open { animation: none; } }
