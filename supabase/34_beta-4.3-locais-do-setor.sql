@@ -3,7 +3,7 @@
 --
 -- Cada local tem um estado, trocado pelo mestre:
 --   oculto     = só o ponto "Região não explorada" (nome e texto não saem do banco)
---   localizado = nome, ícone e rota aparecem, mas a névoa continua em cima
+--   localizado = nome e ícone aparecem, mas a névoa continua em cima
 --   explorado  = a névoa abre e a descrição aparece
 -- A tabela só é lida pelo mestre. O jogador usa map_places_visible(), que corta
 -- o que ele ainda não descobriu. Os ids são neutros (p1, p2...) de propósito:

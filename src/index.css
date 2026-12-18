@@ -291,7 +291,7 @@ h6 {
 .setor-pick { animation: setor-pick 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes setor-pick { from { transform: rotate(-180deg) scale(0.92); } to { transform: rotate(0) scale(1); } }
 .mapa-orrery-spin { animation: mapa-spin 60s linear infinite; }
-/* 4.3: mapa de dentro do setor. A cidade é estática; as nuvens andam só por
+/* 4.3: mapa de dentro do setor. A cidade é uma imagem pronta; as nuvens andam só por
    transform e a névoa abre animando o raio dos buracos (--fog-N, um por local). */
 @property --fog-0 { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --fog-1 { syntax: '<length>'; inherits: false; initial-value: 0px; }
@@ -301,14 +301,13 @@ h6 {
 .setor-mapa { background: #111415; animation: setor-entra 420ms cubic-bezier(0.22, 1, 0.36, 1); }
 .setor-titulo { background: radial-gradient(ellipse 100% 100% at 0% 0%, rgba(8, 9, 10, 0.9) 35%, transparent 72%); }
 .setor-local { cursor: pointer; outline: none; pointer-events: auto; }
-.nevoa { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: rgba(58, 64, 65, 0.6); -webkit-mask-composite: source-in; mask-composite: intersect; transition: --fog-0 2.4s ease-out, --fog-1 2.4s ease-out, --fog-2 2.4s ease-out, --fog-3 2.4s ease-out; }
-.nevoa-nuvem { position: absolute; left: 0; top: 0; width: calc(100% + 900px); height: calc(100% + 900px); background-size: 900px 900px; opacity: 0.62; will-change: transform; animation: nevoa-1 110s linear infinite; }
-.nevoa-nuvem-2 { width: calc(100% + 1400px); height: calc(100% + 1400px); background-size: 1400px 1400px; opacity: 0.5; animation: nevoa-2 150s linear infinite; }
+.nevoa { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: rgba(62, 69, 70, 0.74); -webkit-mask-composite: source-in; mask-composite: intersect; transition: --fog-0 2.4s ease-out, --fog-1 2.4s ease-out, --fog-2 2.4s ease-out, --fog-3 2.4s ease-out; }
+.nevoa-nuvem { position: absolute; left: 0; top: 0; width: calc(100% + 900px); height: calc(100% + 900px); background-size: 900px 900px; opacity: 0.7; will-change: transform; animation: nevoa-1 110s linear infinite; }
+.nevoa-nuvem-2 { width: calc(100% + 1400px); height: calc(100% + 1400px); background-size: 1400px 1400px; opacity: 0.6; animation: nevoa-2 150s linear infinite; }
 @keyframes nevoa-1 { to { transform: translate3d(-900px, -900px, 0); } }
 @keyframes nevoa-2 { from { transform: translate3d(-1400px, 0, 0); } to { transform: translate3d(0, -1400px, 0); } }
-.rota-desenha { stroke-dasharray: 1; animation: rota-desenha 1.8s ease-out; }
-@keyframes rota-desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .setor-mapa, .nevoa-nuvem, .rota-desenha { animation: none; } .nevoa { transition: none; } }
+.setor-foto { transition: opacity 500ms ease; }
+@media (prefers-reduced-motion: reduce) { .setor-mapa, .nevoa-nuvem { animation: none; } .nevoa, .setor-foto { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .mapa-ping, .mapa-orbit, .mapa-orrery-spin, .setor-spin, .setor-pick { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .lore-slot { transition: none; } .lore-new, .lore-open { animation: none; } }
 /* Carrosséis (Navegador, Lores): somem em degradê nas laterais em vez de corte seco. */

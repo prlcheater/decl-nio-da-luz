@@ -504,3 +504,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - O jogador só recebe o que descobriu (map_places_visible); os ids dos locais são neutros (p1..p4) para não entregar nada. O aviso ao vivo não leva conteúdo, só manda buscar de novo.
 - Cidade inventada, gerada em código com semente fixa (src/lib/zonaMap.ts) e estática; as nuvens andam só por transform. Posições e rotas ficam nesse arquivo; nomes, ícones e textos no banco.
 - Para outro setor ganhar mapa: incluir em COM_MAPA (MapaPlanetas.tsx), criar a cidade/posições dele e inserir os locais em map_places. Hoje SetorMapa usa sempre a cidade da Zona Morta. A névoa tem 4 buracos (--fog-0..3 no index.css); mais locais pedem mais variáveis.
+
+## Beta 4.3.1
+- Zona Morta: cenário refeito como foto de satélite (mar, rio, mata, parques, bairros, via expressa desabada e uma construção própria em cada local). Imagem WebP gerada por scripts/gerar-zona-morta.cjs (canvas, semente fixa) em src/assets/mapas; posições em src/lib/zonaMap.ts.
+- Saíram as linhas de caminho e o contador de locais explorados. Localizado mostra só o nome e o ícone, com a névoa fechada.
+- Nomes dos locais em Syne, menores e sem contorno. Névoa mais densa.

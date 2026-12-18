@@ -2,11 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ArrowLeft, Eye, EyeOff, MapPin, Pencil, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import HudCorners from '@/components/HudCorners'
-import { SPOTS, VIEW, zonaCity } from '@/lib/zonaMap'
+import { SPOTS, VIEW, WORLD } from '@/lib/zonaMap'
+import cityBig from '@/assets/mapas/zona-morta.webp'
+import citySmall from '@/assets/mapas/zona-morta-p.webp'
 
 // 4.3: mapa de dentro de um setor (piloto: Zona Morta Americana). A cidade fica
 // sob a névoa; o mestre decide, local por local, o que a mesa já sabe:
-//   oculto → localizado (ícone e rota, névoa fechada) → explorado (névoa abre).
+//   oculto → localizado (nome e ícone, névoa fechada) → explorado (névoa abre).
 // O jogador só recebe do banco o que já descobriu (map_places_visible).
 
 type Status = 'oculto' | 'localizado' | 'explorado'
@@ -15,7 +17,7 @@ type Draft = { name: string; description: string; author: string }
 
 const STATUS: { id: Status; label: string; hint: string; icon: typeof Eye }[] = [
   { id: 'oculto', label: 'Oculto', hint: 'Os jogadores veem só "Região não explorada".', icon: EyeOff },
-  { id: 'localizado', label: 'Localizado', hint: 'Os jogadores veem nome, ícone e rota. A névoa continua.', icon: MapPin },
+  { id: 'localizado', label: 'Localizado', hint: 'Os jogadores veem o nome e o ícone. A névoa continua.', icon: MapPin },
   { id: 'explorado', label: 'Explorado', hint: 'A névoa abriu e os jogadores leem a descrição.', icon: Eye },
 ]
 const UNKNOWN = 'Região não explorada'
@@ -53,7 +55,7 @@ function cloudTexture() {
       amp /= 2
     }
     const k = (y * N + x) * 4
-    img.data[k] = 176; img.data[k + 1] = 186; img.data[k + 2] = 184
+    img.data[k] = 122; img.data[k + 1] = 131; img.data[k + 2] = 131
     img.data[k + 3] = 255 * Math.min(1, Math.max(0, (v - 0.3) * 2.1))
   }
   ctx.putImageData(img, 0, 0)
@@ -161,11 +163,11 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
   const [selected, setSelected] = useState<string | null>(null)
   const [news, setNews] = useState<string | null>(null)
   const [box, setBox] = useState<{ s: number; ox: number; oy: number } | null>(null)
+  const [ready, setReady] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const known = useRef<Record<string, Status> | null>(null)
   const request = useRef(0)
-  const city = useMemo(zonaCity, [])
 
   const load = useCallback(async () => {
     const mine = ++request.current
@@ -235,41 +237,16 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
 
   return (
     <div ref={root} className="setor-mapa fixed inset-0 z-[101] overflow-hidden" role="dialog" aria-modal="true" aria-label={'Mapa do setor ' + name}>
-      <svg viewBox={viewBox} overflow="visible" className="absolute inset-0 h-full w-full" fill="none" aria-hidden>
-        <path d={city.sea} fill="#0a1216" />
-        <path d={city.buildings} fill="#33383a" stroke="#6b7375" strokeOpacity={0.5} strokeWidth={0.6} />
-        <path d={city.ruins} stroke="#8b9395" strokeOpacity={0.5} strokeWidth={0.8} />
-        <path d={city.streets} stroke="#d4d4d8" strokeOpacity={0.09} strokeWidth={1} />
-        <path d={city.river} stroke="#14262d" strokeWidth={34} />
-        <path d={city.river} stroke="#7dd3fc" strokeOpacity={0.12} strokeWidth={1} strokeDasharray="14 10" />
-        <path d={city.avenues} stroke="#26292b" strokeWidth={7} />
-        <path d={city.avenues} stroke="#d4d4d8" strokeOpacity={0.28} strokeWidth={0.8} />
-        <path d={city.trees} fill="#2f6b45" fillOpacity={0.75} />
-        <path d={city.rail} stroke="#a1a1aa" strokeOpacity={0.6} strokeWidth={9} strokeDasharray="1.5 6" />
-        <path d={city.rail} stroke="#a1a1aa" strokeOpacity={0.6} strokeWidth={1.4} />
-        <path d={city.coast} stroke="#a1a1aa" strokeOpacity={0.5} strokeWidth={1.4} />
-        <path d={city.dock} fill="#14181a" stroke="#d4d4d8" strokeOpacity={0.6} strokeWidth={1.2} />
-      </svg>
+      {box && (
+        <img src={cityBig} srcSet={`${citySmall} 1680w, ${cityBig} 3360w`} sizes={Math.round(WORLD.w * box.s) + 'px'} alt="" draggable={false} decoding="async"
+          onLoad={() => setReady(true)} className={'setor-foto absolute max-w-none ' + (ready ? 'opacity-100' : 'opacity-0')}
+          style={{ left: box.ox + WORLD.x * box.s, top: box.oy + WORLD.y * box.s, width: WORLD.w * box.s, height: WORLD.h * box.s }} />
+      )}
 
       {box && <Fog places={list} box={box} />}
 
       <svg viewBox={viewBox} overflow="visible" className="pointer-events-none absolute inset-0 h-full w-full">
-        {list.map((p) => {
-          const route = SPOTS[p.id].route
-          if (!route || p.status === 'oculto') return null
-          const on = focus === p.id
-          return (
-            <g key={p.id} fill="none" strokeLinejoin="round" strokeLinecap="round">
-              <mask id={'rota-' + p.id} maskUnits="userSpaceOnUse" x={VIEW.x - 100} y={VIEW.y - 100} width={VIEW.w + 200} height={VIEW.h + 200}>
-                <path d={route} pathLength={1} stroke="#fff" strokeWidth={12} className="rota-desenha" />
-              </mask>
-              <g mask={`url(#rota-${p.id})`}>
-                <path d={route} stroke="#08090a" strokeOpacity={0.55} strokeWidth={7} />
-                <path d={route} stroke={on ? '#fff' : color} strokeWidth={on ? 3.4 : 2.6} strokeDasharray="9 8" />
-              </g>
-            </g>
-          )
-        })}
+        <defs><radialGradient id="setor-sombra"><stop offset="0%" stopColor="#08090a" stopOpacity={0.8} /><stop offset="55%" stopColor="#08090a" stopOpacity={0.5} /><stop offset="100%" stopColor="#08090a" stopOpacity={0} /></radialGradient></defs>
         {list.map((p) => {
           const s = SPOTS[p.id]
           const on = focus === p.id
@@ -277,24 +254,26 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
           const c = hidden ? '#c4c8ca' : color
           const label = hidden ? UNKNOWN : p.name ?? ''
           const lines = zoom > 1.1 ? wrap(label, 17) : [label]
-          const size = (hidden ? 15 : 19) * zoom
+          const size = (hidden ? 12 : 13.5) * zoom
           const note = isMestre && hidden ? p.name : p.status === 'localizado' ? 'Localizado' : null
-          const top = 38 + size
+          const top = 36 + size
           return (
             <g key={p.id} className="setor-local" transform={`translate(${s.x} ${s.y})`} role="button" tabIndex={0} aria-label={isMestre && hidden ? `${p.name} (oculto)` : label}
               {...hoverProps(p.id)} onClick={() => setSelected(p.id)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(p.id) } }}>
               <circle r={44} fill="transparent" />
+              {/* Sem névoa atrás, o nome precisa de um fundo mais escuro para ser lido. */}
+              {p.status === 'explorado' && <ellipse cy={top - size * 0.35 + (lines.length - 1) * size * 0.55} rx={Math.max(...lines.map((l) => l.length)) * size * 0.42} ry={size * (0.9 + lines.length * 0.6)} fill="url(#setor-sombra)" />}
               <circle r={on || selected === p.id ? 33 : 30} fill="none" stroke={c} strokeOpacity={on ? 0.9 : 0.45} strokeDasharray={p.status === 'explorado' ? undefined : '3 6'} />
               <circle r={24} fill="#0b0c0d" fillOpacity={0.94} stroke={c} strokeOpacity={on ? 1 : 0.7} strokeWidth={1.2} />
               <g transform="scale(1.25) translate(-12 -12)" fill="none" stroke={c} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
                 {(ICONS[hidden ? 'oculto' : p.icon ?? ''] ?? ICONS.oculto).map((d) => <path key={d} d={d} />)}
               </g>
-              <g textAnchor="middle" stroke="#08090a" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke">
-                <text className="font-title" fontSize={size} fontWeight={700} fill={hidden ? '#d4d4d8' : '#fff'} letterSpacing={1.2}>
-                  {lines.map((l, i) => <tspan key={i} x={0} y={top + i * size * 1.1}>{l.toUpperCase()}</tspan>)}
+              <g textAnchor="middle" className="font-body">
+                <text fontSize={size} fill={hidden ? '#e4e4e7' : '#fff'} letterSpacing={0.4}>
+                  {lines.map((l, i) => <tspan key={i} x={0} y={top + i * size * 1.1}>{l}</tspan>)}
                 </text>
-                {note && <text y={top + (lines.length - 1) * size * 1.1 + 20 * zoom} className="font-body" fontSize={15 * zoom} fill={c}>{note}</text>}
+                {note && <text y={top + (lines.length - 1) * size * 1.1 + 15 * zoom} fontSize={11.5 * zoom} fill={c}>{note}</text>}
               </g>
             </g>
           )
@@ -306,7 +285,6 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
       <div className="setor-titulo pointer-events-none absolute left-0 top-0 max-w-[70%] py-6 pl-5 pr-16 sm:pl-7">
         <p className="font-mono text-[12px] tracking-[0.3em] text-neutral-300">TERRA /// SETOR</p>
         <h2 className="mt-1 font-title text-xl font-bold uppercase tracking-[0.1em] text-white sm:text-2xl">{name}</h2>
-        {places && list.length > 0 && <p className="mt-1 font-body text-sm" style={{ color }}>{list.filter((p) => p.status === 'explorado').length} de {list.length} locais explorados</p>}
       </div>
       <button onClick={onBack} className="absolute right-5 top-6 flex items-center gap-1.5 border border-neutral-600 bg-neutral-950/80 px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-200 transition-colors hover:bg-neutral-900 hover:text-white sm:right-7">
         <ArrowLeft size={14} /> Terra
