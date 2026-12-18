@@ -3,9 +3,9 @@ import { ArrowLeftRight } from 'lucide-react'
 import HudCorners from '@/components/HudCorners'
 import { supabase } from '@/lib/supabase'
 
-// 3.1: troca de turno. Na sua vez, antes de agir, você pede para trocar com um
-// aliado que ainda vai jogar nesta rodada; ele aceita ou recusa num pop-up.
-// O servidor (patch 24) valida tudo e troca as iniciativas.
+// Troca de turno (3.1; 4.7: também fora da vez). Quem ainda não jogou na rodada
+// pede para trocar com um aliado que também não jogou; ele aceita ou recusa num
+// pop-up. O servidor (patch 37) valida tudo e troca os dois de lugar na fila.
 
 export type SwapRow = {
   id: string
@@ -50,9 +50,16 @@ export function useTurnSwaps(battleId: string | null, round: number, onResolved:
 
 type Ally = { id: string; name: string }
 
-/** Botão do jogador da vez: escolhe o aliado e espera a resposta. */
-export function SwapMenu({ battleId, allies, pending, nameOf, hud, onError }: {
+/** Pede a troca; devolve a mensagem de erro ou null. */
+export async function requestSwap(battleId: string, fromId: string, targetId: string): Promise<string | null> {
+  const { error } = await supabase.rpc('combat_swap_request', { p_battle_id: battleId, p_target: targetId, p_from: fromId })
+  return error ? 'Troca não enviada: ' + error.message : null
+}
+
+/** Botão de trocar turno: escolhe o aliado e espera a resposta. */
+export function SwapMenu({ battleId, fromId, allies, pending, nameOf, hud, onError }: {
   battleId: string
+  fromId: string
   allies: Ally[]
   pending: SwapRow | null
   nameOf: (id: string) => string
@@ -65,10 +72,10 @@ export function SwapMenu({ battleId, allies, pending, nameOf, hud, onError }: {
   async function ask(targetId: string) {
     setBusy(true)
     onError(null)
-    const { error } = await supabase.rpc('combat_swap_request', { p_battle_id: battleId, p_target: targetId })
+    const problem = await requestSwap(battleId, fromId, targetId)
     setBusy(false)
     setOpen(false)
-    if (error) onError('Troca não enviada: ' + error.message)
+    if (problem) onError(problem)
   }
   async function cancel() {
     if (!pending) return
@@ -86,10 +93,9 @@ export function SwapMenu({ battleId, allies, pending, nameOf, hud, onError }: {
       </div>
     )
   }
-  if (!allies.length) return null
   return (
     <div className="pointer-events-auto relative flex flex-col items-end gap-1">
-      {open && (
+      {open && allies.length > 0 && (
         <div className={'relative flex min-w-40 flex-col border border-white/10 p-1.5 ' + hud}>
           <HudCorners color="rgba(255,255,255,0.45)" />
           <p className="px-2 pb-1 font-body text-[11px] uppercase tracking-[0.2em] text-neutral-500">Trocar turno com</p>
@@ -100,8 +106,8 @@ export function SwapMenu({ battleId, allies, pending, nameOf, hud, onError }: {
           ))}
         </div>
       )}
-      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} title="Trocar turno" aria-label="Trocar turno"
-        className={'flex h-11 w-11 items-center justify-center rounded-full border transition-colors short:h-9 short:w-9 ' + hud + ' ' + (open ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
+      <button onClick={() => setOpen((v) => !v)} disabled={!allies.length} aria-expanded={open && allies.length > 0} title={allies.length ? 'Trocar turno' : 'Ninguém disponível para trocar de turno agora'} aria-label="Trocar turno"
+        className={'disabled:opacity-40 flex h-11 w-11 items-center justify-center rounded-full border transition-colors short:h-9 short:w-9 ' + hud + ' ' + (open ? 'border-violet-400 text-white' : 'border-neutral-700 text-neutral-300 hover:text-white')}>
         <ArrowLeftRight size={18} />
       </button>
     </div>
@@ -113,9 +119,10 @@ export function SwapPrompt({ swap, fromName, onError }: { swap: SwapRow; fromNam
   const [busy, setBusy] = useState(false)
   async function answer(accept: boolean) {
     setBusy(true)
-    const { error } = await supabase.rpc('combat_swap_answer', { p_swap_id: swap.id, p_accept: accept })
+    const { data, error } = await supabase.rpc('combat_swap_answer', { p_swap_id: swap.id, p_accept: accept })
     setBusy(false)
     if (error) onError(error.message)
+    else if ((data as { status?: string } | null)?.status === 'expired') onError('A troca não vale mais: alguém já jogou.')
   }
   return (
     <div className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label="Pedido de troca de turno">

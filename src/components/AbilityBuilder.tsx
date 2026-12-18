@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import GlowCard from './GlowCard'
-import { AREAS, ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, SUMMON_ATTACK_MULT, SUMMON_PCT, summonCount, validateDefinition, isCombatSupported, type AbilityArea, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
+import { AREAS, ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, defaultEffect, SUMMON_ATTACK_MULT, SUMMON_MAX, SUMMON_PCT, summonCount, validateDefinition, isCombatSupported, type AbilityArea, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
 import { GameIcon, SUMMON_ICON } from '@/lib/abilityIcons'
 import IconPicker from './IconPicker'
 import EffectChips from './EffectChips'
@@ -38,7 +38,7 @@ function SummonPreview({ tier, level }: { tier: AbilityTier; level: number }) {
     <div className="mt-3 flex items-center gap-3 rounded border border-neutral-800 p-3 text-sm text-neutral-300">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-neutral-900" style={{ borderColor: color, color }}><Icon size={26} aria-hidden /></span>
       <p>
-        <span className="text-neutral-100">Unidade {label}</span> · {qty} {qty === 1 ? 'unidade' : 'unidades'} no campo <span className="text-neutral-500">(qualidade + nível)</span><br />
+        <span className="text-neutral-100">Unidade {label}</span> · {qty} {qty === 1 ? 'unidade' : 'unidades'} por uso <span className="text-neutral-500">(qualidade + nível; até {SUMMON_MAX} em campo)</span><br />
         PV: {Math.round(SUMMON_PCT[t] * 100)}% do seu PV máximo · atributos: {Math.round(SUMMON_PCT[t] * 100)}% dos seus · ataque: {String(SUMMON_ATTACK_MULT[t]).replace('.', ',')}x o seu ataque básico, 1 por turno.
         <span className="block text-neutral-500">Age no seu turno. O que ela faz em cena fica com a narrativa do mestre.</span>
       </p>

@@ -19,7 +19,7 @@ function AbilityTile({ ability, cost, busy, blocked, onUse }: { ability: Ability
       <GameIcon icon={ability.abilities.icon} element={abilityElement(ability.abilities.definition)} kind={kind} />
       <span className="w-full truncate font-body text-[11px] leading-tight text-neutral-200">{ability.abilities.name}</span>
       <span className="font-body text-[11px] tabular-nums text-sky-300/80">{cost} PE</span>
-      {blocked === 'incapacitado' && <Lock size={14} className="absolute right-1 top-1 text-red-500" aria-label="Bloqueado" />}
+      {(blocked === 'incapacitado' || blocked?.startsWith('Suprema')) && <Lock size={14} className="absolute right-1 top-1 text-red-500" aria-label="Bloqueado" />}
     </button>
   )
 }
@@ -27,7 +27,7 @@ function AbilityTile({ ability, cost, busy, blocked, onUse }: { ability: Ability
 /** 2.8: invocação de quem está na vez, com o ataque padrão ainda disponível ou não. */
 export type SummonChip = { id: string; name: string; tier: string; available: boolean }
 
-export default function VttActionPanel({ target, actorSide = 'aliado', actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, summons = [], onSummonAttack, onUse, onClose, locked = null }: {
+export default function VttActionPanel({ target, actorSide = 'aliado', actorLabel, abilities, epCurrent, epMax, cooldowns, currentRound, busy, particles, basicAvailable, summons = [], onSummonAttack, onUse, onClose, locked = null, reaction = null }: {
   target: Target
   /** Lado de quem age: o alvo é hostil quando está do outro lado (inimigo atacando elementalista também). */
   actorSide?: 'aliado' | 'inimigo'
@@ -36,6 +36,8 @@ export default function VttActionPanel({ target, actorSide = 'aliado', actorLabe
   epCurrent: number
   /** 3.1: controle no ator — 'acao' (incapacitado) trava tudo; 'habilidade' (silenciado) deixa o básico. */
   locked?: 'acao' | 'habilidade' | null
+  /** 4.7: agindo numa reação (1 básico + 1 habilidade, sem Suprema). */
+  reaction?: { ability: boolean } | null
   epMax: number
   cooldowns: CooldownRow[]
   currentRound: number
@@ -59,6 +61,8 @@ export default function VttActionPanel({ target, actorSide = 'aliado', actorLabe
     const fits = hostileTarget ? effects.some((e) => e.target === 'enemy') : effects.some((e) => e.target === 'ally' || e.target === 'self')
     if (locked === 'acao') return 'incapacitado'
     if (locked === 'habilidade') return 'silenciado'
+    if (reaction && tier === 'suprema') return 'Suprema não entra na reação'
+    if (reaction && !reaction.ability) return 'habilidade da reação já usada'
     if (!fits) return hostileTarget ? 'só em aliados' : 'só em adversários'
     if (energyCost(tier, epMax) > epCurrent) return 'sem energia'
     const cd = cooldowns.find((c) => c.ability_id === a.ability_id)
@@ -74,7 +78,7 @@ export default function VttActionPanel({ target, actorSide = 'aliado', actorLabe
       {/* Alvo e quem age */}
       <div className="flex w-28 shrink-0 flex-col justify-between gap-1 short:w-24">
         <div className="min-w-0">
-          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-neutral-500">{hostileTarget ? 'Atacar' : 'Apoiar'}</p>
+          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-neutral-500">{reaction ? 'Reação · ' : ''}{hostileTarget ? 'Atacar' : 'Apoiar'}</p>
           <p className="truncate font-title text-sm text-white">{target.label}</p>
         </div>
         <p className="truncate font-body text-[11px] text-neutral-500">{usable.length}/{ready.length} prontas · {actorLabel}</p>

@@ -542,3 +542,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 ## Beta 4.6.1 (sem SQL novo)
 - Invocações: ícones novos no lugar das peças de xadrez (Comum = cabeça de mecha, Especial = capacete robótico, Suprema = máscara mecha), na ficha e na mesa. Cores e regras iguais.
+
+## Beta 4.7.0 (rodar supabase/37_beta-4.7-reacao-com-acao-e-trocas.sql ANTES do deploy)
+- Corrigido: habilidade com condição que baixa atributo (lentidão, corrosão, geada, gravidade...) dava erro "battle_effects_amount_ok".
+- Reação: cada uma libera 1 ataque básico e 1 habilidade (Suprema travada), até o mestre passar o turno. Não conta no limite de 5 ações. O mestre escolhe quem reage (inimigos e aliados sem jogador).
+- Invocações por uso: 2 + parte inteira de (nível - 1) / passo, com passo 4 (Comum), 3 (Especial) e 2 (Suprema). Usar de novo soma, até 6 por invocador; ao passar, saem as mais antigas.
+- Troca de turno: quem ainda não jogou na rodada pode pedir a qualquer momento, pelo botão ou tocando no aliado. O aliado aceita ou recusa; cada um troca uma vez por rodada.

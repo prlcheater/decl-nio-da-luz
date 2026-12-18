@@ -34,12 +34,13 @@ export const AREAS: Record<AbilityArea, { label: string; radius: number | null }
 // 2.8: invocações. A quantidade vem da qualidade + nível (summonCount); duration = turnos do invocador.
 // Espelha combat_summon / combat_summon_attack (patch 23).
 type SummonTier = 'comum' | 'especial' | 'suprema'
-/** Unidades por uso. Espelha combat_summon_count: Comum 1 (+1/5 níveis), Especial 2 (+1/4), Suprema 3 (+1/3). */
+const SUMMON_STEP: Record<SummonTier, number> = { comum: 4, especial: 3, suprema: 2 }
+/** Máximo em campo por invocador; ao passar, saem as mais antigas (patch 37). */
+export const SUMMON_MAX = 6
+/** Unidades por uso: 2 + parte inteira de (nível − 1) / passo. Espelha combat_summon_count. */
 export function summonCount(tier: string, level: number): number {
   const l = Math.min(10, Math.max(1, Math.trunc(level) || 1)) - 1
-  if (tier === 'suprema') return 3 + Math.floor(l / 3)
-  if (tier === 'especial') return 2 + Math.floor(l / 4)
-  return 1 + Math.floor(l / 5)
+  return 2 + Math.floor(l / (SUMMON_STEP[tier as SummonTier] ?? SUMMON_STEP.comum))
 }
 export const SUMMON_PCT: Record<SummonTier, number> = { comum: 0.2, especial: 0.35, suprema: 0.5 }
 export const SUMMON_ATTACK_MULT: Record<SummonTier, number> = { comum: 0.6, especial: 1, suprema: 1.5 }

@@ -112,7 +112,7 @@ describe('invocação (2.8)', () => {
   })
   it('quantidade por qualidade + nível (igual ao servidor)', () => {
     const pairs: [string, number][] = [['comum', 1], ['comum', 6], ['comum', 10], ['especial', 1], ['especial', 5], ['especial', 10], ['suprema', 1], ['suprema', 4], ['suprema', 10]]
-    expect(pairs.map(([t, l]) => summonCount(t, l))).toEqual([1, 2, 2, 2, 3, 4, 3, 4, 6])
+    expect(pairs.map(([t, l]) => summonCount(t, l))).toEqual([2, 3, 4, 2, 3, 5, 2, 3, 6])
   })
   it('resume com nome e turnos do invocador', () => {
     const text = abilitySummary({ tipo_efeito: 'dano', definition: { ...definition([summon]), summonName: 'Drone' } })

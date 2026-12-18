@@ -42,6 +42,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 34 | `34_beta-4.3-locais-do-setor.sql` | Locais dentro de um setor, com névoa: tabela `map_places` (só o mestre) e `map_places_visible()`, que entrega ao jogador só o que ele descobriu — Beta 4.3 | Reaplicável |
 | 35 | `35_beta-4.5-pericias-com-buff.sql` | Perícias com buff: `skills_passive.definition`, soma em `characters.skill_bonuses` (trigger) e efeito no combate e no PV/PE máximo — Beta 4.5 | Reaplicável. Rodar de novo se reaplicar 23, 24, 25 ou 30 |
 | 36 | `36_beta-4.6-reacoes-extras.sql` | Efeito "Reações extras" nas habilidades: `battle_reaction_bonus`, várias reações por rodada em `combat_react` — Beta 4.6 | Reaplicável. Rodar de novo (depois do 35) se reaplicar 25, 27 ou 30 |
+| 37 | `37_beta-4.7-reacao-com-acao-e-trocas.sql` | Ação na reação (1 básico + 1 habilidade, sem Suprema), invocações que somam até 6, troca de turno fora da vez e correção das condições que baixam atributo — Beta 4.7 | Reaplicável. Rodar de novo (depois de 35 e 36) se reaplicar 23, 24, 25, 30 ou 36 |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

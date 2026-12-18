@@ -130,11 +130,13 @@ export function VttPen({ battleId, isMaster, userId, mapRect, hud }: { battleId:
   )
 }
 
+type ReactionRow = { participant_id: string; round_number: number; slot: number; turn_index: number | null; basic_used: boolean; ability_used: boolean }
+const reactionKey = (r: ReactionRow) => `${r.participant_id}:${r.round_number}:${r.slot}`
 type ReactionBonus = { participant_id: string; extra: number; until_round: number }
 
 /** Reações da rodada atual: quantas cada um já usou, quantas tem (4.6: habilidades dão reações extras) e o aviso grande para todos. */
-export function useReactions(battleId: string | null, round: number, nameOf: (id: string) => string) {
-  const [used, setUsed] = useState<Record<string, number>>({})
+export function useReactions(battleId: string | null, round: number, turnIndex: number, nameOf: (id: string) => string) {
+  const [rows, setRows] = useState<Record<string, ReactionRow>>({})
   const [bonus, setBonus] = useState<Record<string, ReactionBonus>>({})
   const [flash, setFlash] = useState<{ id: string; name: string } | null>(null)
   const nameRef = useRef(nameOf)
@@ -143,23 +145,22 @@ export function useReactions(battleId: string | null, round: number, nameOf: (id
   roundRef.current = round
   const seen = useRef(new Set<string>())
 
-  const show = useCallback((participantId: string, r: number, slot: number) => {
-    const key = `${participantId}:${r}:${slot}`
-    if (r === roundRef.current) setUsed((prev) => ({ ...prev, [participantId]: Math.max(prev[participantId] ?? 0, slot) }))
+  const store = useCallback((row: ReactionRow) => setRows((prev) => ({ ...prev, [reactionKey(row)]: row })), [])
+  const show = useCallback((row: ReactionRow) => {
+    const key = reactionKey(row)
     if (seen.current.has(key)) return
     seen.current.add(key)
-    setFlash({ id: key, name: nameRef.current(participantId) })
-  }, [])
+    store(row)
+    setFlash({ id: key, name: nameRef.current(row.participant_id) })
+  }, [store])
 
   useEffect(() => {
     if (!battleId) return
     let alive = true
-    supabase.from('battle_reactions').select('participant_id').eq('battle_session_id', battleId).eq('round_number', round)
+    supabase.from('battle_reactions').select('*').eq('battle_session_id', battleId).eq('round_number', round)
       .then(({ data }) => {
         if (!alive) return
-        const next: Record<string, number> = {}
-        for (const r of (data as { participant_id: string }[] | null) ?? []) next[r.participant_id] = (next[r.participant_id] ?? 0) + 1
-        setUsed(next)
+        setRows(Object.fromEntries(((data as ReactionRow[] | null) ?? []).map((r) => [reactionKey(r), r])))
       })
     supabase.from('battle_reaction_bonus').select('participant_id, extra, until_round').eq('battle_session_id', battleId)
       .then(({ data }) => { if (alive && data) setBonus(Object.fromEntries((data as ReactionBonus[]).map((b) => [b.participant_id, b]))) })
@@ -169,12 +170,12 @@ export function useReactions(battleId: string | null, round: number, nameOf: (id
   useEffect(() => {
     if (!battleId) return
     const ch = supabase.channel('vtt-react:' + battleId)
-    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'battle_reactions', filter: 'battle_session_id=eq.' + battleId }, (p) => {
-      const row = p.new as { participant_id: string; round_number: number; slot?: number }
-      show(row.participant_id, row.round_number, row.slot ?? 1)
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'battle_reactions', filter: 'battle_session_id=eq.' + battleId }, (p) => {
+      if (p.eventType === 'INSERT') show(p.new as ReactionRow)
+      else if (p.eventType === 'UPDATE') store(p.new as ReactionRow)
     }).subscribe()
     return () => { void supabase.removeChannel(ch) }
-  }, [battleId, show])
+  }, [battleId, show, store])
 
   // Canal próprio: sem o patch 36 a tabela não existe, e isso não pode derrubar o aviso de reação.
   useEffect(() => {
@@ -196,15 +197,26 @@ export function useReactions(battleId: string | null, round: number, nameOf: (id
   const react = useCallback(async (participantId: string): Promise<string | null> => {
     const { data, error } = await supabase.rpc('combat_react', { p_participant: participantId })
     if (error) return error.message
-    const r = data as { round?: number; used?: number } | null
-    show(participantId, r?.round ?? roundRef.current, r?.used ?? 1)
+    const r = data as { round?: number; used?: number; turn?: number } | null
+    show({ participant_id: participantId, round_number: r?.round ?? roundRef.current, slot: r?.used ?? 1, turn_index: r?.turn ?? null, basic_used: false, ability_used: false })
     return null
   }, [show])
 
   const total = (id: string) => 1 + (bonus[id] && bonus[id].until_round >= round ? bonus[id].extra : 0)
-  const left = (id: string) => Math.max(0, total(id) - (used[id] ?? 0))
+  const mine = (id: string) => Object.values(rows).filter((r) => r.participant_id === id && r.round_number === round)
+  const left = (id: string) => Math.max(0, total(id) - mine(id).length)
+  // 4.7: o que a reação aberta neste turno ainda deixa fazer (1 básico + 1 habilidade por reação).
+  const open = (id: string) => {
+    const now = mine(id).filter((r) => r.turn_index === turnIndex)
+    return { basic: now.some((r) => !r.basic_used), ability: now.some((r) => !r.ability_used) }
+  }
+  // Marca na hora o que acabou de ser usado; o Realtime confirma depois.
+  const spend = (id: string, what: 'basic_used' | 'ability_used') => {
+    const row = mine(id).filter((r) => r.turn_index === turnIndex && !r[what]).sort((a, b) => a.slot - b.slot)[0]
+    if (row) store({ ...row, [what]: true })
+  }
 
-  return { total, left, flash, react }
+  return { total, left, open, spend, flash, react }
 }
 
 export function ReactionFlash({ name }: { name: string }) {
