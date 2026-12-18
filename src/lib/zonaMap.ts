@@ -11,8 +11,8 @@ export const WORLD = { x: -320, y: -470, w: 2240, h: 1840 }
 // (patch 34), para o jogador não achar no código o que ainda não descobriu.
 export type Spot = { x: number; y: number; open: number }
 export const SPOTS: Record<string, Spot> = {
-  p1: { x: 800, y: 722, open: 190 },
-  p2: { x: 645, y: 528, open: 150 },
-  p3: { x: 1092, y: 478, open: 165 },
-  p4: { x: 855, y: 169, open: 215 },
+  p1: { x: 775, y: 752, open: 190 },
+  p2: { x: 570, y: 445, open: 150 },
+  p3: { x: 1135, y: 505, open: 165 },
+  p4: { x: 890, y: 112, open: 225 },
 }

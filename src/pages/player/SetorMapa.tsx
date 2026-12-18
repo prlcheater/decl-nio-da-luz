@@ -55,7 +55,7 @@ function cloudTexture() {
       amp /= 2
     }
     const k = (y * N + x) * 4
-    img.data[k] = 122; img.data[k + 1] = 131; img.data[k + 2] = 131
+    img.data[k] = 104; img.data[k + 1] = 107; img.data[k + 2] = 110
     img.data[k + 3] = 255 * Math.min(1, Math.max(0, (v - 0.3) * 2.1))
   }
   ctx.putImageData(img, 0, 0)
@@ -244,6 +244,17 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
       )}
 
       {box && <Fog places={list} box={box} />}
+
+      {/* Sonar, como no mapa da Terra: anéis fixos e o pulso em camada própria. */}
+      <svg viewBox={viewBox} overflow="visible" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+        <g transform={`translate(${VIEW.x + VIEW.w / 2} ${VIEW.y + VIEW.h / 2})`} fill="none" stroke="#d4d4d8">
+          {[130, 260, 390, 520].map((r) => <circle key={r} r={r} strokeOpacity={0.12} />)}
+          <circle r={325} strokeOpacity={0.16} strokeDasharray="1 7" />
+          <path d="M-1200 0H1200M0 -900V900" strokeOpacity={0.08} />
+        </g>
+      </svg>
+      <span className="mapa-ping" aria-hidden />
+      <span className="mapa-ping mapa-ping-2" aria-hidden />
 
       <svg viewBox={viewBox} overflow="visible" className="pointer-events-none absolute inset-0 h-full w-full">
         <defs><radialGradient id="setor-sombra"><stop offset="0%" stopColor="#08090a" stopOpacity={0.8} /><stop offset="55%" stopColor="#08090a" stopOpacity={0.5} /><stop offset="100%" stopColor="#08090a" stopOpacity={0} /></radialGradient></defs>

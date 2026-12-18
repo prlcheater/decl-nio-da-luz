@@ -509,3 +509,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Zona Morta: cenário refeito como foto de satélite (mar, rio, mata, parques, bairros, via expressa desabada e uma construção própria em cada local). Imagem WebP gerada por scripts/gerar-zona-morta.cjs (canvas, semente fixa) em src/assets/mapas; posições em src/lib/zonaMap.ts.
 - Saíram as linhas de caminho e o contador de locais explorados. Localizado mostra só o nome e o ícone, com a névoa fechada.
 - Nomes dos locais em Syne, menores e sem contorno. Névoa mais densa.
+
+## Beta 4.3.2 (rodar de novo o patch 34, só para corrigir o nome)
+- Zona Morta no estilo do mapa da Terra: fundo preto, linhas brancas, curvas de nível e sonar (anéis e pulso). Substitui a foto de satélite colorida; mesmo script.
+- Destino final passa a se chamar Estaleiro Orbital de Alura e fica em terra firme (anel de lançamento, hangares e naves), não na beira do mar. Locais mais afastados entre si.

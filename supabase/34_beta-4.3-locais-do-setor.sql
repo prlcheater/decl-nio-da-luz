@@ -50,7 +50,11 @@ insert into public.map_places (sector, id, sort, name, icon, description, author
   ('terra:zona', 'p1', 1, 'Terminal Boreal', 'trem', 'A última estação da linha. Os trilhos ainda chegam até aqui, mas há muito tempo ninguém desembarca.', '', 'explorado'),
   ('terra:zona', 'p2', 2, 'Hospital', 'hospital', 'Corredores tomados pela mata e pelo silêncio. Os necrófagos fizeram daqui o seu ninho.', '', 'oculto'),
   ('terra:zona', 'p3', 3, 'Distrito Comercial', 'comercio', 'Vitrines quebradas e ruas cobertas de verde. Ainda há o que aproveitar para quem souber procurar.', '', 'oculto'),
-  ('terra:zona', 'p4', 4, 'Estaleiro Orbital de Aluna', 'estaleiro', 'O grande estaleiro ao norte da cidade, de onde a humanidade lançava suas naves.', '', 'oculto')
+  ('terra:zona', 'p4', 4, 'Estaleiro Orbital de Alura', 'estaleiro', 'O grande estaleiro ao norte da cidade, de onde a humanidade lançava suas naves.', '', 'oculto')
 on conflict (sector, id) do nothing;
+
+-- 4.3.2: nome corrigido para quem já tinha rodado este patch.
+update public.map_places set name = 'Estaleiro Orbital de Alura'
+ where sector = 'terra:zona' and id = 'p4' and name = 'Estaleiro Orbital de Aluna';
 
 commit;
