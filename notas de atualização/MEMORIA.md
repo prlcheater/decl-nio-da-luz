@@ -553,3 +553,10 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Mestre espectador: na vez de um personagem de jogador, o mestre só assiste (tocar num token abre a ficha rápida). "Assumir turno" age por ele, só naquela vez; "Soltar" volta a assistir. Inimigos e personagens sem jogador seguem com o mestre direto.
 - Reação pelo mestre: botão "Reagir com ..." no card do token, além do menu Reagir. O leque de quem reage já abre mirando quem está na vez; tocar em outro token troca o alvo. Saiu no meio? "Continuar reação" retoma sem gastar outra.
 - Corrigido: acabada a reação, os cliques do mestre passavam a agir como o jogador da vez, com o leque dele.
+
+## Beta 4.8.0 (rodar supabase/38_beta-4.8-fila-metricas-energia.sql ANTES do deploy)
+- Reações em fila: quem clica primeiro age primeiro. A vez passa ao usar o básico e a habilidade, ao tocar em "Concluir" ou se a pessoa cair/ficar incapacitada. A fila aparece no topo da mesa; o mestre pode tirar alguém dela. Uma reação aberta por pessoa; não dá para reagir na própria vez.
+- Botão e aviso de reação em Syne, com raio de pontas retas.
+- Jogador não altera mais PV nem PE na ficha (só barra de leitura; o banco também barra). Só o combate e o mestre mudam.
+- Energia: cada rodada nova devolve 20% do máximo (antes 10%). Vida segue 3%.
+- Métricas (/player/metricas): todo combate encerrado fica salvo com resultado, inimigos, rodadas, MVP e números. Todos leem; só o mestre exclui. Combates anteriores à 4.8 não entram.

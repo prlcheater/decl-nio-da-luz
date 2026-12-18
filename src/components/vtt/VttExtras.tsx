@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PenLine, Zap } from 'lucide-react'
+import { PenLine } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { elementInfo } from '@/components/vtt/VttFx'
 
@@ -130,12 +130,19 @@ export function VttPen({ battleId, isMaster, userId, mapRect, hud }: { battleId:
   )
 }
 
-type ReactionRow = { participant_id: string; round_number: number; slot: number; turn_index: number | null; basic_used: boolean; ability_used: boolean }
+/** Raio da reação: cheio e de pontas retas. */
+export function BoltIcon({ size = 16, className }: { size?: number; className?: string }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} className={className} fill="currentColor" aria-hidden><path d="M14.5 1 5 13.6h5.6L8.6 23 19 9.6h-5.9z" /></svg>
+}
+
+/** `seq` e `closed` vêm do patch 38 (fila). */
+type ReactionRow = { participant_id: string; round_number: number; slot: number; turn_index: number | null; basic_used: boolean; ability_used: boolean; seq?: number; closed?: boolean }
 const reactionKey = (r: ReactionRow) => `${r.participant_id}:${r.round_number}:${r.slot}`
 type ReactionBonus = { participant_id: string; extra: number; until_round: number }
 
-/** Reações da rodada atual: quantas cada um já usou, quantas tem (4.6: habilidades dão reações extras) e o aviso grande para todos. */
-export function useReactions(battleId: string | null, round: number, turnIndex: number, nameOf: (id: string) => string) {
+/** 4.8: fila por ordem de clique; `skip` tira quem não pode agir (caído, incapacitado, na própria vez).
+ *  Reações da rodada atual: quantas cada um já usou, quantas tem (4.6: habilidades dão reações extras) e o aviso grande para todos. */
+export function useReactions(battleId: string | null, round: number, turnIndex: number, nameOf: (id: string) => string, skip: (id: string) => boolean) {
   const [rows, setRows] = useState<Record<string, ReactionRow>>({})
   const [bonus, setBonus] = useState<Record<string, ReactionBonus>>({})
   const [flash, setFlash] = useState<{ id: string; name: string } | null>(null)
@@ -145,14 +152,11 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
   roundRef.current = round
   const seen = useRef(new Set<string>())
 
+  const loaded = useRef(false)
+
   const store = useCallback((row: ReactionRow) => setRows((prev) => ({ ...prev, [reactionKey(row)]: row })), [])
-  const show = useCallback((row: ReactionRow) => {
-    const key = reactionKey(row)
-    if (seen.current.has(key)) return
-    seen.current.add(key)
-    store(row)
-    setFlash({ id: key, name: nameRef.current(row.participant_id) })
-  }, [store])
+  // Reação nova: se o uso já foi marcado aqui, o aviso atrasado do Realtime não desfaz.
+  const add = useCallback((row: ReactionRow) => setRows((prev) => ({ ...prev, [reactionKey(row)]: { ...row, ...prev[reactionKey(row)] } })), [])
 
   useEffect(() => {
     if (!battleId) return
@@ -160,7 +164,10 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
     supabase.from('battle_reactions').select('*').eq('battle_session_id', battleId).eq('round_number', round)
       .then(({ data }) => {
         if (!alive) return
-        setRows(Object.fromEntries(((data as ReactionRow[] | null) ?? []).map((r) => [reactionKey(r), r])))
+        const list = (data as ReactionRow[] | null) ?? []
+        // Ao abrir a mesa, não repete o aviso das reações que já estavam abertas.
+        if (!loaded.current) { loaded.current = true; for (const r of list) seen.current.add(reactionKey(r)) }
+        setRows(Object.fromEntries(list.map((r) => [reactionKey(r), r])))
       })
     supabase.from('battle_reaction_bonus').select('participant_id, extra, until_round').eq('battle_session_id', battleId)
       .then(({ data }) => { if (alive && data) setBonus(Object.fromEntries((data as ReactionBonus[]).map((b) => [b.participant_id, b]))) })
@@ -171,11 +178,11 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
     if (!battleId) return
     const ch = supabase.channel('vtt-react:' + battleId)
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'battle_reactions', filter: 'battle_session_id=eq.' + battleId }, (p) => {
-      if (p.eventType === 'INSERT') show(p.new as ReactionRow)
+      if (p.eventType === 'INSERT') add(p.new as ReactionRow)
       else if (p.eventType === 'UPDATE') store(p.new as ReactionRow)
     }).subscribe()
     return () => { void supabase.removeChannel(ch) }
-  }, [battleId, show, store])
+  }, [battleId, add, store])
 
   // Canal próprio: sem o patch 36 a tabela não existe, e isso não pode derrubar o aviso de reação.
   useEffect(() => {
@@ -197,32 +204,53 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
   const react = useCallback(async (participantId: string): Promise<string | null> => {
     const { data, error } = await supabase.rpc('combat_react', { p_participant: participantId })
     if (error) return error.message
-    const r = data as { round?: number; used?: number; turn?: number } | null
-    show({ participant_id: participantId, round_number: r?.round ?? roundRef.current, slot: r?.used ?? 1, turn_index: r?.turn ?? null, basic_used: false, ability_used: false })
+    const r = data as { round?: number; used?: number; turn?: number; seq?: number } | null
+    add({ participant_id: participantId, round_number: r?.round ?? roundRef.current, slot: r?.used ?? 1, turn_index: r?.turn ?? null, basic_used: false, ability_used: false, seq: r?.seq, closed: false })
     return null
-  }, [show])
+  }, [add])
 
   const total = (id: string) => 1 + (bonus[id] && bonus[id].until_round >= round ? bonus[id].extra : 0)
   const mine = (id: string) => Object.values(rows).filter((r) => r.participant_id === id && r.round_number === round)
   const left = (id: string) => Math.max(0, total(id) - mine(id).length)
   // 4.7: o que a reação aberta neste turno ainda deixa fazer (1 básico + 1 habilidade por reação).
   const open = (id: string) => {
-    const now = mine(id).filter((r) => r.turn_index === turnIndex)
+    const now = mine(id).filter((r) => r.turn_index === turnIndex && !r.closed)
     return { basic: now.some((r) => !r.basic_used), ability: now.some((r) => !r.ability_used) }
   }
   // Marca na hora o que acabou de ser usado; o Realtime confirma depois.
   const spend = (id: string, what: 'basic_used' | 'ability_used') => {
-    const row = mine(id).filter((r) => r.turn_index === turnIndex && !r[what]).sort((a, b) => a.slot - b.slot)[0]
+    const row = mine(id).filter((r) => r.turn_index === turnIndex && !r.closed && !r[what]).sort((a, b) => a.slot - b.slot)[0]
     if (row) store({ ...row, [what]: true })
   }
 
-  return { total, left, open, spend, flash, react }
+  // Fila deste turno, na ordem em que clicaram.
+  const queue = Object.values(rows)
+    .filter((r) => r.round_number === round && r.turn_index === turnIndex && !r.closed && !(r.basic_used && r.ability_used) && !skip(r.participant_id))
+    .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
+  const head = queue[0] ?? null
+  const headKey = head ? reactionKey(head) : null
+  const headId = head?.participant_id ?? null
+  // O aviso grande sai quando a pessoa assume a ponta da fila.
+  useEffect(() => {
+    if (!headKey || !headId || seen.current.has(headKey)) return
+    seen.current.add(headKey)
+    setFlash({ id: headKey, name: nameRef.current(headId) })
+  }, [headKey, headId])
+
+  const end = async (id: string): Promise<string | null> => {
+    const { error } = await supabase.rpc('combat_reaction_end', { p_participant: id })
+    if (error) return error.message
+    setRows((prev) => Object.fromEntries(Object.entries(prev).map(([k, r]) => [k, r.participant_id === id && r.round_number === round && r.turn_index === turnIndex ? { ...r, closed: true } : r])))
+    return null
+  }
+
+  return { total, left, open, spend, flash, react, end, queue: queue.map((r) => r.participant_id), headId }
 }
 
 export function ReactionFlash({ name }: { name: string }) {
   return (
     <div className="vtt-react-flash pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center" role="status">
-      <p className="font-title text-4xl font-bold text-amber-200 short:text-3xl"><Zap size={30} className="mr-2 inline-block -translate-y-1 text-amber-300" />{name} está reagindo!</p>
+      <p className="font-body text-4xl text-amber-200 short:text-3xl"><BoltIcon size={32} className="mr-2 inline-block -translate-y-0.5 text-amber-300" />{name} está reagindo!</p>
     </div>
   )
 }

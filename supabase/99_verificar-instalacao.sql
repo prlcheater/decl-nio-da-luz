@@ -153,6 +153,12 @@ with checks (ord, item, ok) as (
   select 37, '4.7 · ação na reação, invocações que somam e troca de turno',
          exists (select 1 from pg_proc where proname = 'combat_swap_block')
          and (select count(*) from pg_proc where prosrc like '%combat_act_gate(%' and proname in ('combat_use_ability','combat_basic_attack')) = 2
+  union all
+  select 38, '4.8 · fila de reações, PV/PE travados, energia 20% e Métricas',
+         exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'combat_metrics')
+         and exists (select 1 from pg_proc where proname = 'combat_act_gate' and prosrc like '%combat_reaction_head(%')
+         and exists (select 1 from pg_proc where proname = 'protect_character_fields' and prosrc like '%current_user%')
+         and exists (select 1 from pg_proc where proname = 'combat_next_turn' and prosrc like '%* 0.20)%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BookOpenText, ChevronRight, Map as MapIcon, LogOut, Swords, UserRound, type LucideIcon } from 'lucide-react'
+import { BarChart3, BookOpenText, ChevronRight, Map as MapIcon, LogOut, Swords, UserRound, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
@@ -11,7 +11,8 @@ type Item = { to: string; label: string; desc: string; icon: LucideIcon; code: s
 const ITEMS: Item[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8' },
   { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas da mesa.', icon: BookOpenText, code: '02', color: '#fbbf24' },
-  ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Navegador', desc: 'Os destinos da jornada do Expresso.', icon: MapIcon, code: '03', color: '#67e8f9' }] : []),
+  { to: '/player/metricas', label: 'Métricas', desc: 'Histórico dos combates.', icon: BarChart3, code: '03', color: '#86efac' },
+  ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Navegador', desc: 'Os destinos da jornada do Expresso.', icon: MapIcon, code: '04', color: '#67e8f9' }] : []),
 ]
 
 function Tile({ item }: { item: Item }) {

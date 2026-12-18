@@ -43,6 +43,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 35 | `35_beta-4.5-pericias-com-buff.sql` | Perícias com buff: `skills_passive.definition`, soma em `characters.skill_bonuses` (trigger) e efeito no combate e no PV/PE máximo — Beta 4.5 | Reaplicável. Rodar de novo se reaplicar 23, 24, 25 ou 30 |
 | 36 | `36_beta-4.6-reacoes-extras.sql` | Efeito "Reações extras" nas habilidades: `battle_reaction_bonus`, várias reações por rodada em `combat_react` — Beta 4.6 | Reaplicável. Rodar de novo (depois do 35) se reaplicar 25, 27 ou 30 |
 | 37 | `37_beta-4.7-reacao-com-acao-e-trocas.sql` | Ação na reação (1 básico + 1 habilidade, sem Suprema), invocações que somam até 6, troca de turno fora da vez e correção das condições que baixam atributo — Beta 4.7 | Reaplicável. Rodar de novo (depois de 35 e 36) se reaplicar 23, 24, 25, 30 ou 36 |
+| 38 | `38_beta-4.8-fila-metricas-energia.sql` | Fila de reações por ordem de clique, PV/PE travados para o jogador, 20% de energia por rodada e histórico de combates (`combat_metrics`) — Beta 4.8 | Reaplicável. Rodar de novo se reaplicar 13, 25, 28, 30, 36 ou 37 |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

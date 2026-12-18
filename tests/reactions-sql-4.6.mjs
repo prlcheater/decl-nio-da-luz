@@ -18,7 +18,7 @@ await db.exec(`
   create function auth.role() returns text language sql stable as $$ select 'authenticated' $$;
   create publication supabase_realtime;
 `)
-for (const f of fs.readdirSync(path.join(root, 'supabase')).filter((f) => /^\d\d_.*\.sql$/.test(f) && !/storage|musica|^99/.test(f)).sort()) await db.exec(sql(f))
+for (const f of fs.readdirSync(path.join(root, 'supabase')).filter((f) => /^\d\d_.*\.sql$/.test(f) && f.slice(0, 2) <= '36' && !/storage|musica|^99/.test(f)).sort()) await db.exec(sql(f))
 const val = async (q, p) => Object.values((await db.query(q, p)).rows[0] ?? {})[0]
 const M = '00000000-0000-4000-8000-000000000001', P = '00000000-0000-4000-8000-000000000002'
 await db.exec(`insert into auth.users values ('${M}','m@x'),('${P}','a@x');

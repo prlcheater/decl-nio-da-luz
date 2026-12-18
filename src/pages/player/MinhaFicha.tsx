@@ -158,6 +158,7 @@ function StatSlider({
   onChange,
   onCommit,
   onRestore,
+  canEdit,
 }: {
   label: string
   current: number
@@ -166,6 +167,8 @@ function StatSlider({
   onChange: (value: number) => void
   onCommit: () => void
   onRestore: () => void
+  /** 4.8: só o mestre ajusta PV e PE (o banco também barra). */
+  canEdit: boolean
 }) {
   return (
     <div>
@@ -175,12 +178,12 @@ function StatSlider({
           <span className="font-title font-semibold text-neutral-200">
             {current} <span className="text-neutral-400">/ {base}</span>
           </span>
-          <button onClick={onRestore} aria-label={`Restaurar ${label}`} className="text-neutral-400 transition-colors duration-300 hover:text-white">
+          {canEdit && <button onClick={onRestore} aria-label={`Restaurar ${label}`} className="text-neutral-400 transition-colors duration-300 hover:text-white">
             <RotateCcw size={20} strokeWidth={1.75} />
-          </button>
+          </button>}
         </div>
       </div>
-      <input
+      {canEdit ? <input
         type="range"
         aria-label={label}
         min={0}
@@ -192,7 +195,11 @@ function StatSlider({
         onKeyUp={onCommit}
         className="h-8 w-full cursor-pointer"
         style={{ accentColor: accent }}
-      />
+      /> : (
+        <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={base} aria-valuenow={current} className="my-3 h-2 overflow-hidden rounded-full bg-neutral-800">
+          <div className="h-full rounded-full" style={{ width: Math.min(100, (current / Math.max(1, base)) * 100) + '%', backgroundColor: accent }} />
+        </div>
+      )}
     </div>
   )
 }
@@ -483,6 +490,7 @@ export default function MinhaFicha() {
             onChange={(v) => setCharacter((c) => (c ? { ...c, hp_current: v } : c))}
             onCommit={() => persist({ hp_current: character.hp_current })}
             onRestore={() => persist({ hp_current: hpMax })}
+            canEdit={canEdit}
           />
           <StatSlider
             label="Pontos de Energia"
@@ -492,6 +500,7 @@ export default function MinhaFicha() {
             onChange={(v) => setCharacter((c) => (c ? { ...c, ep_current: v } : c))}
             onCommit={() => persist({ ep_current: character.ep_current })}
             onRestore={() => persist({ ep_current: epMax })}
+            canEdit={canEdit}
           />
         </GlowCard>
       </Reveal>
