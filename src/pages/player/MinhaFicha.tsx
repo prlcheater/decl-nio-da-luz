@@ -4,6 +4,8 @@ import { GameIcon, abilityElement } from '@/lib/abilityIcons'
 import IconPicker from '@/components/IconPicker'
 import EffectChips from '@/components/EffectChips'
 import { describeBonuses, describeTraitBonuses, ITEM_QUALITIES, ITEM_TRAITS, qualityMeta, totalBonuses, type ItemQualityId, type ItemTraitId } from '@/lib/items'
+import { describeSkillBuffs, parseSkillBonuses, parseSkillBuffs, skillTierLabel, withSkillBonuses, type SkillInput } from '@/lib/skills'
+import SkillForm from '@/components/SkillForm'
 import { conditionsForElement, dotBonusForQuality, particleForElement, particleStep, standardConditions, type ConditionEntry, type ConditionId } from '@/lib/conditions'
 import AbilityCombatStatus from '@/components/AbilityCombatStatus'
 import { ABILITY_ELEMENTS, ATTRIBUTES, defaultEffect, isAbilityReady, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
@@ -109,6 +111,8 @@ type CharacterRow = {
   agility: number
   intellect: number
   charisma: number
+  // 4.5: soma das perícias com buff, mantida pelo banco (patch 35).
+  skill_bonuses?: unknown
   classes: { name: string } | null
   elements: { name: string } | null
 }
@@ -121,7 +125,7 @@ type AbilityRow = {
 
 type SkillRow = {
   skill_id: string
-  skills_passive: { name: string; description: string | null }
+  skills_passive: { name: string; description: string | null; definition?: unknown }
 }
 
 type EquipmentRow = {
@@ -250,7 +254,7 @@ export default function MinhaFicha() {
 
     const [{ data: abilityRows }, { data: skillRows }, { data: equipRows }] = await Promise.all([
       supabase.from('character_abilities').select('ability_id, level, abilities(name, description, type, tipo_efeito, definition, combat_enabled, icon)').eq('character_id', data.id),
-      supabase.from('character_skills_passive').select('skill_id, skills_passive(name, description)').eq('character_id', data.id),
+      supabase.from('character_skills_passive').select('skill_id, skills_passive(name, description, definition)').eq('character_id', data.id),
       supabase.from('character_equipment').select('id, item_id, slot, items(id, name, category, definition, icon)').eq('character_id', data.id),
     ])
     setAbilities((abilityRows as unknown as AbilityRow[]) ?? [])
@@ -283,17 +287,21 @@ export default function MinhaFicha() {
   const classEntry = CLASSES.find((c) => c.name === character.classes?.name)
 
   const canAct = isMestre || session?.user.id === character.user_id
-  const hpMax = calculateHpMax({ resistance: character.resistance, level: character.level })
-  const epMax = calculateEpMax({ intellect: character.intellect, level: character.level })
+  // Atributos já com as perícias: é o que vale para PV/PE máximo e combate.
+  const trained = withSkillBonuses(character)
+  const skillBonuses = parseSkillBonuses(character.skill_bonuses)
+  const skillBonusText = describeSkillBuffs(skillBonuses)
+  const hpMax = calculateHpMax(trained)
+  const epMax = calculateEpMax(trained)
 
   const equipmentBonuses = totalBonuses(equipment)
   const equipmentBonusText = describeTraitBonuses(equipmentBonuses)
   const effectiveTraits = {
-    attack: character.attack + equipmentBonuses.attack,
-    resistance: character.resistance + equipmentBonuses.resistance,
-    agility: character.agility + equipmentBonuses.agility,
-    intellect: character.intellect + equipmentBonuses.intellect,
-    charisma: character.charisma + equipmentBonuses.charisma,
+    attack: trained.attack + equipmentBonuses.attack,
+    resistance: trained.resistance + equipmentBonuses.resistance,
+    agility: trained.agility + equipmentBonuses.agility,
+    intellect: trained.intellect + equipmentBonuses.intellect,
+    charisma: trained.charisma + equipmentBonuses.charisma,
   }
 
   async function persist(patch: Partial<CharacterRow>) {
@@ -336,16 +344,28 @@ export default function MinhaFicha() {
     setAbilities((prev) => prev.filter((a) => a.ability_id !== abilityId))
   }
 
-  async function addSkill(name: string, desc: string) {
-    const { data: skill } = await supabase.from('skills_passive').insert({ name, description: desc }).select('id').single()
-    if (!skill) return
-    await supabase.from('character_skills_passive').insert({ character_id: character!.id, skill_id: skill.id })
-    loadCharacter()
+  async function addSkill(value: SkillInput) {
+    const { data: skill, error } = await supabase.from('skills_passive').insert({ name: value.name, description: value.description, definition: { buffs: value.buffs } }).select('id').single()
+    if (error) throw error
+    const { error: linkError } = await supabase.from('character_skills_passive').insert({ character_id: character!.id, skill_id: skill.id })
+    if (linkError) {
+      await supabase.from('skills_passive').delete().eq('id', skill.id)
+      throw linkError
+    }
+    await loadCharacter()
+  }
+
+  async function editSkill(skillId: string, value: SkillInput) {
+    const { error } = await supabase.from('skills_passive').update({ name: value.name, description: value.description, definition: { buffs: value.buffs } }).eq('id', skillId)
+    if (error) throw error
+    await loadCharacter()
   }
 
   async function removeSkill(skillId: string) {
-    await supabase.from('character_skills_passive').delete().eq('character_id', character!.id).eq('skill_id', skillId)
-    setSkills((prev) => prev.filter((s) => s.skill_id !== skillId))
+    const { error } = await supabase.from('character_skills_passive').delete().eq('character_id', character!.id).eq('skill_id', skillId)
+    setSaveError(error ? 'Não foi possível remover a perícia.' : null)
+    // Recarrega: o banco refaz a soma dos buffs.
+    await loadCharacter()
   }
 
   async function editAbility(abilityId: string, value: AbilityInput) {
@@ -500,7 +520,7 @@ export default function MinhaFicha() {
           </div>
         </div>
 
-        {activeTab === 'status' && (
+        {activeTab === 'status' && (<>
           <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
             {TRAITS_META.map((trait) => (
               <GlowCard key={trait.key} contentClassName="p-4 text-center">
@@ -508,6 +528,9 @@ export default function MinhaFicha() {
                 <div className="mt-2 flex flex-col items-center justify-center gap-2">
                   <p className="font-title font-bold text-xl text-neutral-100">
                     {character[trait.key]}
+                    {skillBonuses[trait.key] > 0 && (
+                      <span className="ml-1 align-middle font-body text-sm text-sky-300">+{skillBonuses[trait.key]}</span>
+                    )}
                     {equipmentBonuses[trait.key] > 0 && (
                       <span className="ml-1 align-middle font-body text-sm text-emerald-400">+{equipmentBonuses[trait.key]}</span>
                     )}
@@ -535,7 +558,9 @@ export default function MinhaFicha() {
               </GlowCard>
             ))}
           </div>
-        )}
+          {skillBonusText && <p className="mt-3 font-body text-xs text-sky-300">Perícias: {skillBonusText}</p>}
+          {equipmentBonusText && <p className="mt-1 font-body text-xs text-emerald-400">Itens: {equipmentBonusText}</p>}
+        </>)}
 
         {activeTab === 'habilidades' && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -566,6 +591,7 @@ export default function MinhaFicha() {
             ) : (
               <p className="font-body text-sm text-neutral-400">Você não tem permissão pra rolar dados nessa ficha.</p>
             )}
+            {skillBonusText && <p className="font-body text-xs text-sky-300">Bônus de perícia: {skillBonusText}</p>}
             {equipmentBonusText && <p className="font-body text-xs text-emerald-400">Bônus de item: {equipmentBonusText}</p>}
           </div>
         )}
@@ -573,18 +599,7 @@ export default function MinhaFicha() {
         {activeTab === 'pericias' && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {skills.map((s) => (
-              <GlowCard key={s.skill_id} contentClassName="p-5">
-                <p className="font-title font-semibold text-neutral-100">{s.skills_passive.name}</p>
-                <p className="mt-1.5 font-body text-sm text-neutral-500 leading-relaxed">{s.skills_passive.description}</p>
-                {canEdit && (
-                  <button
-                    onClick={() => removeSkill(s.skill_id)}
-                    className="mt-3 flex items-center gap-1 font-body text-[12px] text-neutral-400 transition-colors duration-300 hover:text-red-400"
-                  >
-                    <Trash2 size={11} strokeWidth={1.75} /> Remover
-                  </button>
-                )}
-              </GlowCard>
+              <SkillCard key={s.skill_id} row={s} canEdit={canEdit} onEdit={(value) => editSkill(s.skill_id, value)} onRemove={() => removeSkill(s.skill_id)} />
             ))}
             {canEdit && <AddSkillCard onAdd={addSkill} />}
             {!canEdit && skills.length === 0 && <p className="font-body text-sm text-neutral-400">Nenhuma perícia registrada ainda.</p>}
@@ -907,42 +922,44 @@ function HeaderCard({
   )
 }
 
-function AddSkillCard({ onAdd }: { onAdd: (name: string, desc: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const [name, setName] = useState('')
-  const [desc, setDesc] = useState('')
+function SkillCard({ row, canEdit, onEdit, onRemove }: { row: SkillRow; canEdit: boolean; onEdit: (value: SkillInput) => Promise<void>; onRemove: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const { name, description, definition } = row.skills_passive
+  const buffs = parseSkillBuffs(definition)
+  const buffText = describeSkillBuffs(buffs)
 
-  if (!open) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        className="flex min-h-[100px] flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-neutral-800 font-body text-sm text-neutral-500 transition-colors duration-300 hover:border-neutral-600 hover:text-white"
-      >
-        <Plus size={16} strokeWidth={2} />
-        Adicionar perícia
-      </button>
-    )
-  }
-
-  function submit() {
-    if (!name.trim()) return
-    onAdd(name.trim(), desc.trim())
-    setName('')
-    setDesc('')
-    setOpen(false)
-  }
+  if (editing) return <SkillForm initial={{ name, description: description ?? '', buffs }} onSave={onEdit} onClose={() => setEditing(false)} />
 
   return (
     <GlowCard contentClassName="p-5">
-      <div className="flex flex-col gap-2">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da perícia" className={inputClass} />
-        <textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Descrição" rows={2} className={inputClass} />
-        <div className="flex gap-2">
-          <button onClick={submit} className="flex-1 rounded bg-white py-1.5 font-body text-xs font-semibold text-neutral-950">Salvar</button>
-          <button onClick={() => setOpen(false)} className="rounded border border-neutral-700 px-2.5 py-1.5 font-body text-xs text-neutral-400">Cancelar</button>
+      <p className="break-words font-title font-semibold text-neutral-100">{name}</p>
+      <p className={`mt-1 font-body text-xs ${buffText ? 'text-sky-300' : 'text-neutral-500'}`}>{skillTierLabel(buffs)}{buffText && ` · ${buffText}`}</p>
+      {description && <p className="mt-2 whitespace-pre-line break-words font-body text-sm leading-relaxed text-neutral-400">{description}</p>}
+      {canEdit && (
+        <div className="mt-3 flex items-center gap-4">
+          <button onClick={() => setEditing(true)} className="flex items-center gap-1 font-body text-[12px] text-neutral-400 transition-colors duration-300 hover:text-white">
+            <Pencil size={11} strokeWidth={1.75} /> Editar
+          </button>
+          <button onClick={onRemove} className="flex items-center gap-1 font-body text-[12px] text-neutral-400 transition-colors duration-300 hover:text-red-400">
+            <Trash2 size={11} strokeWidth={1.75} /> Remover
+          </button>
         </div>
-      </div>
+      )}
     </GlowCard>
+  )
+}
+
+function AddSkillCard({ onAdd }: { onAdd: (value: SkillInput) => Promise<void> }) {
+  const [open, setOpen] = useState(false)
+  if (open) return <SkillForm onSave={onAdd} onClose={() => setOpen(false)} />
+  return (
+    <button
+      onClick={() => setOpen(true)}
+      className="flex min-h-[100px] flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-neutral-800 font-body text-sm text-neutral-500 transition-colors duration-300 hover:border-neutral-600 hover:text-white"
+    >
+      <Plus size={16} strokeWidth={2} />
+      Adicionar perícia
+    </button>
   )
 }
 

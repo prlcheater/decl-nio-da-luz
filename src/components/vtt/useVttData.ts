@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { BattleMapRow, TokenRow } from '@/lib/vttTypes'
+import { withSkillBonuses } from '@/lib/skills'
 import type { BattleRow, CharacterData, EffectRow, EnemyInstanceData, ParticipantRow } from '@/lib/combatTypes'
 
 /** Linha de `battle_actions` como chega pelo Realtime (ação ou passagem de turno). */
@@ -95,7 +96,7 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
       const ownerChars = owners.map((p) => p.character_id).filter((v): v is string => !!v)
       const ownerInsts = owners.map((p) => p.enemy_instance_id).filter((v): v is string => !!v)
       const [charRes, instRes, charElRes, instElRes] = await Promise.all([
-        chars.length ? supabase.from('characters').select('id, user_id, name, portrait_url, level, hp_current, ep_current, attack, resistance, agility, intellect, charisma').in('id', chars) : null,
+        chars.length ? supabase.from('characters').select('id, user_id, name, portrait_url, level, hp_current, ep_current, attack, resistance, agility, intellect, charisma, skill_bonuses').in('id', chars) : null,
         insts.length ? supabase.from('enemy_instances').select('id, enemy_id, status, hp_current, ep_current, enemies(name, portrait_url, tier, level, attack, resistance, agility, intellect, charisma)').in('id', insts) : null,
         ownerChars.length ? supabase.from('characters').select('id, elements(name)').in('id', ownerChars) : null,
         ownerInsts.length ? supabase.from('enemy_instances').select('id, enemies(elements(name))').in('id', ownerInsts) : null,
@@ -112,7 +113,7 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
       setSummonerElement(Object.fromEntries(owners.flatMap((p) => { const el = elementOf.get(p.character_id ?? p.enemy_instance_id ?? ''); return el ? [[p.id, el]] : [] })))
       setParticipants(parts)
       setEffects((effectRows as EffectRow[] | null) ?? [])
-      setCharactersById(byId((charRes?.data as CharacterData[] | null) ?? []))
+      setCharactersById(byId(((charRes?.data as CharacterData[] | null) ?? []).map(withSkillBonuses)))
       setInstancesById(byId((instRes?.data as unknown as EnemyInstanceData[] | null) ?? []))
     }
     run()

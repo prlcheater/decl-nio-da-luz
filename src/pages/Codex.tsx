@@ -187,7 +187,8 @@ function Sistema() {
             <p className="font-title font-semibold text-neutral-100">Perícias Passivas</p>
             <p className="mt-2 font-body text-sm text-neutral-400 leading-relaxed">
               Habilidades passivas desbloqueadas ao longo da campanha, distribuídas uniformemente
-              entre os jogadores conforme o caminho de cada um.
+              entre os jogadores conforme o caminho de cada um. Algumas são narrativas; outras somam
+              pontos nos atributos o tempo todo.
             </p>
           </GlowCard>
         </div>

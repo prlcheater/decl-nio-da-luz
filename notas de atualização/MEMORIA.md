@@ -528,3 +528,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 ## Beta 4.4.2 (sem SQL novo)
 - Bússola animada (N, S, E, O) em todo mapa de setor, abaixo do botão Terra (src/components/mapa/Bussola.tsx). Norte = topo do mapa; a cor é a do setor.
+
+## Beta 4.5.0 (rodar supabase/35_beta-4.5-pericias-com-buff.sql ANTES do deploy)
+- Perícias: no formulário o mestre escolhe o tipo, Narrativa, Comum (+1), Especial (+2) ou Suprema (+3). Com bônus, abre a escolha do traço. Dá para editar as perícias que já existem (antes só remover).
+- O buff é permanente e vale na ficha, nos testes e no combate (dano, cura, escudo, mitigação, invocações). Resistência aumenta o PV máximo e Intelecto o PE máximo. O PV/PE atual não sobe sozinho: usar o botão de restaurar.
+- A soma fica em characters.skill_bonuses, mantida por trigger; não editar à mão. Regras de leitura em src/lib/skills.ts.
+- Bônus de item continua valendo só nos testes de dados, não no combate (já era assim).

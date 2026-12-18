@@ -93,6 +93,8 @@ export type CharacterData = {
   agility: number
   intellect: number
   charisma: number
+  /** Soma das perícias (4.5). Na mesa, os atributos acima já chegam somados. */
+  skill_bonuses?: unknown
 }
 
 export type EnemyDef = {

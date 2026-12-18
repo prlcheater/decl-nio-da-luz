@@ -141,6 +141,10 @@ with checks (ord, item, ok) as (
   select 34, '4.3 · locais do setor com névoa',
          exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'map_places')
          and exists (select 1 from pg_proc where proname = 'map_places_visible')
+  union all
+  select 35, '4.5 · perícias com buff',
+         exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'characters' and column_name = 'skill_bonuses')
+         and (select count(*) from pg_proc where prosrc like '%skill_bonus(%' and proname in ('combat_participant_base','combat_use_ability','combat_next_turn')) >= 3
 )
 select lpad(ord::text, 2, '0') as "#",
        item,
