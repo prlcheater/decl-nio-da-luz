@@ -539,3 +539,6 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Habilidades: efeito novo "Reações extras" (1 a 5 a mais por rodada, por 1 a 5 rodadas, contando a do uso; só para quem usa). Feito para a ultimate do Veigas (+3 por 2 rodadas), mas serve em qualquer habilidade.
 - Renova a cada rodada e não acumula; usar de novo renova a duração. Caído ou incapacitado continua sem reagir.
 - Na mesa, o botão Reagir mostra quantas restam (3/4) para quem tem o bônus. Sem o patch 36 o site segue com 1 reação por rodada.
+
+## Beta 4.6.1 (sem SQL novo)
+- Invocações: ícones novos no lugar das peças de xadrez (Comum = cabeça de mecha, Especial = capacete robótico, Suprema = máscara mecha), na ficha e na mesa. Cores e regras iguais.

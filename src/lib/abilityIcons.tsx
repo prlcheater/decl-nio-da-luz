@@ -1,11 +1,11 @@
 import type { IconType } from 'react-icons'
 import {
   GiAura, GiBackpack, GiBattleAxe, GiBigWave, GiBiceps, GiBleedingWound, GiBloodySword, GiBoltShield, GiBroadsword, GiBrokenShield,
-  GiBurningEmbers, GiChainLightning, GiCheckedShield, GiChessBishop, GiChessPawn, GiChessQueen, GiChestArmor, GiCrossedChains, GiCrossedSwords, GiCrystalBall, GiDarkSquad,
+  GiBurningEmbers, GiChainLightning, GiCheckedShield, GiChestArmor, GiCrossedChains, GiCrossedSwords, GiCrystalBall, GiDarkSquad,
   GiDeathSkull, GiDragonBreath, GiEyeTarget, GiFallDown, GiFireRing, GiFireball, GiFist, GiFlame, GiFrozenOrb, GiGemPendant,
   GiGroundSprout, GiHealing, GiHealthPotion, GiHeartPlus, GiIceBolt, GiIceSpellCast, GiKatana, GiKnockout, GiLeafSwirl,
-  GiLightningHelix, GiMagicPalm, GiMagicShield, GiMagicSwirl, GiManacles, GiMeteorImpact, GiMineExplosion, GiPocketBow,
-  GiPoisonBottle, GiPowerLightning, GiPunchBlast, GiRing, GiRun, GiScreaming, GiShadowFollower, GiShield, GiShoulderArmor,
+  GiLightningHelix, GiMagicPalm, GiMagicShield, GiMagicSwirl, GiManacles, GiMechaHead, GiMechaMask, GiMeteorImpact, GiMineExplosion, GiPocketBow,
+  GiPoisonBottle, GiPowerLightning, GiPunchBlast, GiRing, GiRobotHelmet, GiRun, GiScreaming, GiShadowFollower, GiShield, GiShoulderArmor,
   GiSkullCrossedBones, GiSpearHook, GiSpellBook, GiSpikedArmor, GiSpikedShield, GiStarSwirl, GiStiletto, GiStonePile,
   GiStoneSpear, GiSunbeams, GiThrownDaggers, GiTornado, GiUpgrade, GiVineWhip, GiWaterSplash, GiWindSlap, GiWingfoot,
 } from 'react-icons/gi'
@@ -48,7 +48,7 @@ export const ICON_GROUPS: { label: string; icons: [id: string, label: string, Ic
     ['corrida', 'Corrida', GiRun], ['agilidade', 'Agilidade', GiWingfoot],
   ] },
   { label: 'Invocações', icons: [
-    ['unidade', 'Unidade', GiChessPawn], ['unidade-tatica', 'Unidade tática', GiChessBishop], ['unidade-suprema', 'Unidade suprema', GiChessQueen],
+    ['unidade', 'Unidade', GiMechaHead], ['unidade-tatica', 'Unidade tática', GiRobotHelmet], ['unidade-suprema', 'Unidade suprema', GiMechaMask],
   ] },
   { label: 'Equipamento', icons: [
     ['armadura', 'Armadura', GiChestArmor], ['armadura-espinhos', 'Armadura de espinhos', GiSpikedArmor], ['ombreira', 'Ombreira', GiShoulderArmor],
@@ -64,11 +64,11 @@ const DEFAULT_BY_KIND: Record<string, string> = {
   movimento: 'agilidade', preparacao: 'mira', purificacao: 'luz', invocacao: 'unidade',
 }
 
-/** Peça de tabuleiro por nível da invocação: peão, bispo e rainha (4.4.1). No mapa a cor vem do elemento do invocador. */
+/** Ícone por nível da invocação: cabeça de mecha, capacete robótico e máscara mecha (4.6.1). No mapa a cor vem do elemento do invocador. */
 export const SUMMON_ICON: Record<string, { Icon: IconType; color: string; label: string }> = {
-  comum: { Icon: GiChessPawn, color: '#cbd5e1', label: 'Comum' },
-  especial: { Icon: GiChessBishop, color: '#a78bfa', label: 'Especial' },
-  suprema: { Icon: GiChessQueen, color: '#fbbf24', label: 'Suprema' },
+  comum: { Icon: GiMechaHead, color: '#cbd5e1', label: 'Comum' },
+  especial: { Icon: GiRobotHelmet, color: '#a78bfa', label: 'Especial' },
+  suprema: { Icon: GiMechaMask, color: '#fbbf24', label: 'Suprema' },
 }
 /** Ícone padrão por espaço de equipamento. */
 const DEFAULT_BY_SLOT: Record<string, string> = { arma: 'espada', armadura: 'armadura', item_classe: 'amuleto', bolsa: 'bolsa' }
