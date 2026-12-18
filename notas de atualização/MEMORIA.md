@@ -548,3 +548,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Reação: cada uma libera 1 ataque básico e 1 habilidade (Suprema travada), até o mestre passar o turno. Não conta no limite de 5 ações. O mestre escolhe quem reage (inimigos e aliados sem jogador).
 - Invocações por uso: 2 + parte inteira de (nível - 1) / passo, com passo 4 (Comum), 3 (Especial) e 2 (Suprema). Usar de novo soma, até 6 por invocador; ao passar, saem as mais antigas.
 - Troca de turno: quem ainda não jogou na rodada pode pedir a qualquer momento, pelo botão ou tocando no aliado. O aliado aceita ou recusa; cada um troca uma vez por rodada.
+
+## Beta 4.7.1 (sem SQL novo)
+- Mestre espectador: na vez de um personagem de jogador, o mestre só assiste (tocar num token abre a ficha rápida). "Assumir turno" age por ele, só naquela vez; "Soltar" volta a assistir. Inimigos e personagens sem jogador seguem com o mestre direto.
+- Reação pelo mestre: botão "Reagir com ..." no card do token, além do menu Reagir. O leque de quem reage já abre mirando quem está na vez; tocar em outro token troca o alvo. Saiu no meio? "Continuar reação" retoma sem gastar outra.
+- Corrigido: acabada a reação, os cliques do mestre passavam a agir como o jogador da vez, com o leque dele.
