@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
@@ -8,6 +8,11 @@ import SignalOrb from '@/components/SignalOrb'
 import { ROADMAP } from '@/lib/gameData'
 import { TERRA_COAST, TERRA_CONTOURS } from '@/lib/terraMap'
 import { supabase } from '@/lib/supabase'
+
+// 4.3: mapa de dentro do setor, baixado só quando alguém entra.
+const SetorMapa = lazy(() => import('@/pages/player/SetorMapa'))
+// Setores que já têm mapa próprio.
+const COM_MAPA = ['zona']
 
 // 3.7: Mapa. Carrossel dos planetas (mesma mecânica das Lores) e, ao abrir a
 // Terra, o mapa planetário interativo. Por enquanto só o mestre vê; os outros
@@ -81,7 +86,7 @@ const DEFAULT_LORE: Record<string, SectorLore> = {
   nulo: { description: '', author: '' },
 }
 
-function SectorCard({ sel, index, lore, canEdit, onSave, onClose }: { sel: Region; index: number; lore: SectorLore; canEdit: boolean; onSave: (l: SectorLore) => Promise<string | null>; onClose: () => void }) {
+function SectorCard({ sel, index, lore, canEdit, onSave, onEnter, onClose }: { sel: Region; index: number; lore: SectorLore; canEdit: boolean; onSave: (l: SectorLore) => Promise<string | null>; onEnter?: () => void; onClose: () => void }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(lore)
   const [busy, setBusy] = useState(false)
@@ -112,6 +117,7 @@ function SectorCard({ sel, index, lore, canEdit, onSave, onClose }: { sel: Regio
             ? <p className="mt-3 font-body text-sm leading-relaxed text-neutral-300">“{lore.description}”</p>
             : <p className="mt-3 font-body text-sm italic text-neutral-600">Sem registros deste local.</p>}
           {lore.author && <p className="mt-2 text-right font-mono text-[12px] tracking-[0.2em]" style={{ color: sel.color }}>— {lore.author}</p>}
+          {onEnter && <button onClick={onEnter} className="mt-4 flex w-full items-center justify-center gap-1.5 border py-2 font-title text-sm font-bold text-white transition-colors hover:bg-white/10" style={{ borderColor: sel.color, background: sel.color + '1f' }}>Entrar no setor <ChevronRight size={16} /></button>}
           {canEdit && <button onClick={() => setEditing(true)} className="mt-3 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-500 hover:text-white"><Pencil size={12} /> Editar</button>}
         </>
       )}
@@ -123,6 +129,8 @@ function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean 
   const [hover, setHover] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [picks, setPicks] = useState(0)
+  const [inside, setInside] = useState<string | null>(null)
+  const leave = useCallback(() => setInside(null), [])
   const [lore, setLore] = useState<Record<string, SectorLore>>(DEFAULT_LORE)
   const pick = (id: string) => { setSelected(id); setPicks((n) => n + 1) }
 
@@ -143,10 +151,10 @@ function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean 
   const focus = hover ?? selected
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (selected) setSelected(null); else onBack() } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !inside) { if (selected) setSelected(null); else onBack() } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selected, onBack])
+  }, [selected, inside, onBack])
 
   // Tela cheia: a página por trás não rola enquanto o mapa está aberto.
   useEffect(() => {
@@ -269,7 +277,8 @@ function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean 
         ÓRBITA DA TERRA
       </div>
 
-      {sel && <SectorCard sel={sel} index={REGIONS.indexOf(sel)} lore={lore[sel.id] ?? { description: '', author: '' }} canEdit={isMestre} onSave={(l) => saveLore(sel.id, l)} onClose={() => setSelected(null)} />}
+      {sel && <SectorCard sel={sel} index={REGIONS.indexOf(sel)} lore={lore[sel.id] ?? { description: '', author: '' }} canEdit={isMestre} onSave={(l) => saveLore(sel.id, l)} onEnter={COM_MAPA.includes(sel.id) ? () => setInside(sel.id) : undefined} onClose={() => setSelected(null)} />}
+      {inside && <Suspense fallback={null}><SetorMapa sector={'terra:' + inside} name={byId(inside).name} color={byId(inside).color} isMestre={isMestre} onBack={leave} /></Suspense>}
     </div>
   )
 }

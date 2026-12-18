@@ -497,3 +497,10 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 ## Beta 4.2.1
 - Anéis dos setores giram ~2x mais rápido (cerca de 65-75 s por volta) e o giro de seleção ficou mais ágil (700 ms).
+
+## Beta 4.3.0 (rodar supabase/34_beta-4.3-locais-do-setor.sql)
+- Mapa dentro do setor, piloto na Zona Morta Americana: no card do setor, "Entrar no setor" abre a cidade sob névoa. Locais: Terminal Boreal (chegada, já explorado), Hospital, Distrito Comercial e Estaleiro Orbital de Aluna (destino final).
+- Três estados por local, trocados pelo mestre no card: oculto ("Região não explorada", olho riscado), localizado (nome, ícone e rota aparecem, a névoa continua) e explorado (a névoa abre e a descrição aparece). Muda ao vivo para quem está no mapa.
+- O jogador só recebe o que descobriu (map_places_visible); os ids dos locais são neutros (p1..p4) para não entregar nada. O aviso ao vivo não leva conteúdo, só manda buscar de novo.
+- Cidade inventada, gerada em código com semente fixa (src/lib/zonaMap.ts) e estática; as nuvens andam só por transform. Posições e rotas ficam nesse arquivo; nomes, ícones e textos no banco.
+- Para outro setor ganhar mapa: incluir em COM_MAPA (MapaPlanetas.tsx), criar a cidade/posições dele e inserir os locais em map_places. Hoje SetorMapa usa sempre a cidade da Zona Morta. A névoa tem 4 buracos (--fog-0..3 no index.css); mais locais pedem mais variáveis.

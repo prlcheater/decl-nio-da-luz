@@ -134,6 +134,13 @@ with checks (ord, item, ok) as (
   select 32, '3.3 · Lores do Verso (carimbo e função)',
          exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'characters' and column_name = 'lore_updated_at')
          and exists (select 1 from pg_proc where proname = 'verse_lores')
+  union all
+  select 33, '4.2 · descrições dos setores do mapa',
+         exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'map_sectors')
+  union all
+  select 34, '4.3 · locais do setor com névoa',
+         exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'map_places')
+         and exists (select 1 from pg_proc where proname = 'map_places_visible')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,
