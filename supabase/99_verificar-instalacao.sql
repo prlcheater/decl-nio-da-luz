@@ -145,6 +145,10 @@ with checks (ord, item, ok) as (
   select 35, '4.5 · perícias com buff',
          exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'characters' and column_name = 'skill_bonuses')
          and (select count(*) from pg_proc where prosrc like '%skill_bonus(%' and proname in ('combat_participant_base','combat_use_ability','combat_next_turn')) >= 3
+  union all
+  select 36, '4.6 · reações extras',
+         exists (select 1 from pg_tables where schemaname = 'public' and tablename = 'battle_reaction_bonus')
+         and exists (select 1 from pg_proc where proname = 'combat_use_ability' and prosrc like '%combat_grant_reactions(%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

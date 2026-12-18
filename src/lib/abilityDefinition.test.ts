@@ -82,6 +82,21 @@ describe('abilityDefinition', () => {
   })
 })
 
+describe('reações extras (4.6)', () => {
+  const extra = { ...defaultEffect('reacoes'), amount: 3 }
+  it('entra como efeito adicional do dano e funciona em combate', () => {
+    expect(extra).toMatchObject({ target: 'self', duration: 2 })
+    const d = definition([defaultEffect('dano'), extra])
+    expect(validateDefinition(d)).toBeNull()
+    expect(isCombatSupported(d)).toBe(true)
+    expect(abilitySummary({ tipo_efeito: 'dano', definition: d })).toContain('+3 por rodada · 2 rodadas')
+  })
+  it('recusa quantidade, duração, alvo e elemento inválidos', () => {
+    for (const bad of [{ amount: 6 }, { amount: null }, { duration: 6 }, { duration: null }, { target: 'ally' as const }, { element: 'Ignis' }])
+      expect(validateDefinition(definition([{ ...extra, ...bad }]))).not.toBeNull()
+  })
+})
+
 describe('invocação (2.8)', () => {
   const summon = defaultEffect('invocacao')
   it('nasce pessoal, com quantidade e duração', () => {

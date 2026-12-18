@@ -41,6 +41,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 33 | `33_beta-4.2-setores-do-mapa.sql` | Descrições dos setores do mapa (Navegador): tabela `map_sectors` com texto e autor, só o mestre edita — Beta 4.2 | Reaplicável |
 | 34 | `34_beta-4.3-locais-do-setor.sql` | Locais dentro de um setor, com névoa: tabela `map_places` (só o mestre) e `map_places_visible()`, que entrega ao jogador só o que ele descobriu — Beta 4.3 | Reaplicável |
 | 35 | `35_beta-4.5-pericias-com-buff.sql` | Perícias com buff: `skills_passive.definition`, soma em `characters.skill_bonuses` (trigger) e efeito no combate e no PV/PE máximo — Beta 4.5 | Reaplicável. Rodar de novo se reaplicar 23, 24, 25 ou 30 |
+| 36 | `36_beta-4.6-reacoes-extras.sql` | Efeito "Reações extras" nas habilidades: `battle_reaction_bonus`, várias reações por rodada em `combat_react` — Beta 4.6 | Reaplicável. Rodar de novo (depois do 35) se reaplicar 25, 27 ou 30 |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

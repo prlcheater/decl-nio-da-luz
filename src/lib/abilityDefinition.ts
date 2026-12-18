@@ -3,7 +3,7 @@ import { CONDITION_IDS, type ConditionId } from './conditions'
 
 export const ATTRIBUTES = { attack: 'Ataque', resistance: 'Resistência', agility: 'Agilidade', intellect: 'Intelecto', charisma: 'Carisma' } as const
 export type Attribute = keyof typeof ATTRIBUTES
-export const EFFECTS = { dano: 'Dano', cura: 'Cura', escudo: 'Escudo', buff: 'Fortalecimento', debuff: 'Enfraquecimento', controle: 'Controle', purificacao: 'Purificação', preparacao: 'Preparação', movimento: 'Movimentação', invocacao: 'Invocação', energia: 'Energia' } as const
+export const EFFECTS = { dano: 'Dano', cura: 'Cura', escudo: 'Escudo', buff: 'Fortalecimento', debuff: 'Enfraquecimento', controle: 'Controle', purificacao: 'Purificação', preparacao: 'Preparação', movimento: 'Movimentação', invocacao: 'Invocação', energia: 'Energia', reacoes: 'Reações extras' } as const
 export type EffectKind = keyof typeof EFFECTS
 export const STATES = ['medo', 'imobilizacao', 'silencio', 'marca', 'remover_penalidade'] as const
 export const ABILITY_ELEMENTS = ['Élix', 'Gaia', 'Galeo', 'Glácis', 'Granite', 'Ignis', 'Marine', 'Umbra', 'Lexus'] as const
@@ -49,8 +49,8 @@ export function defaultEffect(kind: EffectKind = 'dano'): Effect {
   return {
     kind, scaler: kind === 'cura' || kind === 'invocacao' || kind === 'energia' ? 'intellect' : kind === 'escudo' ? 'resistance' : kind === 'movimento' ? 'agility' : 'attack',
     element: null, appliesElement: false,
-    target: ['dano', 'debuff', 'controle'].includes(kind) ? 'enemy' : kind === 'movimento' || kind === 'invocacao' ? 'self' : 'ally',
-    attribute: null, amount: null, duration: kind === 'invocacao' ? 3 : null, state: null,
+    target: ['dano', 'debuff', 'controle'].includes(kind) ? 'enemy' : ['movimento', 'invocacao', 'reacoes'].includes(kind) ? 'self' : 'ally',
+    attribute: null, amount: kind === 'reacoes' ? 1 : null, duration: kind === 'invocacao' ? 3 : kind === 'reacoes' ? 2 : null, state: null,
   }
 }
 export function validateDefinition(value: unknown): string | null {
@@ -63,13 +63,18 @@ export function validateDefinition(value: unknown): string | null {
     if (e.element !== null && !ABILITY_ELEMENTS.includes(e.element as typeof ABILITY_ELEMENTS[number])) return 'Elemento inválido.'
     if (typeof e.appliesElement !== 'boolean' || (e.appliesElement && !e.element)) return 'Aplicação elemental exige elemento.'
     // 3.1: energia só em outro aliado (em si mesmo geraria PE do nada).
-    const allowed = ['dano', 'debuff', 'controle'].includes(e.kind) ? ['enemy'] : e.kind === 'movimento' || e.kind === 'invocacao' ? ['self'] : e.kind === 'energia' ? ['ally'] : ['ally', 'self']
+    const allowed = ['dano', 'debuff', 'controle'].includes(e.kind) ? ['enemy'] : ['movimento', 'invocacao', 'reacoes'].includes(e.kind) ? ['self'] : e.kind === 'energia' ? ['ally'] : ['ally', 'self']
     if (!allowed.includes(e.target)) return 'Alvo incompatível com o efeito.'
     if (e.attribute !== null && !Object.hasOwn(ATTRIBUTES, e.attribute)) return 'Atributo alterado inválido.'
     if (['buff', 'debuff'].includes(e.kind)) {
       if (!e.attribute || !Number.isInteger(e.amount) || e.amount! < 1 || e.amount! > 10) return 'Modificador exige atributo e magnitude de 1 a 10 pontos.'
+    } else if (e.kind === 'reacoes') {
+      // 4.6: reações a mais por rodada, para quem usa. A duração conta rodadas.
+      if (e.attribute !== null || e.element !== null) return 'Reações extras não usam atributo nem elemento.'
+      if (!Number.isInteger(e.amount) || e.amount! < 1 || e.amount! > 5) return 'Informe de 1 a 5 reações extras.'
+      if (!Number.isInteger(e.duration) || e.duration! < 1 || e.duration! > 5) return 'Informe duração de 1 a 5 rodadas.'
     } else if (e.attribute !== null || e.amount !== null) return 'Modificador incompatível com o efeito.'
-    const timed = e.appliesElement || ['buff', 'debuff', 'controle', 'preparacao', 'invocacao'].includes(e.kind)
+    const timed = e.appliesElement || ['buff', 'debuff', 'controle', 'preparacao', 'invocacao', 'reacoes'].includes(e.kind)
     if (timed) {
       if (!Number.isInteger(e.duration) || e.duration! < 1 || e.duration! > 40) return 'Informe duração de 1 a 40 turnos.'
     } else if (e.duration !== null) return 'Este efeito é instantâneo.'
@@ -89,8 +94,8 @@ export function validateDefinition(value: unknown): string | null {
   if (d.area != null && !Object.hasOwn(AREAS, d.area)) return 'Alcance inválido.'
   return null
 }
-// Efeitos que o motor do servidor resolve. Espelha combat_ability_supported no SQL (patch 25).
-export const COMBAT_SUPPORTED_KINDS: EffectKind[] = ['dano', 'cura', 'escudo', 'buff', 'debuff', 'invocacao', 'controle', 'purificacao', 'energia']
+// Efeitos que o motor do servidor resolve. Espelha combat_ability_supported no SQL (patches 25 e 36).
+export const COMBAT_SUPPORTED_KINDS: EffectKind[] = ['dano', 'cura', 'escudo', 'buff', 'debuff', 'invocacao', 'controle', 'purificacao', 'energia', 'reacoes']
 export function isCombatSupported(definition: AbilityDefinition | null | undefined): boolean {
   if (definition == null) return true
   if (validateDefinition(definition)) return false
@@ -120,7 +125,8 @@ export function abilitySummary(ability: AbilityConfig): string {
     e.kind === 'escudo' ? 'barreira separada do PV' : null,
     e.kind === 'invocacao' ? (ability.definition?.summonName || 'Invocação') : null,
     e.attribute ? (e.kind === 'debuff' ? '−' : '+') + e.amount + ' ' + ATTRIBUTES[e.attribute] : null,
+    e.kind === 'reacoes' ? '+' + e.amount + ' por rodada' : null,
     e.state, e.element, e.appliesElement ? 'aplica marca elemental' : null,
-    e.duration ? e.duration + (e.kind === 'invocacao' ? ' turnos do invocador' : ' turnos') : null,
+    e.duration ? e.duration + (e.kind === 'invocacao' ? ' turnos do invocador' : e.kind === 'reacoes' ? ' rodadas' : ' turnos') : null,
   ].filter(Boolean).join(' · ')).join(' / ')
 }

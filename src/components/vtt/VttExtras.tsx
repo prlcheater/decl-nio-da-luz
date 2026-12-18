@@ -130,9 +130,12 @@ export function VttPen({ battleId, isMaster, userId, mapRect, hud }: { battleId:
   )
 }
 
-/** Reações da rodada atual: quem já reagiu e o aviso grande para todos. */
+type ReactionBonus = { participant_id: string; extra: number; until_round: number }
+
+/** Reações da rodada atual: quantas cada um já usou, quantas tem (4.6: habilidades dão reações extras) e o aviso grande para todos. */
 export function useReactions(battleId: string | null, round: number, nameOf: (id: string) => string) {
-  const [used, setUsed] = useState<Set<string>>(() => new Set())
+  const [used, setUsed] = useState<Record<string, number>>({})
+  const [bonus, setBonus] = useState<Record<string, ReactionBonus>>({})
   const [flash, setFlash] = useState<{ id: string; name: string } | null>(null)
   const nameRef = useRef(nameOf)
   nameRef.current = nameOf
@@ -140,8 +143,9 @@ export function useReactions(battleId: string | null, round: number, nameOf: (id
   roundRef.current = round
   const seen = useRef(new Set<string>())
 
-  const show = useCallback((participantId: string, r: number, key: string) => {
-    if (r === roundRef.current) setUsed((prev) => new Set(prev).add(participantId))
+  const show = useCallback((participantId: string, r: number, slot: number) => {
+    const key = `${participantId}:${r}:${slot}`
+    if (r === roundRef.current) setUsed((prev) => ({ ...prev, [participantId]: Math.max(prev[participantId] ?? 0, slot) }))
     if (seen.current.has(key)) return
     seen.current.add(key)
     setFlash({ id: key, name: nameRef.current(participantId) })
@@ -151,7 +155,14 @@ export function useReactions(battleId: string | null, round: number, nameOf: (id
     if (!battleId) return
     let alive = true
     supabase.from('battle_reactions').select('participant_id').eq('battle_session_id', battleId).eq('round_number', round)
-      .then(({ data }) => { if (alive) setUsed(new Set(((data as { participant_id: string }[] | null) ?? []).map((r) => r.participant_id))) })
+      .then(({ data }) => {
+        if (!alive) return
+        const next: Record<string, number> = {}
+        for (const r of (data as { participant_id: string }[] | null) ?? []) next[r.participant_id] = (next[r.participant_id] ?? 0) + 1
+        setUsed(next)
+      })
+    supabase.from('battle_reaction_bonus').select('participant_id, extra, until_round').eq('battle_session_id', battleId)
+      .then(({ data }) => { if (alive && data) setBonus(Object.fromEntries((data as ReactionBonus[]).map((b) => [b.participant_id, b]))) })
     return () => { alive = false }
   }, [battleId, round])
 
@@ -159,11 +170,22 @@ export function useReactions(battleId: string | null, round: number, nameOf: (id
     if (!battleId) return
     const ch = supabase.channel('vtt-react:' + battleId)
     ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'battle_reactions', filter: 'battle_session_id=eq.' + battleId }, (p) => {
-      const row = p.new as { participant_id: string; round_number: number }
-      show(row.participant_id, row.round_number, `${row.participant_id}:${row.round_number}`)
+      const row = p.new as { participant_id: string; round_number: number; slot?: number }
+      show(row.participant_id, row.round_number, row.slot ?? 1)
     }).subscribe()
     return () => { void supabase.removeChannel(ch) }
   }, [battleId, show])
+
+  // Canal próprio: sem o patch 36 a tabela não existe, e isso não pode derrubar o aviso de reação.
+  useEffect(() => {
+    if (!battleId) return
+    const ch = supabase.channel('vtt-react-bonus:' + battleId)
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'battle_reaction_bonus', filter: 'battle_session_id=eq.' + battleId }, (p) => {
+      const row = p.new as Partial<ReactionBonus>
+      if (row.participant_id) setBonus((prev) => ({ ...prev, [row.participant_id!]: row as ReactionBonus }))
+    }).subscribe()
+    return () => { void supabase.removeChannel(ch) }
+  }, [battleId])
 
   useEffect(() => {
     if (!flash) return
@@ -174,12 +196,15 @@ export function useReactions(battleId: string | null, round: number, nameOf: (id
   const react = useCallback(async (participantId: string): Promise<string | null> => {
     const { data, error } = await supabase.rpc('combat_react', { p_participant: participantId })
     if (error) return error.message
-    const r = (data as { round?: number } | null)?.round ?? roundRef.current
-    show(participantId, r, `${participantId}:${r}`)
+    const r = data as { round?: number; used?: number } | null
+    show(participantId, r?.round ?? roundRef.current, r?.used ?? 1)
     return null
   }, [show])
 
-  return { used, flash, react }
+  const total = (id: string) => 1 + (bonus[id] && bonus[id].until_round >= round ? bonus[id].extra : 0)
+  const left = (id: string) => Math.max(0, total(id) - (used[id] ?? 0))
+
+  return { total, left, flash, react }
 }
 
 export function ReactionFlash({ name }: { name: string }) {

@@ -40,7 +40,7 @@ export type ReactionInfo = { name: ReactionId; consumed: string; element: string
 
 /** Um item de `effects` do resultado de uma ação (ou de `ticks` do turno). */
 export type ActionEffect = {
-  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula' | 'invocacao' | 'energia' | 'controle' | 'purificacao'
+  kind?: 'dano' | 'cura' | 'escudo' | 'buff' | 'debuff' | 'condicao' | 'particula' | 'invocacao' | 'energia' | 'controle' | 'purificacao' | 'reacoes'
   target: string
   target_name: string
   raw?: number

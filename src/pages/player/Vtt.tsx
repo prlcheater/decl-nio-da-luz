@@ -237,6 +237,7 @@ export default function Vtt() {
           label(e.target, `Invocou ${s.quantity ?? 1}x ${s.summon_name ?? 'Invocação'}`, SUMMON_ICON[s.summon_tier ?? 'comum']?.color ?? '#cbd5e1', undefined, true)
         } else if (e.kind === 'escudo' && e.raw) label(e.target, `Escudo +${e.raw}`, '#e5e7eb', undefined, true)
         else if (e.kind === 'energia' && (e.restored ?? 0) > 0) label(e.target, `+${e.restored} PE`, '#60a5fa', undefined, true)
+        else if (e.kind === 'reacoes') label(e.target, `+${e.amount ?? 0} ${e.amount === 1 ? 'reação' : 'reações'}`, '#fcd34d', undefined, true)
         else if (e.kind === 'purificacao') label(e.target, 'Purificado', '#f5f5f5', undefined, true)
         else if (e.kind === 'controle') label(e.target, CONTROL_TOAST[e.state ?? ''] ?? 'Controle', '#f472b6')
         else if ((e.kind === 'buff' || e.kind === 'debuff' || e.kind === 'condicao') && fxVisibleRef.current(actorId, e.target)) {
@@ -448,14 +449,14 @@ export default function Vtt() {
     if (s.status === 'accepted') { reload(); setNotice(nameOfP(s.from_participant_id) + ' e ' + nameOfP(s.to_participant_id) + ' trocaram de turno.') }
     else if (s.status === 'declined' && ownsParticipant(s.from_participant_id)) setNotice(nameOfP(s.to_participant_id) + ' recusou a troca.')
   })
-  // 3.5: reação (1x por rodada; o aviso aparece para todos).
+  // 3.5: reação (1 por rodada, mais as extras de habilidade; o aviso aparece para todos).
   const reactions = useReactions(battle?.id ?? null, battle?.round_number ?? 0, (id) => participantsById.get(id)?.name ?? 'Alguém')
   const alive = (id: string) => (targets.get(id)?.hpCurrent ?? 0) > 0
   // 3.5: desmaiado/imóvel (congelado, petrificado, imobilizado...) não reage nem rola dados.
   const isLocked = (id: string | null) => !!id && effects.some((e) => e.kind === 'condicao' && e.target_participant_id === id && BLOCKS_ACTION.has(e.condition_id ?? ''))
   const myLocked = isLocked(myParticipant?.id ?? null)
-  const canReactMine = !!myParticipant && !masterView && alive(myParticipant.id) && !reactions.used.has(myParticipant.id) && !myLocked
-  const reactableEnemies = masterView ? enemies.filter((p) => alive(p.id) && !reactions.used.has(p.id) && !isLocked(p.id)) : []
+  const canReactMine = !!myParticipant && !masterView && alive(myParticipant.id) && reactions.left(myParticipant.id) > 0 && !myLocked
+  const reactableEnemies = masterView ? enemies.filter((p) => alive(p.id) && reactions.left(p.id) > 0 && !isLocked(p.id)) : []
   async function doReact(participantId: string) {
     setReactOpen(false)
     const err = await reactions.react(participantId)
@@ -1201,7 +1202,7 @@ export default function Vtt() {
               <div className={'pointer-events-auto flex max-h-56 flex-col items-stretch gap-1 overflow-y-auto rounded-xl border border-amber-400/40 p-1.5 ' + hud}>
                 {reactableEnemies.length
                   ? reactableEnemies.map((p) => (
-                    <button key={p.id} onClick={() => void doReact(p.id)} className="rounded-lg px-3 py-1.5 text-left font-body text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white short:py-1">{p.name}</button>
+                    <button key={p.id} onClick={() => void doReact(p.id)} className="rounded-lg px-3 py-1.5 text-left font-body text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white short:py-1">{p.name}{reactions.total(p.id) > 1 && ` ${reactions.left(p.id)}/${reactions.total(p.id)}`}</button>
                   ))
                   : <p className="px-3 py-1.5 font-body text-xs text-neutral-500">Todos já reagiram nesta rodada</p>}
               </div>
@@ -1214,9 +1215,10 @@ export default function Vtt() {
               {(masterView || myParticipant) && (
                 <button onClick={() => { if (masterView) { setReactOpen((v) => !v); setTraitsOpen(false) } else if (myParticipant) void doReact(myParticipant.id) }}
                   disabled={!masterView && !canReactMine}
-                  title={masterView ? 'Reação de um inimigo' : myLocked ? 'Incapacitado: não pode reagir' : canReactMine ? 'Reagir (1x por rodada)' : 'Reação já usada nesta rodada'} aria-label="Reagir"
+                  title={masterView ? 'Reação de um inimigo' : myLocked ? 'Incapacitado: não pode reagir' : canReactMine ? 'Reagir (' + reactions.left(myParticipant!.id) + ' nesta rodada)' : 'Sem reação nesta rodada'} aria-label="Reagir"
                   className={'flex h-11 items-center gap-1.5 rounded-full border px-3 font-body text-xs font-semibold transition-colors disabled:opacity-40 short:h-9 ' + hud + ' ' + (reactOpen ? 'border-amber-400 text-amber-200' : 'border-amber-500/50 text-amber-300 hover:text-amber-100')}>
                   {!masterView && myLocked ? <Lock size={16} className="text-red-500" /> : <Zap size={16} />} Reagir
+                  {!masterView && myParticipant && reactions.total(myParticipant.id) > 1 && <span className="tabular-nums">{reactions.left(myParticipant.id)}/{reactions.total(myParticipant.id)}</span>}
                 </button>
               )}
               {emotePid && (

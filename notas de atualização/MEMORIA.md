@@ -534,3 +534,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - O buff é permanente e vale na ficha, nos testes e no combate (dano, cura, escudo, mitigação, invocações). Resistência aumenta o PV máximo e Intelecto o PE máximo. O PV/PE atual não sobe sozinho: usar o botão de restaurar.
 - A soma fica em characters.skill_bonuses, mantida por trigger; não editar à mão. Regras de leitura em src/lib/skills.ts.
 - Bônus de item continua valendo só nos testes de dados, não no combate (já era assim).
+
+## Beta 4.6.0 (rodar supabase/36_beta-4.6-reacoes-extras.sql)
+- Habilidades: efeito novo "Reações extras" (1 a 5 a mais por rodada, por 1 a 5 rodadas, contando a do uso; só para quem usa). Feito para a ultimate do Veigas (+3 por 2 rodadas), mas serve em qualquer habilidade.
+- Renova a cada rodada e não acumula; usar de novo renova a duração. Caído ou incapacitado continua sem reagir.
+- Na mesa, o botão Reagir mostra quantas restam (3/4) para quem tem o bônus. Sem o patch 36 o site segue com 1 reação por rodada.
