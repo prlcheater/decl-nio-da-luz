@@ -519,3 +519,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Setor pode ter mapa pronto e ainda fechado para jogadores: `liberado: false` em src/lib/setores.ts (o mestre entra, o jogador vê o aviso).
 - Base reaproveitável: scripts/mapas/base.cjs (desenho) + um arquivo por setor; posições em src/lib/mapas/<id>.json; registro em src/lib/setores.ts. Passo a passo em COMO-CRIAR-MAPA.md. Névoa aceita até 6 locais por setor.
 - Ícones refeitos: Estaleiro (nave sobre anel, no lugar do guindaste) e Perímetro Nulo (muro partido mais legível).
+
+## Beta 4.4.1 (sem SQL novo)
+- Navegador oculto para os jogadores (menu e link); o mestre continua vendo. Para reabrir: `NAVEGADOR_ABERTO = true` em src/lib/setores.ts.
+- Invocações no mapa de combate: só a peça de tabuleiro (Comum = peão, Especial = bispo, Suprema = rainha), sem bolinha e sem contorno, no gradiente do elemento do invocador, com sombra leve e brilho. Setinha em cima: azul aliada, vermelha inimiga; a mira segue a mesma cor. Quem pode mover não mudou.
+- O elemento do inimigo só é buscado se ele tiver invocação em campo.
+- Zona Morta: névoa mais densa e quase 2x mais rápida. Mapa da Terra: anéis dos setores 20% menores.

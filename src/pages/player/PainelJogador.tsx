@@ -4,13 +4,14 @@ import { BookOpenText, ChevronRight, Map as MapIcon, LogOut, Swords, UserRound, 
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
+import { NAVEGADOR_ABERTO } from '@/lib/setores'
 
 type Item = { to: string; label: string; desc: string; icon: LucideIcon; code: string; color: string }
 
 const ITEMS: Item[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8' },
   { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas da mesa.', icon: BookOpenText, code: '02', color: '#fbbf24' },
-  { to: '/player/navegador', label: 'Navegador', desc: 'Os destinos da jornada do Expresso.', icon: MapIcon, code: '03', color: '#67e8f9' },
+  ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Navegador', desc: 'Os destinos da jornada do Expresso.', icon: MapIcon, code: '03', color: '#67e8f9' }] : []),
 ]
 
 function Tile({ item }: { item: Item }) {

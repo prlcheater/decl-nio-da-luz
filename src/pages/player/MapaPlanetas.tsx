@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Pencil, X } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
@@ -9,7 +9,7 @@ import { ROADMAP } from '@/lib/gameData'
 import { TERRA_COAST, TERRA_CONTOURS } from '@/lib/terraMap'
 import { supabase } from '@/lib/supabase'
 
-import { SETORES } from '@/lib/setores'
+import { NAVEGADOR_ABERTO, SETORES } from '@/lib/setores'
 import FraseForm, { type Frase } from '@/components/mapa/FraseForm'
 
 // Mapa de dentro do setor, baixado só quando alguém abre a Terra.
@@ -35,13 +35,13 @@ type Region = {
   r: number
 }
 
-// Coordenadas no plano do mapa (Alasca projetado; Denali em 820,430; a Última Cidade fica um pouco a leste, no centro do continente).
+// `r` é o raio dos anéis. Coordenadas no plano do mapa (Alasca projetado; Denali em 820,430; a Última Cidade fica um pouco a leste, no centro do continente).
 const REGIONS: Region[] = [
-  { id: 'cidade', name: 'Última Cidade', color: '#e5e7eb', icon: 'cidade', x: 870, y: 410, r: 74 },
-  { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 770, y: 205, r: 62 },
-  { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 540, y: 420, r: 84 },
-  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1240, y: 450, r: 64 },
-  { id: 'meridiam', name: 'Complexo Meridiam', color: '#d6c4a1', icon: 'porto', x: 660, y: 680, r: 77 },
+  { id: 'cidade', name: 'Última Cidade', color: '#e5e7eb', icon: 'cidade', x: 870, y: 410, r: 59 },
+  { id: 'artefato', name: 'Limiar do Artefato', color: '#22d3ee', icon: 'lab', x: 770, y: 205, r: 50 },
+  { id: 'zona', name: 'Zona Morta Americana', color: '#4ade80', icon: 'ruina', x: 540, y: 420, r: 67 },
+  { id: 'nulo', name: 'Perímetro Nulo', color: '#a1a1aa', icon: 'escombros', x: 1240, y: 450, r: 51 },
+  { id: 'meridiam', name: 'Complexo Meridiam', color: '#d6c4a1', icon: 'porto', x: 660, y: 680, r: 62 },
 ]
 const LINKS: [string, string][] = [['cidade', 'artefato'], ['cidade', 'zona'], ['cidade', 'nulo'], ['cidade', 'meridiam'], ['artefato', 'nulo'], ['zona', 'meridiam']]
 const byId = (id: string) => REGIONS.find((r) => r.id === id)!
@@ -348,6 +348,7 @@ export default function MapaPlanetas() {
   }, [go, open])
 
   if (loading) return null
+  if (!isMestre && !NAVEGADOR_ABERTO) return <Navigate to="/player/painel" replace />
 
   return (
     <div className="character-sheet flex min-h-[calc(100svh-4.5rem)] flex-col px-4 py-8 sm:px-10">

@@ -19,7 +19,7 @@ import { FxRow, REACTION_NAME, effectLabel, elementInfo, type ParticipantFx } fr
 import { clamp01, type TokenRow } from '@/lib/vttTypes'
 import VttSetup from '@/components/vtt/VttSetup'
 import VttActionPanel, { type ParticleChip } from '@/components/vtt/VttActionPanel'
-import { VttToken, useLoadedImage } from '@/components/vtt/VttToken'
+import { VttPiece, VttToken, useLoadedImage } from '@/components/vtt/VttToken'
 import { SwapMenu, SwapPrompt, useTurnSwaps } from '@/components/vtt/VttTurnSwap'
 import VttMusic from '@/components/vtt/VttMusic'
 import { useVttData, type ActionLogRow } from '@/components/vtt/useVttData'
@@ -267,7 +267,7 @@ export default function Vtt() {
     else showResult(row.id, (row.result.effects as ActionEffect[] | undefined) ?? [], row.actor_participant_id)
   }, [showResult])
 
-  const { battle, patchBattle, broadcastMove, map, tokens: rawTokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects } = useVttData(!authLoading, onAction)
+  const { battle, patchBattle, broadcastMove, map, tokens: rawTokens, setTokens, participants, charactersById, instancesById, summonerElement, effects, reload, refreshVitals, refreshEffects } = useVttData(!authLoading, onAction)
 
   const { ref: containerRef, size } = useElementSize<HTMLDivElement>()
   // Fallback garante que o Stage nunca nasce 0x0 (evita o erro de drawImage).
@@ -347,7 +347,7 @@ export default function Vtt() {
     const out = new Map<string, Target>()
     for (const p of participants) {
       if (p.summoner_participant_id) {
-        out.set(p.id, { participantId: p.id, label: p.name, side: p.side, kind: 'summon', refId: p.id, portraitUrl: summonTokenUrl(p.summon_tier), hpCurrent: p.summon_hp ?? 0, hpMax: p.summon_hp_max ?? 1, resistance: 0 })
+        out.set(p.id, { participantId: p.id, label: p.name, side: p.side, kind: 'summon', refId: p.id, portraitUrl: summonTokenUrl(p.summon_tier, elementInfo(summonerElement[p.summoner_participant_id]).colors), hpCurrent: p.summon_hp ?? 0, hpMax: p.summon_hp_max ?? 1, resistance: 0 })
       } else if (p.character_id) {
         const c = charactersById[p.character_id]
         if (!c) continue
@@ -359,7 +359,7 @@ export default function Vtt() {
       }
     }
     return out
-  }, [participants, charactersById, instancesById])
+  }, [participants, charactersById, instancesById, summonerElement])
   targetsRef.current = targets
 
   // Marcas e partículas por participante, calculadas uma vez por mudança de efeitos.
@@ -849,7 +849,7 @@ export default function Vtt() {
   })()
   const ringOf = (participantId: string) => {
     const p = participantsById.get(participantId)
-    if (p?.summoner_participant_id) { const c = (SUMMON_ICON[p.summon_tier ?? 'comum'] ?? SUMMON_ICON.comum).color; return { color: c, glow: c } }
+    if (p?.summoner_participant_id) return p.side === 'inimigo' ? ENEMY_RING.elite : ALLY_RING
     const inst = p?.enemy_instance_id ? instancesById[p.enemy_instance_id] : null
     return inst ? (ENEMY_RING[inst.enemies.tier] ?? ENEMY_RING.comum) : ALLY_RING
   }
@@ -918,24 +918,22 @@ export default function Vtt() {
               const target = targets.get(t.participant_id)
               const participant = participantsById.get(t.participant_id)
               const inst = participant?.enemy_instance_id ? instancesById[participant.enemy_instance_id] : null
-              const summon = participant?.summoner_participant_id ? SUMMON_ICON[participant.summon_tier ?? 'comum'] ?? SUMMON_ICON.comum : null
               const ring = ringOf(t.participant_id)
-              return (
-                <VttToken
-                  key={t.id}
-                  participantId={t.participant_id}
-                  x={mapRect.x + t.x * mapRect.w}
-                  y={mapRect.y + t.y * mapRect.h}
-                  r={tokenRadius(mapRect.w, inst ? inst.enemies.tier : null) * (summon ? 0.75 : 1)}
-                  imageUrl={target?.portraitUrl ?? null}
-                  ringColor={ring.color}
-                  // Mestre move qualquer um a qualquer hora; jogador, só o próprio e na própria vez.
-                  draggable={masterView || (currentId === (participant?.summoner_participant_id ?? t.participant_id) && ownsParticipant(t.participant_id) && !controlsOf(t.participant_id).some((c) => BLOCKS_MOVE.has(c)))}
-                  onSelect={onTokenSelect}
-                  onDrag={onTokenDrag}
-                  onMove={onTokenMove}
-                />
-              )
+              const r = tokenRadius(mapRect.w, inst ? inst.enemies.tier : null)
+              const common = {
+                participantId: t.participant_id,
+                x: mapRect.x + t.x * mapRect.w,
+                y: mapRect.y + t.y * mapRect.h,
+                imageUrl: target?.portraitUrl ?? null,
+                // Mestre move qualquer um a qualquer hora; jogador, só o próprio e na própria vez.
+                draggable: masterView || (currentId === (participant?.summoner_participant_id ?? t.participant_id) && ownsParticipant(t.participant_id) && !controlsOf(t.participant_id).some((c) => BLOCKS_MOVE.has(c))),
+                onSelect: onTokenSelect,
+                onDrag: onTokenDrag,
+                onMove: onTokenMove,
+              }
+              return participant?.summoner_participant_id
+                ? <VttPiece key={t.id} {...common} r={r * 0.8} glow={elementInfo(summonerElement[participant.summoner_participant_id]).colors[0]} sideColor={ring.color} />
+                : <VttToken key={t.id} {...common} r={r} ringColor={ring.color} />
             })}
           </Layer>
         </Stage>

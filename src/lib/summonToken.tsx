@@ -1,19 +1,19 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SUMMON_ICON } from './abilityIcons'
 
-// 2.8: imagem do token de invocação (o ícone do nível sobre fundo escuro), como
-// data URL para o Konva. Gerada uma vez por nível.
+// Peça da invocação no gradiente do elemento de quem invocou, sem fundo, como
+// data URL. Gerada uma vez por nível e elemento; a sombra e o brilho entram no VttPiece.
 const cache = new Map<string, string>()
 
-export function summonTokenUrl(tier: string | null | undefined): string {
+export function summonTokenUrl(tier: string | null | undefined, colors: [string, string]): string {
   const key = tier && tier in SUMMON_ICON ? tier : 'comum'
-  const hit = cache.get(key)
+  const id = key + colors.join()
+  const hit = cache.get(id)
   if (hit) return hit
-  const { Icon, color } = SUMMON_ICON[key]
-  const inner = renderToStaticMarkup(<Icon size={76} color={color} />)
-    .replace('<svg ', '<svg x="26" y="26" ')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect width="128" height="128" fill="#0d0d14"/>${inner.includes('xmlns=') ? inner : inner.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')}</svg>`
+  const { Icon } = SUMMON_ICON[key]
+  const paths = renderToStaticMarkup(<Icon />).replace(/^<svg[^>]*>|<\/svg>$/g, '')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${colors[0]}"/><stop offset="1" stop-color="${colors[1]}"/></linearGradient></defs><g fill="url(#g)">${paths}</g></svg>`
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
-  cache.set(key, url)
+  cache.set(id, url)
   return url
 }

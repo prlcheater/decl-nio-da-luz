@@ -46,6 +46,8 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
   const [charactersById, setCharactersById] = useState<Record<string, CharacterData>>({})
   const [instancesById, setInstancesById] = useState<Record<string, EnemyInstanceData>>({})
   const [effects, setEffects] = useState<EffectRow[]>([])
+  // Elemento de quem tem invocação em campo (participante -> nome), para a cor da peça.
+  const [summonerElement, setSummonerElement] = useState<Record<string, string>>({})
   const [fullKey, setFullKey] = useState(0)
   const reload = useCallback(() => setFullKey((k) => k + 1), [])
 
@@ -88,15 +90,26 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
       const parts = (partRows as ParticipantRow[] | null) ?? []
       const chars = parts.map((p) => p.character_id).filter((v): v is string => !!v)
       const insts = parts.map((p) => p.enemy_instance_id).filter((v): v is string => !!v)
-      const [charRes, instRes] = await Promise.all([
+      // Só de quem invocou: o elemento de um inimigo sem invocação não vai para o jogador.
+      const owners = parts.filter((p) => parts.some((s) => s.summoner_participant_id === p.id))
+      const ownerChars = owners.map((p) => p.character_id).filter((v): v is string => !!v)
+      const ownerInsts = owners.map((p) => p.enemy_instance_id).filter((v): v is string => !!v)
+      const [charRes, instRes, charElRes, instElRes] = await Promise.all([
         chars.length ? supabase.from('characters').select('id, user_id, name, portrait_url, level, hp_current, ep_current, attack, resistance, agility, intellect, charisma').in('id', chars) : null,
         insts.length ? supabase.from('enemy_instances').select('id, enemy_id, status, hp_current, ep_current, enemies(name, portrait_url, tier, level, attack, resistance, agility, intellect, charisma)').in('id', insts) : null,
+        ownerChars.length ? supabase.from('characters').select('id, elements(name)').in('id', ownerChars) : null,
+        ownerInsts.length ? supabase.from('enemy_instances').select('id, enemies(elements(name))').in('id', ownerInsts) : null,
       ])
       if (!active) return
       idsRef.current = { chars, insts }
       setBattle(battleRow as BattleRow)
       setMap((mapRow as BattleMapRow | null) ?? null)
       setTokens((tokenRows as TokenRow[] | null) ?? [])
+      const elementOf = new Map<string, string | undefined>([
+        ...((charElRes?.data as unknown as { id: string; elements: { name: string } | null }[] | null) ?? []).map((c) => [c.id, c.elements?.name] as const),
+        ...((instElRes?.data as unknown as { id: string; enemies: { elements: { name: string } | null } | null }[] | null) ?? []).map((i) => [i.id, i.enemies?.elements?.name] as const),
+      ])
+      setSummonerElement(Object.fromEntries(owners.flatMap((p) => { const el = elementOf.get(p.character_id ?? p.enemy_instance_id ?? ''); return el ? [[p.id, el]] : [] })))
       setParticipants(parts)
       setEffects((effectRows as EffectRow[] | null) ?? [])
       setCharactersById(byId((charRes?.data as CharacterData[] | null) ?? []))
@@ -196,5 +209,5 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
 
   const patchBattle = useCallback((patch: Partial<BattleRow>) => setBattle((prev) => (prev ? { ...prev, ...patch } : prev)), [])
 
-  return { battle, patchBattle, broadcastMove, map, tokens, setTokens, participants, charactersById, instancesById, effects, reload, refreshVitals, refreshEffects }
+  return { battle, patchBattle, broadcastMove, map, tokens, setTokens, participants, charactersById, instancesById, summonerElement, effects, reload, refreshVitals, refreshEffects }
 }

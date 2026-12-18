@@ -6,6 +6,9 @@ import zona from '@/lib/mapas/zona.json'
 import zonaBig from '@/assets/mapas/zona.webp'
 import zonaSmall from '@/assets/mapas/zona-p.webp'
 
+/** false: o Navegador some do menu dos jogadores e não abre nem pelo link. O mestre sempre vê. */
+export const NAVEGADOR_ABERTO: boolean = false
+
 export type Spot = { x: number; y: number; open: number }
 export type Box = { x: number; y: number; w: number; h: number }
 export type Setor = {
