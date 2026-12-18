@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Pencil, X } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
@@ -9,10 +9,12 @@ import { ROADMAP } from '@/lib/gameData'
 import { TERRA_COAST, TERRA_CONTOURS } from '@/lib/terraMap'
 import { supabase } from '@/lib/supabase'
 
-// 4.3: mapa de dentro do setor, baixado só quando alguém entra.
-const SetorMapa = lazy(() => import('@/pages/player/SetorMapa'))
-// Setores que já têm mapa próprio.
-const COM_MAPA = ['zona']
+import { SETORES } from '@/lib/setores'
+import FraseForm, { type Frase } from '@/components/mapa/FraseForm'
+
+// Mapa de dentro do setor, baixado só quando alguém abre a Terra.
+const loadSetor = () => import('@/pages/player/SetorMapa')
+const SetorMapa = lazy(loadSetor)
 
 // 3.7: Mapa. Carrossel dos planetas (mesma mecânica das Lores) e, ao abrir a
 // Terra, o mapa planetário interativo. Por enquanto só o mestre vê; os outros
@@ -60,7 +62,7 @@ const ICONS: Record<Region['icon'], string[]> = {
   // Prédio com o topo partido e um anexo desabado.
   ruina: ['M3 21h18', 'M5 21v-13l2.5 2l2.5 -4l2 3l2 -2v14', 'M14 21v-6l3 1.5l2 -1.5v6', 'M8 13v.01', 'M11 13v.01', 'M8 17v.01', 'M11 17v.01'],
   // Muro rachado ao meio com escombros no chão.
-  escombros: ['M3 21h18', 'M4 21v-12h6l-1.5 3l2 2l-1 2.5l1.5 4.5', 'M20 21v-12h-5l1.5 3.5l-2 2l1.5 6.5', 'M4 13h3', 'M17 13h3', 'M4 17h4', 'M17 17h3', 'M12 19l1 -1l1 1'],
+  escombros: ['M3 21h18', 'M4 21v-10h5l-1.5 3.5l2.5 2.5l-1.5 4', 'M20 21v-14h-4.5l-1.5 4l2.5 3l-2 3l1 4', 'M4 15.5h3', 'M17 12h3', 'M17.5 16.5h2.5'],
   // Tabler anchor: porto.
   porto: ['M12 9v12m-8 -8a8 8 0 0 0 16 0m1 0h-2m-14 0h-2', 'M9 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'],
 }
@@ -77,8 +79,7 @@ function RegionIcon({ r, on }: { r: Region; on: boolean }) {
 }
 
 // 4.2: descrição + autor de cada setor, editáveis pelo mestre (tabela map_sectors).
-type SectorLore = { description: string; author: string }
-const DEFAULT_LORE: Record<string, SectorLore> = {
+const DEFAULT_LORE: Record<string, Frase> = {
   cidade: { description: 'Último baluarte da humanidade, lar do que restou dela. Pessoas comuns ainda tentam levar a vida normalmente e, apesar de toda a dor causada pela ambição da raça humana, seguem sorrindo...', author: 'Vladlena Altair' },
   artefato: { description: 'Uma base de pesquisas avançadas construída na era dourada da Terra. Aqui fomos celebrados por maravilhas da tecnologia e por avanços da medicina e da computação. Perdida há muito tempo, ela guarda um artefato singular para a humanidade.', author: 'Clóvis Bray' },
   meridiam: { description: 'Um dos projetos mais lindos já construídos pelas nações: um porto integrado a um cosmódromo de lançamento espacial. Um dos pontos de chegada e saída da Terra mais lindos que já contemplei.', author: 'Isla Mikhailovna' },
@@ -86,38 +87,22 @@ const DEFAULT_LORE: Record<string, SectorLore> = {
   nulo: { description: '', author: '' },
 }
 
-function SectorCard({ sel, index, lore, canEdit, onSave, onEnter, onClose }: { sel: Region; index: number; lore: SectorLore; canEdit: boolean; onSave: (l: SectorLore) => Promise<string | null>; onEnter?: () => void; onClose: () => void }) {
+/** Card dos setores em que ainda não dá para entrar. */
+function SectorCard({ sel, index, lore, canEdit, onSave, onClose }: { sel: Region; index: number; lore: Frase; canEdit: boolean; onSave: (l: Frase) => Promise<string | null>; onClose: () => void }) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(lore)
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  useEffect(() => { setDraft(lore); setEditing(false); setErr(null) }, [sel.id, lore])
-  const save = async () => { setBusy(true); const e = await onSave(draft); setBusy(false); if (e) setErr(e); else setEditing(false) }
   return (
-    <div key={sel.id} className="lore-open absolute bottom-24 left-7 right-7 border bg-neutral-950/95 p-5 sm:right-auto sm:w-96 md:bottom-auto md:top-[56%]" style={{ borderColor: sel.color + '66' }} role="dialog" aria-label={sel.name}>
+    <div key={sel.id} className="lore-open absolute bottom-6 left-7 right-7 max-h-[70dvh] overflow-y-auto border bg-neutral-950/95 p-5 sm:right-auto sm:w-[30rem]" style={{ borderColor: sel.color + '66' }} role="dialog" aria-label={sel.name}>
       <HudCorners color={sel.color} />
       <button onClick={onClose} aria-label="Fechar" className="absolute right-2 top-2 text-neutral-500 hover:text-white"><X size={16} /></button>
       <p className="font-mono text-[12px] tracking-[0.3em]" style={{ color: sel.color }}>SETOR {String(index + 1).padStart(2, '0')} / {String(REGIONS.length).padStart(2, '0')}</p>
       <p className="mt-1 font-title text-xl font-bold uppercase tracking-wider text-white">{sel.name}</p>
-      {editing ? (
-        <div className="mt-3 space-y-2">
-          <textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} rows={5} placeholder="Descrição do local"
-            className="w-full resize-y border border-neutral-700 bg-neutral-900 p-2 font-body text-sm text-neutral-200 outline-none focus:border-neutral-500" />
-          <input value={draft.author} onChange={(e) => setDraft({ ...draft, author: e.target.value })} placeholder="Autor da frase"
-            className="w-full border border-neutral-700 bg-neutral-900 p-2 font-body text-sm text-neutral-200 outline-none focus:border-neutral-500" />
-          {err && <p className="font-body text-xs text-red-400">{err}</p>}
-          <div className="flex justify-end gap-2">
-            <button onClick={() => { setDraft(lore); setEditing(false) }} className="px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-400 hover:text-white">Cancelar</button>
-            <button onClick={save} disabled={busy} className="border px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-white disabled:opacity-50" style={{ borderColor: sel.color + '99' }}>{busy ? 'Salvando…' : 'Salvar'}</button>
-          </div>
-        </div>
-      ) : (
+      {editing ? <FraseForm frase={lore} color={sel.color} onSave={onSave} onDone={() => setEditing(false)} /> : (
         <>
           {lore.description
             ? <p className="mt-3 font-body text-sm leading-relaxed text-neutral-300">“{lore.description}”</p>
             : <p className="mt-3 font-body text-sm italic text-neutral-600">Sem registros deste local.</p>}
           {lore.author && <p className="mt-2 text-right font-mono text-[12px] tracking-[0.2em]" style={{ color: sel.color }}>— {lore.author}</p>}
-          {onEnter && <button onClick={onEnter} className="mt-4 flex w-full items-center justify-center gap-1.5 border py-2 font-title text-sm font-bold text-white transition-colors hover:bg-white/10" style={{ borderColor: sel.color, background: sel.color + '1f' }}>Entrar no setor <ChevronRight size={16} /></button>}
+          <p className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3 font-body text-sm text-neutral-300"><Lock size={14} className="shrink-0" /> Exploração deste local indisponível no momento.</p>
           {canEdit && <button onClick={() => setEditing(true)} className="mt-3 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-500 hover:text-white"><Pencil size={12} /> Editar</button>}
         </>
       )}
@@ -131,8 +116,14 @@ function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean 
   const [picks, setPicks] = useState(0)
   const [inside, setInside] = useState<string | null>(null)
   const leave = useCallback(() => setInside(null), [])
-  const [lore, setLore] = useState<Record<string, SectorLore>>(DEFAULT_LORE)
-  const pick = (id: string) => { setSelected(id); setPicks((n) => n + 1) }
+  const [lore, setLore] = useState<Record<string, Frase>>(DEFAULT_LORE)
+  // Setor com mapa liberado abre direto; nos outros aparece o card com o aviso.
+  const pick = (id: string) => {
+    const setor = SETORES[id]
+    if (setor && (setor.liberado || isMestre)) { setSelected(null); setInside(id); return }
+    setSelected(id); setPicks((n) => n + 1)
+  }
+  useEffect(() => { void loadSetor() }, [])
 
   useEffect(() => {
     supabase.from('map_sectors').select('id, description, author').like('id', 'terra:%').then(({ data }) => {
@@ -140,7 +131,7 @@ function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean 
       setLore((prev) => { const next = { ...prev }; for (const row of data) next[row.id.slice(6)] = { description: row.description, author: row.author }; return next })
     })
   }, [])
-  const saveLore = async (id: string, l: SectorLore) => {
+  const saveLore = async (id: string, l: Frase) => {
     const { error } = await supabase.from('map_sectors').upsert({ id: 'terra:' + id, description: l.description.trim(), author: l.author.trim(), updated_at: new Date().toISOString() })
     if (error) return 'Não foi possível salvar. O patch 33 já rodou no Supabase?'
     setLore((prev) => ({ ...prev, [id]: { description: l.description.trim(), author: l.author.trim() } }))
@@ -277,8 +268,8 @@ function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean 
         ÓRBITA DA TERRA
       </div>
 
-      {sel && <SectorCard sel={sel} index={REGIONS.indexOf(sel)} lore={lore[sel.id] ?? { description: '', author: '' }} canEdit={isMestre} onSave={(l) => saveLore(sel.id, l)} onEnter={COM_MAPA.includes(sel.id) ? () => setInside(sel.id) : undefined} onClose={() => setSelected(null)} />}
-      {inside && <Suspense fallback={null}><SetorMapa sector={'terra:' + inside} name={byId(inside).name} color={byId(inside).color} isMestre={isMestre} onBack={leave} /></Suspense>}
+      {sel && <SectorCard key={sel.id} sel={sel} index={REGIONS.indexOf(sel)} lore={lore[sel.id] ?? { description: '', author: '' }} canEdit={isMestre} onSave={(l) => saveLore(sel.id, l)} onClose={() => setSelected(null)} />}
+      {inside && <Suspense fallback={null}><SetorMapa key={inside} sector={'terra:' + inside} setor={SETORES[inside]!} name={byId(inside).name} color={byId(inside).color} frase={lore[inside] ?? { description: '', author: '' }} onSaveFrase={(f) => saveLore(inside, f)} isMestre={isMestre} onBack={leave} /></Suspense>}
     </div>
   )
 }

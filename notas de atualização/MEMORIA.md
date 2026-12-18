@@ -513,3 +513,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 4.3.2 (rodar de novo o patch 34, só para corrigir o nome)
 - Zona Morta no estilo do mapa da Terra: fundo preto, linhas brancas, curvas de nível e sonar (anéis e pulso). Substitui a foto de satélite colorida; mesmo script.
 - Destino final passa a se chamar Estaleiro Orbital de Alura e fica em terra firme (anel de lançamento, hangares e naves), não na beira do mar. Locais mais afastados entre si.
+
+## Beta 4.4.0 (sem SQL novo)
+- Navegador: clicar num setor com mapa entra direto na exploração. A frase do setor e o autor ficam no canto superior esquerdo, sob o nome (mestre edita ali mesmo). Setor sem mapa mostra o card com a frase e "Exploração deste local indisponível no momento".
+- Setor pode ter mapa pronto e ainda fechado para jogadores: `liberado: false` em src/lib/setores.ts (o mestre entra, o jogador vê o aviso).
+- Base reaproveitável: scripts/mapas/base.cjs (desenho) + um arquivo por setor; posições em src/lib/mapas/<id>.json; registro em src/lib/setores.ts. Passo a passo em COMO-CRIAR-MAPA.md. Névoa aceita até 6 locais por setor.
+- Ícones refeitos: Estaleiro (nave sobre anel, no lugar do guindaste) e Perímetro Nulo (muro partido mais legível).

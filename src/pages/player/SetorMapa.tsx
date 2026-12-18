@@ -2,11 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ArrowLeft, Eye, EyeOff, MapPin, Pencil, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import HudCorners from '@/components/HudCorners'
-import { SPOTS, VIEW, WORLD } from '@/lib/zonaMap'
-import cityBig from '@/assets/mapas/zona-morta.webp'
-import citySmall from '@/assets/mapas/zona-morta-p.webp'
+import type { Setor, Spot } from '@/lib/setores'
+import FraseForm, { type Frase } from '@/components/mapa/FraseForm'
 
-// 4.3: mapa de dentro de um setor (piloto: Zona Morta Americana). A cidade fica
+// 4.3: mapa de dentro de um setor (configurado em src/lib/setores.ts). O lugar fica
 // sob a névoa; o mestre decide, local por local, o que a mesa já sabe:
 //   oculto → localizado (nome e ícone, névoa fechada) → explorado (névoa abre).
 // O jogador só recebe do banco o que já descobriu (map_places_visible).
@@ -27,7 +26,7 @@ const ICONS: Record<string, string[]> = {
   trem: ['M21 13c0 -3.87 -3.37 -7 -10 -7h-8', 'M3 15h16a2 2 0 0 0 2 -2', 'M3 6v5h17.5', 'M3 11v4', 'M8 11v-5', 'M13 11v-4.5', 'M3 19h18'],
   hospital: ['M3 21l18 0', 'M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16', 'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4', 'M10 9l4 0', 'M12 7l0 4'],
   comercio: ['M3 21l18 0', 'M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4', 'M5 21l0 -10.15', 'M19 21l0 -10.15', 'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4'],
-  estaleiro: ['M6 21h6', 'M9 21v-18l-6 6h18', 'M9 3l10 6', 'M17 9v4a2 2 0 1 1 -2 2'],
+  estaleiro: ['M12 2.5c2.3 2 3.3 4.6 3.3 7.3v5.2h-6.6v-5.2c0 -2.7 1 -5.3 3.3 -7.3', 'M8.7 11l-2.4 2.8v2.7l2.4 -1.5', 'M15.3 11l2.4 2.8v2.7l-2.4 -1.5', 'M12 8.5v.01', 'M3 17.5c1 2.4 4.6 4 9 4s8 -1.6 9 -4'],
   oculto: ['M10.585 10.587a2 2 0 0 0 2.829 2.828', 'M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87', 'M3 3l18 18'],
 }
 
@@ -64,15 +63,15 @@ function cloudTexture() {
 }
 
 /** Névoa com um buraco por local explorado. As nuvens andam só por transform. */
-function Fog({ places, box }: { places: Place[]; box: { s: number; ox: number; oy: number } }) {
+function Fog({ places, spots, box }: { places: Place[]; spots: Record<string, Spot>; box: { s: number; ox: number; oy: number } }) {
   const texture = useMemo(cloudTexture, [])
-  const holes = places.filter((p) => SPOTS[p.id])
+  const holes = places.filter((p) => spots[p.id])
   const mask = holes.map((p, i) => {
-    const s = SPOTS[p.id]
+    const s = spots[p.id]
     return `radial-gradient(circle at ${box.ox + s.x * box.s}px ${box.oy + s.y * box.s}px, transparent calc(var(--fog-${i}) * 0.5), #000 var(--fog-${i}))`
   }).join(', ')
   const style: Record<string, string> = { maskImage: mask, WebkitMaskImage: mask }
-  holes.forEach((p, i) => { style['--fog-' + i] = (p.status === 'explorado' ? SPOTS[p.id].open * box.s : 0) + 'px' })
+  holes.forEach((p, i) => { style['--fog-' + i] = (p.status === 'explorado' ? spots[p.id].open * box.s : 0) + 'px' })
   return (
     <div className="nevoa" style={style as CSSProperties} aria-hidden>
       <div className="nevoa-nuvem" style={{ backgroundImage: texture }} />
@@ -99,7 +98,7 @@ function PlaceCard({ place, index, total, color, isMestre, onStatus, onSave, onC
       <button onClick={onClose} aria-label="Fechar" className="absolute right-2 top-2 text-neutral-500 hover:text-white"><X size={16} /></button>
       <p className="font-mono text-[12px] tracking-[0.3em]" style={{ color }}>LOCAL {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</p>
       {draft ? (
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-2" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setDraft(null); setErr(null) } }}>
           <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-label="Nome do local" placeholder="Nome do local" className={field} />
           <textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} rows={5} aria-label="Descrição do local" placeholder="Descrição do local" className={field + ' resize-y'} />
           <input value={draft.author} onChange={(e) => setDraft({ ...draft, author: e.target.value })} aria-label="Autor da frase" placeholder="Autor da frase (opcional)" className={field} />
@@ -154,9 +153,12 @@ function wrap(text: string, max: number) {
   return lines
 }
 
-const viewBox = `${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`
-
-export default function SetorMapa({ sector, name, color, isMestre, onBack }: { sector: string; name: string; color: string; isMestre: boolean; onBack: () => void }) {
+export default function SetorMapa({ sector, setor, name, color, frase, onSaveFrase, isMestre, onBack }: {
+  sector: string; setor: Setor; name: string; color: string; frase: Frase; onSaveFrase: (f: Frase) => Promise<string | null>; isMestre: boolean; onBack: () => void
+}) {
+  const { view, world, spots } = setor
+  const viewBox = `${view.x} ${view.y} ${view.w} ${view.h}`
+  const [editing, setEditing] = useState(false)
   const [places, setPlaces] = useState<Place[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [hover, setHover] = useState<string | null>(null)
@@ -174,14 +176,14 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
     const { data, error } = await supabase.rpc('map_places_visible', { p_sector: sector })
     if (mine !== request.current) return
     if (error) { setFailed(true); return }
-    const rows = ((data as Place[] | null) ?? []).filter((p) => SPOTS[p.id])
+    const rows = ((data as Place[] | null) ?? []).filter((p) => spots[p.id])
     const before = known.current
     const fresh = before && !isMestre ? rows.find((p) => p.status !== 'oculto' && p.status !== before[p.id]) : undefined
     known.current = Object.fromEntries(rows.map((p) => [p.id, p.status]))
     if (fresh) setNews((fresh.status === 'explorado' ? 'Local explorado: ' : 'Local encontrado no mapa: ') + fresh.name)
     setFailed(false)
     setPlaces(rows)
-  }, [sector, isMestre])
+  }, [sector, spots, isMestre])
 
   // O aviso ao vivo não leva conteúdo: só manda cada tela buscar de novo o que pode ver.
   useEffect(() => {
@@ -205,14 +207,14 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
     const el = root.current
     if (!el) return
     const measure = () => {
-      const s = Math.min(el.clientWidth / VIEW.w, el.clientHeight / VIEW.h)
-      setBox({ s, ox: (el.clientWidth - VIEW.w * s) / 2 - VIEW.x * s, oy: (el.clientHeight - VIEW.h * s) / 2 - VIEW.y * s })
+      const s = Math.min(el.clientWidth / view.w, el.clientHeight / view.h)
+      setBox({ s, ox: (el.clientWidth - view.w * s) / 2 - view.x * s, oy: (el.clientHeight - view.h * s) / 2 - view.y * s })
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [view])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (selected) setSelected(null); else onBack() } }
@@ -238,16 +240,16 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
   return (
     <div ref={root} className="setor-mapa fixed inset-0 z-[101] overflow-hidden" role="dialog" aria-modal="true" aria-label={'Mapa do setor ' + name}>
       {box && (
-        <img src={cityBig} srcSet={`${citySmall} 1680w, ${cityBig} 3360w`} sizes={Math.round(WORLD.w * box.s) + 'px'} alt="" draggable={false} decoding="async"
+        <img src={setor.big} srcSet={`${setor.small} ${world.w * 0.75}w, ${setor.big} ${world.w * 1.5}w`} sizes={Math.round(world.w * box.s) + 'px'} alt="" draggable={false} decoding="async"
           onLoad={() => setReady(true)} className={'setor-foto absolute max-w-none ' + (ready ? 'opacity-100' : 'opacity-0')}
-          style={{ left: box.ox + WORLD.x * box.s, top: box.oy + WORLD.y * box.s, width: WORLD.w * box.s, height: WORLD.h * box.s }} />
+          style={{ left: box.ox + world.x * box.s, top: box.oy + world.y * box.s, width: world.w * box.s, height: world.h * box.s }} />
       )}
 
-      {box && <Fog places={list} box={box} />}
+      {box && <Fog places={list} spots={spots} box={box} />}
 
       {/* Sonar, como no mapa da Terra: anéis fixos e o pulso em camada própria. */}
       <svg viewBox={viewBox} overflow="visible" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-        <g transform={`translate(${VIEW.x + VIEW.w / 2} ${VIEW.y + VIEW.h / 2})`} fill="none" stroke="#d4d4d8">
+        <g transform={`translate(${view.x + view.w / 2} ${view.y + view.h / 2})`} fill="none" stroke="#d4d4d8">
           {[130, 260, 390, 520].map((r) => <circle key={r} r={r} strokeOpacity={0.12} />)}
           <circle r={325} strokeOpacity={0.16} strokeDasharray="1 7" />
           <path d="M-1200 0H1200M0 -900V900" strokeOpacity={0.08} />
@@ -259,7 +261,7 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
       <svg viewBox={viewBox} overflow="visible" className="pointer-events-none absolute inset-0 h-full w-full">
         <defs><radialGradient id="setor-sombra"><stop offset="0%" stopColor="#08090a" stopOpacity={0.8} /><stop offset="55%" stopColor="#08090a" stopOpacity={0.5} /><stop offset="100%" stopColor="#08090a" stopOpacity={0} /></radialGradient></defs>
         {list.map((p) => {
-          const s = SPOTS[p.id]
+          const s = spots[p.id]
           const on = focus === p.id
           const hidden = p.status === 'oculto'
           const c = hidden ? '#c4c8ca' : color
@@ -293,9 +295,16 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
 
       {/* HUD */}
       <div className="pointer-events-none absolute inset-3 border border-white/[0.08]" />
-      <div className="setor-titulo pointer-events-none absolute left-0 top-0 max-w-[70%] py-6 pl-5 pr-16 sm:pl-7">
+      <div className="setor-titulo pointer-events-none absolute left-0 top-0 w-full pb-10 pl-5 pr-5 pt-6 sm:w-[34rem] sm:pl-7 sm:pr-32">
         <p className="font-mono text-[12px] tracking-[0.3em] text-neutral-300">TERRA /// SETOR</p>
-        <h2 className="mt-1 font-title text-xl font-bold uppercase tracking-[0.1em] text-white sm:text-2xl">{name}</h2>
+        <h2 className="mt-1 pr-28 font-title text-xl font-bold uppercase tracking-[0.1em] text-white sm:whitespace-nowrap sm:pr-0 sm:text-2xl">{name}</h2>
+        {editing ? <div className="pointer-events-auto"><FraseForm frase={frase} color={color} onSave={onSaveFrase} onDone={() => setEditing(false)} /></div> : (
+          <>
+            {frase.description && <p className="mt-3 max-h-[26dvh] overflow-hidden whitespace-pre-line font-body text-[13px] leading-relaxed text-neutral-300 sm:text-sm">“{frase.description}”</p>}
+            {frase.author && <p className="mt-2 font-body text-[13px] text-neutral-400 sm:text-sm">— {frase.author}</p>}
+            {isMestre && <button onClick={() => setEditing(true)} className="pointer-events-auto mt-2 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-400 hover:text-white"><Pencil size={12} /> Editar frase</button>}
+          </>
+        )}
       </div>
       <button onClick={onBack} className="absolute right-5 top-6 flex items-center gap-1.5 border border-neutral-600 bg-neutral-950/80 px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-200 transition-colors hover:bg-neutral-900 hover:text-white sm:right-7">
         <ArrowLeft size={14} /> Terra
@@ -303,14 +312,14 @@ export default function SetorMapa({ sector, name, color, isMestre, onBack }: { s
 
       {failed && !places && (
         <div className="absolute left-1/2 top-1/2 w-72 -translate-x-1/2 -translate-y-1/2 border border-neutral-700 bg-neutral-950/95 p-5 text-center font-body text-sm text-neutral-300" role="alert">
-          <p>{isMestre ? 'Não foi possível carregar os locais. O patch 34 já rodou no Supabase?' : 'Não foi possível carregar os locais deste setor.'}</p>
+          <p>{isMestre ? 'Não foi possível carregar os locais. O patch SQL deste setor já rodou no Supabase?' : 'Não foi possível carregar os locais deste setor.'}</p>
           <button onClick={() => void load()} className="mt-3 border border-neutral-600 px-3 py-1.5 text-white hover:bg-white/5">Tentar de novo</button>
         </div>
       )}
       {places && list.length === 0 && <p className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-neutral-950/95 p-5 font-body text-sm text-neutral-300">Este setor ainda não foi mapeado.</p>}
 
       <p className="sr-only" aria-live="polite">{news}</p>
-      {news && <p aria-hidden className="lore-open pointer-events-none absolute inset-x-4 top-32 z-20 mx-auto w-fit border bg-neutral-950/95 px-5 py-3 text-center font-title text-sm font-bold text-white sm:top-8" style={{ borderColor: color }}>{news}</p>}
+      {news && <p aria-hidden className="lore-open pointer-events-none absolute inset-x-4 bottom-8 z-20 mx-auto w-fit sm:bottom-auto sm:top-8 border bg-neutral-950/95 px-5 py-3 text-center font-title text-sm font-bold text-white" style={{ borderColor: color }}>{news}</p>}
 
       {sel && <PlaceCard key={sel.id} place={sel} index={list.indexOf(sel)} total={list.length} color={color} isMestre={isMestre}
         onStatus={(status) => change(sel.id, { status })}
