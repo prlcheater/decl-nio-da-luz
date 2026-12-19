@@ -5,13 +5,17 @@ import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import NatalJogo from '@/components/natal/NatalJogo'
 import NatalSetup from '@/components/natal/NatalSetup'
-import type { Config, Estado, Jogador, Papel } from '@/lib/natal/motor'
+import type { Config, Jogador, Papel } from '@/lib/natal/motor'
+import { minhaAba, type Salvo } from '@/lib/natal/rede'
 
 interface Jogo { id: string; status: 'jogando' | 'fim'; jogadores: Jogador[]; config: Config; vencedor: Papel | null }
 /** Partida pronta para abrir: com as fotos e, no mestre, o estado salvo. */
-interface Aberta { id: string; jogadores: Jogador[]; config: Config; estado: Estado | null }
+interface Aberta { id: string; jogadores: Jogador[]; config: Config; estado: Salvo | null }
 
-/** Declínio do Natal: o mestre monta os times e abre; os jogadores entram sozinhos. */
+const lerSalvo = async (id: string) => ((await supabase.from('natal_estados').select('estado').eq('jogo_id', id).maybeSingle()).data as { estado: Salvo } | null)?.estado ?? null
+
+/** Declínio do Natal: o mestre monta os times e abre; os jogadores entram sozinhos.
+ *  Só o aparelho que abriu roda a partida; outra conta de mestre entra como jogador. */
 export default function Natal() {
   const { isMestre, loading, session } = useAuth()
   const navegar = useNavigate()
@@ -21,6 +25,8 @@ export default function Natal() {
   const [aberta, setAberta] = useState<Aberta | null>(null)
   const [teste, setTeste] = useState<{ n: number; jogadores: Jogador[]; config: Config } | null>(null)
   const atual = useRef<string | null>(null)
+  /** Partida que este aparelho roda. */
+  const [mandoEm, setMandoEm] = useState<string | null>(null)
 
   const ver = useCallback(async () => {
     const { data, error } = await supabase.from('natal_jogos').select('id, status, jogadores, config, vencedor').eq('status', 'jogando').limit(1)
@@ -39,11 +45,13 @@ export default function Natal() {
     atual.current = jogo.id
     const [fotos, salvo] = await Promise.all([
       supabase.rpc('natal_fotos', { p_jogo: jogo.id }),
-      isMestre ? supabase.from('natal_estados').select('estado').eq('jogo_id', jogo.id).maybeSingle() : null,
+      isMestre ? lerSalvo(jogo.id) : null,
     ])
     if (atual.current !== jogo.id) return
     const porId = new Map(((fotos.data as { id: string; foto: string | null }[] | null) ?? []).map((f) => [f.id, f.foto]))
-    setAberta({ id: jogo.id, config: jogo.config, jogadores: jogo.jogadores.map((j) => ({ ...j, foto: porId.get(j.id) ?? null })), estado: (salvo?.data as { estado: Estado } | null)?.estado ?? null })
+    // Recarregou a página de quem rodava: continua rodando.
+    if (salvo?.dono === minhaAba()) setMandoEm(jogo.id)
+    setAberta({ id: jogo.id, config: jogo.config, jogadores: jogo.jogadores.map((j) => ({ ...j, foto: porId.get(j.id) ?? null })), estado: salvo })
     setPronto(true)
   }, [isMestre])
 
@@ -57,6 +65,8 @@ export default function Natal() {
     return () => { void supabase.removeChannel(canal); document.removeEventListener('visibilitychange', voltou) }
   }, [loading, ver])
 
+  const largar = useCallback(() => setMandoEm(null), [])
+
   if (loading || !pronto) return null
 
   if (teste) {
@@ -64,20 +74,29 @@ export default function Natal() {
   }
 
   const abrir = async (times: Record<string, Papel>, minutos: number) => {
-    const { error } = await supabase.rpc('natal_comecar', { p_times: times, p_minutos: minutos })
+    const { data, error } = await supabase.rpc('natal_comecar', { p_times: times, p_minutos: minutos })
     if (error) return error.message || 'Não foi possível abrir a partida.'
+    setMandoEm(data as string)
     await ver()
     return null
   }
 
   if (aberta) {
-    const meu = aberta.jogadores.find((j) => j.controle === eu)?.id ?? null
+    const meus = aberta.jogadores.filter((j) => j.controle === eu).map((j) => j.id)
     const sair = () => { atual.current = null; setAberta(null) }
-    return isMestre
-      ? <NatalJogo key={aberta.id} jogadores={aberta.jogadores} config={aberta.config} modo={{ tipo: 'mestre', jogoId: aberta.id, estado: aberta.estado, meu }}
+    if (isMestre && mandoEm === aberta.id) {
+      return <NatalJogo key={aberta.id + ':mestre'} jogadores={aberta.jogadores} config={aberta.config} modo={{ tipo: 'mestre', jogoId: aberta.id, estado: aberta.estado, meus }}
+        aoPerder={largar}
         aoSair={() => { void supabase.from('natal_jogos').update({ status: 'fim' }).eq('id', aberta.id).eq('status', 'jogando').then(sair) }}
         aoRepetir={() => { void abrir(Object.fromEntries(aberta.jogadores.map((j) => [j.id, j.papel])), aberta.config.minutos) }} />
-      : <NatalJogo key={aberta.id} jogadores={aberta.jogadores} config={aberta.config} modo={{ tipo: 'jogador', jogoId: aberta.id, meu }} aoSair={() => navegar('/player')} />
+    }
+    const assumir = async () => {
+      const estado = await lerSalvo(aberta.id)
+      setAberta((a) => (a?.id === aberta.id ? { ...a, estado } : a))
+      setMandoEm(aberta.id)
+    }
+    return <NatalJogo key={aberta.id} jogadores={aberta.jogadores} config={aberta.config} modo={{ tipo: 'jogador', jogoId: aberta.id, meus }}
+      aoSair={() => navegar(isMestre ? '/player/mestre' : '/player')} aoAssumir={isMestre ? () => { void assumir() } : undefined} />
   }
 
   if (isMestre) return <NatalSetup online={online} aoComecar={abrir} aoTestar={(jogadores, minutos) => setTeste({ n: 1, jogadores, config: { minutos } })} />

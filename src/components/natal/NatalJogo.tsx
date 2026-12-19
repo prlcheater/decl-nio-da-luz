@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as Toque } from 'react'
 import { BellRing, Drumstick, Eye, EyeOff, Gift, Heater, LightbulbOff, Power, Star, type LucideIcon } from 'lucide-react'
 import { ALAS, ALTURA, CASA, LARGURA, LISTA_OBJETIVOS, NOME_ALA, type Objetivo } from '@/lib/natal/mapa'
-import { Partida, type Config, type Estado, type Jogador, type Ordem } from '@/lib/natal/motor'
-import { ligarJogador, ligarLocal, ligarMestre, type Ligacao } from '@/lib/natal/rede'
+import { Partida, type Config, type Jogador, type Ordem } from '@/lib/natal/motor'
+import { ligarJogador, ligarLocal, ligarMestre, type Ligacao, type Salvo } from '@/lib/natal/rede'
 import { COR_ALA, desenharMinimapa, desenharQuadro, pintarCenario, pontoNoMinimapa, type Cena } from '@/lib/natal/desenho'
 
 function Rena({ size = 18, className }: { size?: number; className?: string }) {
@@ -26,12 +26,15 @@ const TECLAS: Record<string, [number, number]> = {
 const PAINEL = 'bg-[#0b1020]/85'
 
 /** local: um aparelho controla todos. mestre: roda a partida e manda para os outros.
- *  jogador: controla só `meu`; sem personagem na partida, assiste ao mapa inteiro. */
-export type Modo = { tipo: 'local' } | { tipo: 'mestre'; jogoId: string; estado: Estado | null; meu: string | null } | { tipo: 'jogador'; jogoId: string; meu: string | null }
+ *  jogador: controla só as fichas da conta (`meus`); sem nenhuma, assiste ao mapa inteiro.
+ *  Uma segunda conta de mestre também entra como jogador. */
+export type Modo = { tipo: 'local' } | { tipo: 'mestre'; jogoId: string; estado: Salvo | null; meus: string[] } | { tipo: 'jogador'; jogoId: string; meus: string[] }
+/** Sem contato por este tempo, outra conta de mestre pode assumir a partida (ms). */
+const ASSUMIR_APOS = 6000
 /** Espera antes de insistir numa direção que o jogo não aceitou (ms). */
 const REPETIR_ORDEM = 200
 
-export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir }: { jogadores: Jogador[]; config: Config; modo: Modo; aoSair: () => void; aoRepetir?: () => void }) {
+export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, aoPerder, aoAssumir }: { jogadores: Jogador[]; config: Config; modo: Modo; aoSair: () => void; aoRepetir?: () => void; aoPerder?: () => void; aoAssumir?: () => void }) {
   const manda = modo.tipo !== 'jogador'
   const tela = useRef<HTMLCanvasElement>(null)
   const mini = useRef<HTMLCanvasElement>(null)
@@ -44,19 +47,22 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir }
   }, [])
   const ligacao = useRef<Ligacao | null>(null)
   const ordenar = useRef<(o: Ordem) => void>(() => {})
-  const plateia = modo.tipo === 'jogador' && !modo.meu
-  const [quemId, setQuemId] = useState((modo.tipo !== 'local' && modo.meu) || jogadores[0].id)
+  const meus = modo.tipo === 'local' ? [] : modo.meus
+  const plateia = modo.tipo === 'jogador' && !meus.length
+  const [quemId, setQuemId] = useState(meus[0] ?? jogadores[0].id)
   const [tudo, setTudo] = useState(plateia)
   const [miniGrande, setMiniGrande] = useState(false)
   const [luzes, setLuzes] = useState(false)
   const [saindo, setSaindo] = useState(false)
   const [, atualizar] = useReducer((n: number) => n + 1, 0)
+  // O mestre que roda a partida controla todos; quem tem mais de uma ficha nela troca entre as suas.
+  const controlo = (j: { id: string }) => manda || meus.includes(j.id)
   const visto = useRef({ quemId, tudo })
   visto.current = { quemId, tudo }
   const cena = useRef<Cena | null>(null)
 
   useEffect(() => {
-    const rede = ligacao.current = modo.tipo === 'local' ? ligarLocal(partida) : modo.tipo === 'mestre' ? ligarMestre(partida, modo.jogoId) : ligarJogador(partida, modo.jogoId, modo.meu)
+    const rede = ligacao.current = modo.tipo === 'local' ? ligarLocal(partida) : modo.tipo === 'mestre' ? ligarMestre(partida, modo.jogoId, modo.estado?.desde) : ligarJogador(partida, modo.jogoId, modo.meus)
     // Direção mandada por último, para só mandar de novo quando muda.
     let direcao = '', ordenadoEm = 0, travado = false
     ordenar.current = (o) => {
@@ -110,7 +116,7 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir }
       const f = primeira ? 1 : 1 - Math.exp(-dt / 110)
       primeira = false
       cam.x += (ax - cam.x) * f; cam.y += (ay - cam.y) * f; cam.zoom += (zoom - cam.zoom) * f
-      desenharQuadro(c, canvas.width, canvas.height, dpr, atual, agora / 1000)
+      if (canvas.width && canvas.height) desenharQuadro(c, canvas.width, canvas.height, dpr, atual, agora / 1000)
       // O resto da tela não precisa de 60 quadros.
       if (agora - hud > 120) { hud = agora; desenharMinimapa(cm, m.width, m.height, partida, atual.quem, agora / 1000); atualizar() }
     }
@@ -122,7 +128,7 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir }
       if (TECLAS[k]) { teclas.add(k); e.preventDefault() }
       else if (e.repeat) return
       else if (k === 'e') { const a = partida.acoes(id).find((x) => !x.motivo); if (a) ordenar.current({ q: id, t: 'fazer', tipo: a.tipo, alvo: a.alvo }) }
-      else if (manda && /^[1-9]$/.test(k)) { const j = partida.tokens[Number(k) - 1]; if (j) trocar.current(j.id) }
+      else if (/^[1-9]$/.test(k)) { const j = partida.tokens.filter(controlo)[Number(k) - 1]; if (j) trocar.current(j.id) }
     }
     const sobe = (e: KeyboardEvent) => teclas.delete(e.key.toLowerCase())
     const solta = () => teclas.clear()
@@ -165,6 +171,13 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir }
   const sono = plateia ? 0 : partida.sono(quem)
   const esperando = !!ligacao.current?.esperando(), substituida = !!ligacao.current?.substituida()
   const online = ligacao.current?.conectados()
+  // Outro mestre assumiu: este aparelho volta para a partida como jogador.
+  useEffect(() => { if (substituida) aoPerder?.() }, [substituida, aoPerder])
+  // Conta o silêncio aqui, para a primeira conexão não parecer abandono.
+  const calado = useRef(0)
+  if (!esperando) calado.current = 0
+  else if (!calado.current) calado.current = performance.now()
+  const podeAssumir = !!aoAssumir && esperando && performance.now() - calado.current > ASSUMIR_APOS
   const recado = plateia ? 'Você está assistindo.'
     : quem.fora?.tipo === 'preso' ? `Preso no embrulho. Foge em ${segundos(quem.fora.ate)} s, ou antes com ajuda.`
     : quem.fora?.tipo === 'cochilo' ? `Cochilou de tanto vigiar. Acorda em ${segundos(quem.fora.ate)} s`
@@ -180,7 +193,7 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir }
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
         <div className="pointer-events-auto flex max-h-[55vh] flex-col gap-1.5 overflow-y-auto">
-          {manda && partida.tokens.map((j, i) => (
+          {(manda || meus.length > 1) && partida.tokens.filter(controlo).map((j, i) => (
             <button key={j.id} onClick={() => trocar.current(j.id)} title={`${j.nome} (tecla ${i + 1})`} aria-pressed={j.id === quemId}
               className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-1 transition-opacity md:pr-3 ${PAINEL} ${j.id === quemId ? '' : 'opacity-55 hover:opacity-100'}`}>
               <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full" style={{ background: j.papel === 'grinch' ? '#1f5a3a' : '#7c2433' }}>
@@ -270,9 +283,12 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir }
         </div>
       )}
 
-      {(esperando || substituida) && !partida.vencedor && (
+      {esperando && !partida.vencedor && (
         <div className="absolute inset-x-0 top-1/3 z-10 grid place-items-center p-6">
-          <p className="rounded-lg bg-[#060914]/90 px-6 py-4 text-center text-sm">{substituida ? 'A partida foi aberta em outra aba. Continue por lá.' : 'Conectando com o mestre…'}</p>
+          <div className="rounded-lg bg-[#060914]/90 px-6 py-4 text-center text-sm">
+            <p>{podeAssumir ? 'O aparelho que abriu a partida não responde.' : 'Conectando com o mestre…'}</p>
+            {podeAssumir && <button onClick={aoAssumir} className="mt-3 min-h-11 rounded-lg bg-[#c22a40] px-5 font-title text-sm font-semibold">Continuar a partida por aqui</button>}
+          </div>
         </div>
       )}
 

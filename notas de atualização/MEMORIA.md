@@ -639,3 +639,10 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - 12 esconderijos que ninguém abre (até 20 s, só sem ninguém olhando), disfarce de rena por 15 s, Grinch preso foge em 30 s e ajudante parado 15 s perto de um objetivo intacto cochila 5 s.
 - Código: motor refeito em src/lib/natal/motor.ts, rede em rede.ts, preparação em src/components/natal/NatalSetup.tsx. Testes: motor.test.ts, atraso.test.ts e tests/natal-sql-5.2.mjs.
 - Falta: testar em celulares de verdade com o Realtime e ajustar os tempos depois de uma partida de 2 contra 5.
+
+## Beta 5.2.1 (sem SQL novo)
+
+- Declínio do Natal com mais de uma conta de mestre (Veigas e Aurora): só o aparelho que abriu a partida roda ela. Outra conta de mestre entra como jogador, com a própria ficha. Antes as duas disputavam e uma travava em "aberta em outra aba".
+- Quem está rodando fica anotado em natal_estados (dono e desde, dentro do estado). Recarregar a página mantém o comando.
+- Se esse aparelho sumir por 6 s, outra conta de mestre vê "Continuar a partida por aqui" e retoma do último estado salvo (até 3 s antes). Se o primeiro voltar, entra como jogador.
+- Conta com mais de uma ficha na partida troca entre as suas.

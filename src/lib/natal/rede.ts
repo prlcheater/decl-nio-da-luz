@@ -1,5 +1,6 @@
-// Ligação do Declínio do Natal pelo Realtime. O mestre roda a partida e manda retratos;
-// os jogadores mandam ordens. São dois canais: no das ordens só o mestre escuta, e o
+// Ligação do Declínio do Natal pelo Realtime. Um aparelho de mestre roda a partida e manda
+// retratos; os outros (jogadores ou outras contas de mestre) só jogam nela.
+// Quem joga manda ordens. São dois canais: no das ordens só o mestre escuta, e o
 // jogador escreve nele por HTTP, para uma ordem não virar sete mensagens.
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
@@ -16,13 +17,27 @@ export interface Ligacao {
   quadro(agora: number): void
   /** Falta contato com o mestre? */
   esperando(): boolean
-  /** Outra aba do mestre assumiu a partida. */
+  /** Outro aparelho de mestre assumiu a partida. */
   substituida(): boolean
   conectados(): Set<string>
   fechar(): void
 }
 
 const NINGUEM = new Set<string>()
+
+/** Cópia da partida no banco, com o aparelho que está rodando ela. */
+export type Salvo = Estado & { dono?: string; desde?: number }
+
+/** Identidade desta aba. Sobrevive a recarregar a página, mas não passa para outra aba. */
+export function minhaAba(): string {
+  const CHAVE = 'dl-natal-aba'
+  try {
+    const id = sessionStorage.getItem(CHAVE) ?? crypto.randomUUID()
+    sessionStorage.setItem(CHAVE, id)
+    return id
+  } catch { return (semArmazenamento ??= crypto.randomUUID()) }
+}
+let semArmazenamento: string | undefined
 
 /** Teste sozinho: nada sai do aparelho. */
 export function ligarLocal(partida: Partida): Ligacao {
@@ -34,8 +49,9 @@ export function ligarLocal(partida: Partida): Ligacao {
   }
 }
 
-export function ligarMestre(partida: Partida, jogoId: string): Ligacao {
-  const desde = Date.now()
+/** `anterior`: marca de quem rodava a partida até agora; a nova é sempre maior, mesmo com relógios diferentes. */
+export function ligarMestre(partida: Partida, jogoId: string, anterior = 0): Ligacao {
+  const desde = Math.max(Date.now(), anterior + 1), dono = minhaAba()
   let antes = performance.now(), enviado = 0, salvo = 0, marca = '', sujo = true, perdeu = false, encerrou = false, ligado = false
   let online = NINGUEM
   const canal = supabase.channel('natal:' + jogoId, { config: { broadcast: { self: false }, presence: { key: 'mestre' } } })
@@ -47,7 +63,7 @@ export function ligarMestre(partida: Partida, jogoId: string): Ligacao {
     .on('broadcast', { event: 'o' }, ({ payload }) => { if (!perdeu) { partida.ordem(payload as Ordem); sujo = true } })
     .subscribe()
 
-  const salvar = () => supabase.from('natal_estados').upsert({ jogo_id: jogoId, estado: partida.retrato(), updated_at: new Date().toISOString() }).then(() => {})
+  const salvar = () => supabase.from('natal_estados').upsert({ jogo_id: jogoId, estado: { ...partida.retrato(), dono, desde } satisfies Salvo, updated_at: new Date().toISOString() }).then(() => {})
   const quadro = (agora: number) => {
     if (perdeu) return
     partida.avancar(partida.agora + Math.max(0, Math.min(agora - antes, 3000)))
@@ -82,7 +98,9 @@ export function ligarMestre(partida: Partida, jogoId: string): Ligacao {
   }
 }
 
-export function ligarJogador(partida: Partida, jogoId: string, meu: string | null): Ligacao {
+/** `meus`: fichas desta conta na partida. Quase sempre uma só; a primeira começa na mão. */
+export function ligarJogador(partida: Partida, jogoId: string, meus: string[]): Ligacao {
+  let meu = meus[0] ?? null
   let antes = performance.now(), visto = -Infinity, seq = 0, acesso = ''
   const canal: RealtimeChannel = supabase.channel('natal:' + jogoId, { config: { broadcast: { self: false }, presence: { key: meu ?? 'plateia' } } })
   canal
@@ -99,7 +117,8 @@ export function ligarJogador(partida: Partida, jogoId: string, meu: string | nul
   return {
     ordenar: (o) => {
       const t = partida.token(o.q)
-      if (!t || o.q !== meu || esperando()) return
+      if (!t || !meus.includes(o.q) || esperando()) return
+      meu = o.q
       seq = Math.max(Date.now(), seq + 1)
       const corpo: Ordem = { ...o, s: seq, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10 }
       // O movimento começa aqui na hora; as ações esperam a resposta do mestre.
