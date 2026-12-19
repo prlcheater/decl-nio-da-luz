@@ -41,6 +41,7 @@ import GlowCard from '@/components/GlowCard'
 import DadosPanel from '@/components/DadosPanel'
 import ImageCropModal from '@/components/ImageCropModal'
 import { ELEMENTS, CLASSES, GRADIENT_COLORS } from '@/lib/gameData'
+import { ownColors, sheetColors } from '@/lib/sheetColors'
 import {
   MAX_LEVEL,
   calculateEpMax,
@@ -290,7 +291,7 @@ export default function MinhaFicha() {
   }
 
   const element = ELEMENTS.find((el) => el.name === character.elements?.name)
-  const elementGradient = element?.gradient ?? [GRADIENT_COLORS[0], GRADIENT_COLORS[2]]
+  const elementGradient = sheetColors(character.name, character.elements?.name, [GRADIENT_COLORS[0], GRADIENT_COLORS[2]])
   const classEntry = CLASSES.find((c) => c.name === character.classes?.name)
 
   const canAct = isMestre || session?.user.id === character.user_id
@@ -879,7 +880,7 @@ function HeaderCard({
 
   return (
     <Reveal trigger="mount" delay={60} className="mt-3">
-      <GlowCard contentClassName="p-4 sm:p-6">
+      <GlowCard gradient={ownColors(character.name) ?? undefined} contentClassName="p-4 sm:p-6">
         <div className="grid grid-cols-[64px_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[96px_minmax(0,1fr)]">
           <div className="relative h-16 w-16 sm:h-24 sm:w-24">
             <div className="h-full w-full overflow-hidden rounded-2xl border border-neutral-600 bg-neutral-900">

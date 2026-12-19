@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import { elementInfo } from '@/components/vtt/VttFx'
+import { ownColors } from '@/lib/sheetColors'
 
 // 3.3: Lores do Verso. As lores das fichas dos jogadores num carrossel (só
 // transform/opacity animam); tocar no card do centro abre a história inteira.
@@ -31,7 +32,7 @@ const isFresh = (l: Lore) => isToday(l.lore_updated_at) && !l.mine && readSeen()
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
 function Portrait({ lore, size }: { lore: Lore; size: number }) {
-  const [a, b] = elementInfo(lore.element).colors
+  const [a, b] = ownColors(lore.name) ?? elementInfo(lore.element).colors
   return (
     <span className="relative block shrink-0 rounded-full p-[2px]" style={{ width: size, height: size, background: `linear-gradient(135deg, ${a}, ${b})` }}>
       <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-950 font-title font-bold text-neutral-300">
@@ -53,7 +54,7 @@ function UpdatedBadge() {
 
 function LoreCard({ lore, active, onClick }: { lore: Lore; active: boolean; onClick: () => void }) {
   const info = elementInfo(lore.element)
-  const [a, b] = info.colors
+  const [a, b] = ownColors(lore.name) ?? info.colors
   const Icon = info.icon
   const style: CSSProperties & Record<'--glow', string> = {
     '--glow': a,
@@ -82,7 +83,7 @@ function LoreCard({ lore, active, onClick }: { lore: Lore; active: boolean; onCl
 
 function LoreModal({ lore, onClose }: { lore: Lore; onClose: () => void }) {
   const info = elementInfo(lore.element)
-  const [a, b] = info.colors
+  const [a, b] = ownColors(lore.name) ?? info.colors
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)

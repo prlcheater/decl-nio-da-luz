@@ -15,6 +15,7 @@ import { supabase } from '@/lib/supabase'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, damageSeverity, resolveTest } from '@/lib/diceEngine'
 import { AREAS } from '@/lib/abilityDefinition'
 import { SUMMON_ICON } from '@/lib/abilityIcons'
+import { sheetColors } from '@/lib/sheetColors'
 import { summonTokenUrl } from '@/lib/summonToken'
 import { FxRow, REACTION_NAME, effectDuration, effectLabel, elementInfo, type ParticipantFx } from '@/components/vtt/VttFx'
 import { clamp01, type TokenRow } from '@/lib/vttTypes'
@@ -536,15 +537,18 @@ export default function Vtt() {
     const p = participantsById.get(actorId)
     if (!p) return
     const fallback = targets.get(actorId)?.portraitUrl ?? null
-    const color = p.side === 'inimigo' ? '#ef4444' : '#a78bfa'
-    const open = (imageUrl: string | null) => setUlt({ id: key, name: p.name, ability: abilityName, imageUrl, color })
+    const base: [string, string] = p.side === 'inimigo' ? ['#ef4444', '#7f1d1d'] : ['#a78bfa', '#5b21b6']
+    const open = (imageUrl: string | null, element?: string) => setUlt({ id: key, name: p.name, ability: abilityName, imageUrl, colors: sheetColors(p.character_id ? p.name : null, element, base) })
     // Skill Cut-in escolhido na ficha (personagem, NPC ou inimigo); sem ele, o retrato.
     const enemyId = p.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemy_id ?? null : null
     const query = p.character_id
-      ? supabase.from('characters').select('ult_image_url').eq('id', p.character_id).maybeSingle()
-      : enemyId ? supabase.from('enemies').select('ult_image_url').eq('id', enemyId).maybeSingle() : null
+      ? supabase.from('characters').select('ult_image_url, elements(name)').eq('id', p.character_id).maybeSingle()
+      : enemyId ? supabase.from('enemies').select('ult_image_url, elements(name)').eq('id', enemyId).maybeSingle() : null
     if (!query) { open(fallback); return }
-    void query.then(({ data, error }) => open((!error && (data as { ult_image_url: string | null } | null)?.ult_image_url) || fallback))
+    void query.then(({ data }) => {
+      const row = data as unknown as { ult_image_url: string | null; elements: { name: string } | null } | null
+      open(row?.ult_image_url || fallback, row?.elements?.name)
+    })
   }
   const closeUlt = useCallback(() => setUlt(null), [])
   const pendingSwaps = swaps.filter((s) => s.status === 'pending')

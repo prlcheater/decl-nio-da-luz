@@ -316,24 +316,43 @@ export function useEmotes(battleId: string | null) {
 }
 
 // ---------- 3.5: cinemática da Ultimate (Suprema) ----------
-export type UltShow = { id: string; name: string; ability: string; imageUrl: string | null; color: string }
+export type UltShow = { id: string; name: string; ability: string; imageUrl: string | null; colors: [string, string] }
 
-/** Arte do personagem entra pelo canto, o fundo escurece e o nome da ultimate aparece. */
+// Faixas do glitch: [topo %, altura px, esquerda %, largura %, atraso s, clara]. Fixas, para não sortear a cada render.
+const SLICES: [number, number, number, number, number, boolean][] = [
+  [6, 3, 8, 34, 0.2, true], [17, 10, 46, 30, 0.34, false], [31, 2, 24, 52, 0.26, true], [48, 14, 4, 22, 0.42, false],
+  [63, 3, 58, 36, 0.3, true], [76, 9, 18, 28, 0.38, false], [91, 2, 40, 44, 0.22, true],
+]
+
+/** Arte entra pelo canto e o nome da ultimate aparece sobre uma faixa na cor da ficha, com glitch curto na entrada e na saída. */
 export function UltCinematic({ ult, onDone }: { ult: UltShow; onDone: () => void }) {
   useEffect(() => {
     const t = setTimeout(onDone, 2600)
     return () => clearTimeout(t)
   }, [ult.id, onDone])
+  const [a, b] = ult.colors
   return (
     <div className="vtt-ult pointer-events-none fixed inset-0 z-[82] overflow-hidden" aria-live="polite">
       <div className="vtt-ult-dim absolute inset-0 bg-black/55" />
-      <div className="vtt-ult-band absolute inset-x-0 top-1/2 h-40 -translate-y-1/2 short:h-28" style={{ background: `linear-gradient(90deg, transparent, ${ult.color}55 40%, ${ult.color}88 70%, transparent)` }} />
+      <div className="vtt-ult-band absolute inset-x-0 top-1/2 h-48 -translate-y-1/2 short:h-32">
+        <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${a}26, ${a}99 45%, ${b}cc 80%, ${b}55), #08080acc` }} />
+        <div className="vtt-ult-scan absolute inset-0" />
+        <div className="absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${a} 20%, #fff 60%, transparent)` }} />
+        <div className="absolute inset-x-0 bottom-0 h-px" style={{ background: `linear-gradient(90deg, transparent, #fff 35%, ${a} 80%, transparent)` }} />
+        {SLICES.map(([top, height, left, width, delay, light]) => (
+          <span key={top} className="vtt-ult-slice absolute" style={{ top: top + '%', height, left: left + '%', width: width + '%', animationDelay: delay + 's', background: light ? '#ffffffcc' : a }} />
+        ))}
+      </div>
       {ult.imageUrl && (
         <img src={ult.imageUrl} alt="" className="vtt-ult-art absolute bottom-0 right-[4%] h-[78%] max-w-[55%] object-contain object-bottom drop-shadow-[0_0_30px_rgba(0,0,0,0.8)]" />
       )}
-      <div className="vtt-ult-text absolute left-[6%] top-1/2 -translate-y-1/2">
+      <div className="vtt-ult-text absolute left-[6%] top-1/2 max-w-[58%] -translate-y-1/2">
         <p className="font-body text-sm font-semibold uppercase tracking-[0.3em] text-neutral-200 short:text-xs">{ult.name}</p>
-        <p className="font-title text-5xl font-black uppercase italic leading-none text-white short:text-3xl" style={{ textShadow: `0 0 24px ${ult.color}` }}>{ult.ability}</p>
+        <p className="relative mt-1 font-body text-5xl uppercase leading-none text-white short:text-3xl max-sm:text-3xl" style={{ textShadow: `0 2px 10px #000000b3, 0 0 26px ${a}` }}>
+          {ult.ability}
+          <span className="vtt-ult-ghost absolute inset-0" style={{ color: a }} aria-hidden>{ult.ability}</span>
+          <span className="vtt-ult-ghost vtt-ult-ghost-2 absolute inset-0" aria-hidden>{ult.ability}</span>
+        </p>
       </div>
     </div>
   )

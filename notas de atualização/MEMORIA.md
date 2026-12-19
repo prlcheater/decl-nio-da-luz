@@ -609,3 +609,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Esquiva por Agilidade removida: o golpe causa sempre o dano cheio. O resto do combate não mudou.
 - O deploy não depende do patch, mas a esquiva só some de verdade depois dele.
 - Teste: tests/combat-sql-5.0.3.mjs.
+
+## Beta 5.0.4 (sem SQL novo)
+
+- Cinemática da ultimate: faixa de fundo na cor da ficha (gradiente do elemento; inimigos também), nome da habilidade em Syne e glitch curto na entrada e na saída.
+- Cor própria de ficha em src/lib/sheetColors.ts, pelo primeiro nome do personagem. Veigas: vermelho escarlate na ficha, nas Lores e na ultimate. Ícones de habilidade, marcas e invocações seguem a cor do elemento.
+- Especial de Natal combinado (ainda não construído): plano e mapa em "notas de atualização/natal/".
