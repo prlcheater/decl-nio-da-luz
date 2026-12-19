@@ -53,8 +53,7 @@ export type ActionEffect = {
   hp_before?: number
   barrier_source?: string | null
   source?: string | null
-  /** 4.9: esquivou (metade do dano) e resistiu ao controle. */
-  dodged?: boolean
+  /** 4.9: resistiu ao controle. */
   resisted?: boolean
   /** 4.9: tentativa de se soltar (kind = 'soltar'). */
   roll?: number

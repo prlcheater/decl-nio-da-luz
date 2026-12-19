@@ -225,7 +225,6 @@ export default function Vtt() {
           const cur = damage.get(e.target) ?? { amount: 0, hpMax: e.hp_max ?? targetsRef.current.get(e.target)?.hpMax ?? 1 }
           cur.amount += e.hp_loss ?? 0
           damage.set(e.target, cur)
-          if (e.dodged) label(e.target, 'Esquivou', '#a5f3fc')
         } else if ((e.healed ?? 0) > 0) {
           heal.set(e.target, (heal.get(e.target) ?? 0) + (e.healed ?? 0))
         }

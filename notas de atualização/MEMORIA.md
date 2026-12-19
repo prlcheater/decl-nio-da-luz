@@ -603,3 +603,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Pontos = dano + cura e escudo × 1,5 + dano recebido × 0,5 (só de quem terminou de pé). Dano de invocação e dano/cura por turno contam para quem usou; escudo conta o que segurou; o excesso do golpe final não conta. Empate: mais dano, depois ordem alfabética.
 - Retratos no histórico vêm de combat_metric_portraits (também nos combates antigos). Os números dos combates antigos não foram recalculados.
 - Teste: tests/combat-sql-5.0.2.mjs.
+
+## Beta 5.0.3 (rodar supabase/44_beta-5.0.3-sem-esquiva.sql; exige o 43)
+
+- Esquiva por Agilidade removida: o golpe causa sempre o dano cheio. O resto do combate não mudou.
+- O deploy não depende do patch, mas a esquiva só some de verdade depois dele.
+- Teste: tests/combat-sql-5.0.3.mjs.

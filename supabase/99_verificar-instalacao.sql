@@ -181,6 +181,9 @@ with checks (ord, item, ok) as (
          exists (select 1 from pg_proc where proname = 'combat_metric_portraits')
          and exists (select 1 from pg_proc where proname = 'combat_damage_core' and prosrc like '%hp_before%')
          and exists (select 1 from pg_proc where proname = 'combat_tick_owner' and prosrc like '%''source'', v_e.source_participant_id%')
+  union all
+  select 44, '5.0.3 · Sem esquiva',
+         exists (select 1 from pg_proc where proname = 'combat_hit' and prosrc not like '%dodged%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

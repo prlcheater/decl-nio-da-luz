@@ -49,6 +49,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 41 | `41_beta-5.0-custo-das-habilidades.sql` | Custo das habilidades: Suprema 45%, Especial 22,5%, Comum 9% do PE — Beta 5.0 | Reaplicável. Exige o 40. Rodar de novo no fim se reaplicar qualquer patch de 15 a 38 |
 | 42 | `42_beta-5.0.1-reacao-de-uma-acao.sql` | Cada reação vale uma ação (básico ou habilidade) e termina sozinha — Beta 5.0.1 | Reaplicável. Exige o 41. Rodar de novo no fim se reaplicar qualquer patch de 15 a 39 |
 | 43 | `43_beta-5.0.2-metricas.sql` | Log com autor do dano por turno, escudo e vida real; retratos no histórico das Métricas — Beta 5.0.2 | Reaplicável. Exige o 42. Rodar de novo no fim se reaplicar qualquer patch de 15 a 39 |
+| 44 | `44_beta-5.0.3-sem-esquiva.sql` | Remove a esquiva por Agilidade que veio no 39 — Beta 5.0.3 | Reaplicável. Exige o 43. Rodar de novo no fim se reaplicar o 39 |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

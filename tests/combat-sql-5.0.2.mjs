@@ -109,6 +109,6 @@ await db.exec('reset test.uid'); for (const f of ['39_beta-4.9-revisao-do-combat
 await db.exec(`create schema if not exists storage; create table if not exists storage.buckets (id text, public boolean)`)
 const res = await db.exec(sql('99_verificar-instalacao.sql'))
 assert.equal(res[0].rows.find((r) => r['#'] === '43').status, 'OK')
-assert.deepEqual(res[0].rows.filter((r) => r.status !== 'OK' && !/storage|bucket|música|musica/i.test(r.item)).map((r) => r.item), [])
+assert.deepEqual(res[0].rows.filter((r) => r['#'] <= '43' && r.status !== 'OK' && !/storage|bucket|música|musica/i.test(r.item)).map((r) => r.item), [])
 console.log('OK: patch reaplicável e conferência 99')
 process.exit(0)
