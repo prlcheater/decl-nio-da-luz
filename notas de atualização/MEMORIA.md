@@ -646,3 +646,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Quem está rodando fica anotado em natal_estados (dono e desde, dentro do estado). Recarregar a página mantém o comando.
 - Se esse aparelho sumir por 6 s, outra conta de mestre vê "Continuar a partida por aqui" e retoma do último estado salvo (até 3 s antes). Se o primeiro voltar, entra como jogador.
 - Conta com mais de uma ficha na partida troca entre as suas.
+
+## Beta 5.2.2 (sem SQL novo)
+
+- Som na cinemática da Suprema (src/assets/suprema.mp3), para a mesa toda, junto com a animação. Segue o volume e o mudo da trilha de cada aparelho. Para trocar o som, substitua o arquivo. Código: src/lib/somSuprema.ts.

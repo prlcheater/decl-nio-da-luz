@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { PenLine } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { elementInfo } from '@/components/vtt/VttFx'
+import { tocarSomSuprema } from '@/lib/somSuprema'
 
 // 3.5: caneta (rastro que some em 3 s, só por broadcast) e reação (1x por rodada, aviso para todos).
 
@@ -330,6 +331,7 @@ export function UltCinematic({ ult, onDone }: { ult: UltShow; onDone: () => void
     const t = setTimeout(onDone, 2600)
     return () => clearTimeout(t)
   }, [ult.id, onDone])
+  useEffect(() => tocarSomSuprema(), [ult.id])
   const [a, b] = ult.colors
   return (
     <div className="vtt-ult pointer-events-none fixed inset-0 z-[82] overflow-hidden" aria-live="polite">

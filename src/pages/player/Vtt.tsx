@@ -24,6 +24,7 @@ import VttActionPanel, { type ParticleChip } from '@/components/vtt/VttActionPan
 import { VttPiece, VttToken, useLoadedImage } from '@/components/vtt/VttToken'
 import { SwapMenu, SwapPrompt, requestSwap, useTurnSwaps } from '@/components/vtt/VttTurnSwap'
 import VttMusic from '@/components/vtt/VttMusic'
+import { prepararSomSuprema } from '@/lib/somSuprema'
 import { useVttData, type ActionLogRow } from '@/components/vtt/useVttData'
 import type { AbilityRow, ActionEffect, CharacterData, CooldownRow, Target } from '@/lib/combatTypes'
 
@@ -551,6 +552,7 @@ export default function Vtt() {
     })
   }
   const closeUlt = useCallback(() => setUlt(null), [])
+  useEffect(() => prepararSomSuprema(), [])
   const pendingSwaps = swaps.filter((s) => s.status === 'pending')
   const outgoingSwap = pendingSwaps.find((s) => s.from_participant_id === myParticipant?.id) ?? null
   // O mestre responde pelos personagens dele e pelos que não têm jogador.
