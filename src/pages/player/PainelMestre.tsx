@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, BookOpenText, ChevronRight, Clapperboard, Dices, Map as MapIcon, LogOut, Skull, Sparkles, Swords, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { BarChart3, TreePine, BookOpenText, ChevronRight, Clapperboard, Dices, Map as MapIcon, LogOut, Skull, Sparkles, Swords, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
@@ -18,6 +18,7 @@ const ROSTER: Item[] = [
   { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'Cadastrar e revelar ao vivo.', icon: Clapperboard, code: '06', color: '#c4b5fd' },
   { to: '/player/mestre/mapa', label: 'Navegador', desc: 'Planetas e setores da jornada.', icon: MapIcon, code: '07', color: '#67e8f9' },
   { to: '/player/metricas', label: 'Métricas', desc: 'Histórico dos combates.', icon: BarChart3, code: '08', color: '#86efac' },
+  { to: '/player/natal', label: 'Declínio do Natal', desc: 'Grinches contra ajudantes do Noel.', icon: TreePine, code: '09', color: '#f87171' },
 ]
 
 function Tile({ item }: { item: Item }) {

@@ -1,9 +1,11 @@
 # Declínio do Natal — plano combinado em 18/12/2026
 
-Especial de Natal: esconde-esconde com sabotagem, numa página própria, separado da mesa de combate. Sem turnos, habilidades nem 3D. Ainda não construído.
+Especial de Natal: esconde-esconde com sabotagem, numa página própria, separado da mesa de combate. Sem turnos, habilidades nem 3D.
+
+**Situação (5.1.0):** primeira versão em `/player/natal`, só para o mestre, que monta os times com as fichas e controla todos no mesmo aparelho. Falta jogar cada um no seu aparelho (precisa de SQL). Música fora por decisão do mestre.
 
 ## Mapa (aprovado)
-`mansao-v2.webp` é a versão de conferência, com nomes, objetivos e tokens no tamanho proposto (diâmetro = 2,25% da largura). O fundo do jogo sai de `gerar.cjs ... limpo`. Já vem pronto: o mestre não monta o mapa.
+O mapa do jogo é desenhado em código, com linhas retas e tudo interativo: planta em `src/lib/natal/mapa.ts`, desenho em `desenho.ts`, regras em `motor.ts`. `mansao-v2.webp` e `gerar.cjs` ficam como referência da versão detalhada.
 
 Alas: A Cozinha e Sala de Jantar; B Biblioteca e Quarto do Noel; C Oficina, Salão da Árvore e Jardim de Inverno; D Estábulo e Casa de Máquinas; E Hall, Música e Sala dos Presentes.
 
@@ -13,10 +15,10 @@ Alas: A Cozinha e Sala de Jantar; B Biblioteca e Quarto do Noel; C Oficina, Sal�
 
 ## Os 5 objetivos dos Grinches
 1. Queimar a ceia (Cozinha, A) — desfaz assando outra
-2. Apagar a lareira (Biblioteca, B) — reacender
+2. Desligar o aquecedor (Biblioteca, B) — religar. Enquanto isso, todos passam frio e os ajudantes andam 15% mais devagar
 3. Roubar a estrela (Salão da Árvore, C) — pôr a reserva
-4. Soltar as renas (Estábulo, D) — trazer de volta
-5. Roubar os presentes (Sala dos Presentes, E) — encher o saco de novo
+4. Soltar as renas (Estábulo, D) — as três fogem pela casa; trazer de volta
+5. Roubar os presentes (Sala dos Presentes, E) — três se espalham; recuperar
 
 Grinches vencem com os 5 estragados ao mesmo tempo antes da meia-noite. Ajudantes vencem prendendo os dois ou segurando até o fim.
 
@@ -30,9 +32,9 @@ Grinches vencem com os 5 estragados ao mesmo tempo antes da meia-noite. Ajudante
 - Fora da primeira versão: minijogos e outros mapas.
 
 ## Técnica
-- Tokens dos personagens atuais, com imagens cômicas (ou o retrato com gorro).
+- Tokens com a foto atual da ficha (o mestre troca por uma engraçada e depois volta) e gorro: verde para Grinch, vermelho para ajudante.
 - Movimento por toque no destino, uma mensagem por toque: arrastar com todos ao mesmo tempo passaria do limite do Supabase Realtime.
 - A escuridão é visual; aceito por ser brincadeira entre amigos.
 
 ## Falta definir
-Quem joga de cada lado (acessos), quantos ajudantes, dia da sessão, se alguém usa celular e as imagens cômicas.
+Quem joga de cada lado (acessos), quantos ajudantes, dia da sessão, e se alguém usa celular.

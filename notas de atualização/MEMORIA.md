@@ -615,3 +615,10 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Cinemática da ultimate: faixa de fundo na cor da ficha (gradiente do elemento; inimigos também), nome da habilidade em Syne e glitch curto na entrada e na saída.
 - Cor própria de ficha em src/lib/sheetColors.ts, pelo primeiro nome do personagem. Veigas: vermelho escarlate na ficha, nas Lores e na ultimate. Ícones de habilidade, marcas e invocações seguem a cor do elemento.
 - Especial de Natal combinado (ainda não construído): plano e mapa em "notas de atualização/natal/".
+
+## Beta 5.1.0 (sem SQL novo)
+
+- Declínio do Natal, primeira versão de teste em /player/natal (bloco 09 da Área do Mestre; jogador não acessa). O mestre escolhe Grinches e ajudantes entre as fichas e controla todos no mesmo aparelho. Nada é gravado no banco.
+- Mapa todo em canvas, com linhas retas: peru queima e solta fumaça, aquecedor desligado esfria a casa, estrela some, renas fogem e presentes se espalham. Há apagão por ala, armários, alçapões, desmaio, prisão e minimapa.
+- Código: src/lib/natal/ (mapa, motor e desenho), src/components/natal/NatalJogo.tsx e src/pages/player/Natal.tsx. Testes: src/lib/natal/motor.test.ts.
+- Falta: partida com cada jogador no próprio aparelho (exige patch SQL 45 e Realtime). Música ficou de fora por decisão do mestre.

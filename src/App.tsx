@@ -39,6 +39,7 @@ const Metricas = lazy(() => import('@/pages/player/Metricas'))
 const CentralDados = lazy(() => import('@/pages/player/CentralDados'))
 const Cinematicas = lazy(() => import('@/pages/player/Cinematicas'))
 const MapaPlanetas = lazy(() => import('@/pages/player/MapaPlanetas'))
+const Natal = lazy(() => import('@/pages/player/Natal'))
 const CinemaHost = lazy(() => import('@/components/cinema/CinemaHost'))
 const CombatEndHost = lazy(() => import('@/components/vtt/CombatEndHost'))
 
@@ -72,7 +73,8 @@ function RoutePrefetch() {
 
 export default function App() {
   const { pathname } = useLocation()
-  const inVtt = pathname.startsWith('/player/vtt')
+  // Telas cheias: sem menu nem fundo do site.
+  const inVtt = pathname.startsWith('/player/vtt') || pathname.startsWith('/player/natal')
   return (
     <AuthProvider>
       <RoutePrefetch />
@@ -115,6 +117,7 @@ export default function App() {
             <Route path="/player/mestre/mapa" element={guard(<MapaPlanetas />)} />
             <Route path="/player/navegador" element={guard(<MapaPlanetas />)} />
             <Route path="/player/metricas" element={guard(<Metricas />)} />
+            <Route path="/player/natal" element={guard(<Natal />)} />
             <Route path="/player/vtt" element={guard(<Vtt />)} />
             <Route path="/player/combate" element={<Navigate to="/player/vtt" replace />} />
           </Routes>
