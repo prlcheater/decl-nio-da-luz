@@ -2,7 +2,7 @@
 
 Especial de Natal: esconde-esconde com sabotagem, numa página própria, separado da mesa de combate. Sem turnos, habilidades nem 3D.
 
-**Situação (5.1.0):** primeira versão em `/player/natal`, só para o mestre, que monta os times com as fichas e controla todos no mesmo aparelho. Falta jogar cada um no seu aparelho (precisa de SQL). Música fora por decisão do mestre.
+**Situação (5.2.0):** joga-se online, cada um no seu aparelho (patch 45), ou sozinho no aparelho do mestre para testar. Falta testar em celulares de verdade e ajustar os tempos. Música fora por decisão do mestre.
 
 ## Mapa (aprovado)
 O mapa do jogo é desenhado em código, com linhas retas e tudo interativo: planta em `src/lib/natal/mapa.ts`, desenho em `desenho.ts`, regras em `motor.ts`. `mansao-v2.webp` e `gerar.cjs` ficam como referência da versão detalhada.
@@ -11,7 +11,7 @@ Alas: A Cozinha e Sala de Jantar; B Biblioteca e Quarto do Noel; C Oficina, Sal�
 
 ## Lados
 - **Grinches:** dois, sempre fichas de elementalistas (NPC não pode). Sem piloto automático. Todos sabem quem são.
-- **Ajudantes do Noel:** os jogadores.
+- **Ajudantes do Noel:** cinco previstos; NPC pode.
 
 ## Os 5 objetivos dos Grinches
 1. Queimar a ceia (Cozinha, A) — desfaz assando outra
@@ -23,19 +23,24 @@ Alas: A Cozinha e Sala de Jantar; B Biblioteca e Quarto do Noel; C Oficina, Sal�
 Grinches vencem com os 5 estragados ao mesmo tempo antes da meia-noite. Ajudantes vencem prendendo os dois ou segurando até o fim.
 
 ## Mecânicas (tempos são ponto de partida, ajustar no teste)
-- Partida de 10 min. Sabotar: 6 s parado. Consertar demora mais do que sabotar.
+- Partida de 10 min. Sabotar: 6 s parado. O alerta chega aos ajudantes 5 s depois.
+- Consertar peru, aquecedor e estrela: dois ajudantes juntos por 8 s; para se um sair. Renas e presentes: cada ajudante leva um por vez, são três.
 - Apagar a luz de uma ala: sombra preta até religar no Porão. Não afeta os Grinches.
-- Desmaiar um ajudante sozinho: um colega acorda em 4 s; sem ajuda, volta em 25 s. Ninguém é eliminado.
-- Prender: dois ajudantes perto do Grinch por 3 s. Enquanto o seguram ele não anda; escapa se apagar um deles ou se o outro Grinch ajudar.
-- Grinches andam 10% mais rápido, por serem poucos.
-- Passagens só dos Grinches: alçapão da Cozinha ↔ Jardim de Inverno; guarda-roupa do Noel ↔ lareira da Música. Também se escondem em armários.
-- Minimapa com o nome dos cômodos. Ajudantes veem só os ajudantes; Grinches veem todos. Sininho quando há Grinch perto.
-- Fora da primeira versão: minijogos e outros mapas.
+- Apagar um ajudante: desmaia 20 s, ou até um colega acordar em 4 s. Cada Grinch espera 35 s para repetir. Ninguém é eliminado.
+- Prender: dois ajudantes perto do Grinch por 3 s. Enquanto o seguram ele não anda; escapa se apagar um deles. Preso, foge sozinho em 30 s ou antes com o outro Grinch.
+- Grinches andam 10% mais rápido, por serem poucos. Ajudantes enxergam cerca de metade da distância deles.
+- 12 esconderijos que ninguém abre: até 20 s, só entra sem ajudante olhando, e o lugar descansa 20 s. Balança de leve com alguém perto.
+- Disfarce de rena: 15 s, só com rena solta.
+- Cochilo: ajudante parado 15 s na sala de um objetivo intacto dorme 5 s.
+- Passagens só dos Grinches: alçapão da Cozinha ↔ Jardim de Inverno; guarda-roupa do Noel ↔ lareira da Música.
+- Minimapa com o nome dos cômodos. Ajudantes veem só os ajudantes; Grinches veem todos. Sininho só com Grinch muito perto, e não denuncia escondido nem disfarçado.
+- Descartado: barra de progresso dos Grinches. Fora da primeira versão: minijogos e outros mapas.
 
 ## Técnica
 - Tokens com a foto atual da ficha (o mestre troca por uma engraçada e depois volta) e gorro: verde para Grinch, vermelho para ajudante.
-- Movimento por toque no destino, uma mensagem por toque: arrastar com todos ao mesmo tempo passaria do limite do Supabase Realtime.
+- Movimento por toque no destino ou teclado, uma mensagem por ordem: arrastar com todos ao mesmo tempo passaria do limite do Supabase Realtime.
+- O navegador do mestre roda a partida e manda retratos; os outros aparelhos mandam ordens e espelham (`rede.ts`).
 - A escuridão é visual; aceito por ser brincadeira entre amigos.
 
 ## Falta definir
-Quem joga de cada lado (acessos), quantos ajudantes, dia da sessão, e se alguém usa celular.
+Quem joga de cada lado e o dia da sessão. Celular é muito provável.

@@ -184,6 +184,11 @@ with checks (ord, item, ok) as (
   union all
   select 44, '5.0.3 · Sem esquiva',
          exists (select 1 from pg_proc where proname = 'combat_hit' and prosrc not like '%dodged%')
+  union all
+  select 45, '5.2 · Declínio do Natal online',
+         to_regclass('public.natal_jogos') is not null and to_regclass('public.natal_estados') is not null
+         and exists (select 1 from pg_proc where proname = 'natal_comecar')
+         and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'natal_jogos')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

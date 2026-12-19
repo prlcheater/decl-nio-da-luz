@@ -629,3 +629,13 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Grinches andam 10% mais rápido. Para a prisão continuar possível, o Grinch fica parado enquanto o seguram e escapa se apagar um dos ajudantes.
 - Apagão escolhido pelo nome dos cômodos, não mais por letra.
 - Só fichas de elementalistas (com login) podem ser Grinch; NPC só pode ser ajudante.
+
+## Beta 5.2.0 (rodar supabase/45_beta-5.2-declinio-do-natal.sql)
+
+- Declínio do Natal online: o mestre abre a partida e cada jogador entra pelo próprio aparelho, com o bloco "Declínio do Natal" que só aparece no painel enquanto há partida aberta. "Testar sozinho" continua e não precisa do patch.
+- A partida roda no navegador do mestre, que precisa ficar com a página aberta. Se recarregar, ela continua de onde parou (salva a cada 3 s em natal_estados).
+- Tela de preparação no desenho da preparação do combate, em fundo preto: times, duração (5, 10 ou 15 min) e regras.
+- Regras novas: os Grinches vencem só com os 5 objetivos estragados ao mesmo tempo. Peru, aquecedor e estrela exigem dois ajudantes juntos por 8 s; renas e presentes voltam um por vez. Alerta de sabotagem com 5 s de atraso e visão dos ajudantes 25% menor.
+- 12 esconderijos que ninguém abre (até 20 s, só sem ninguém olhando), disfarce de rena por 15 s, Grinch preso foge em 30 s e ajudante parado 15 s perto de um objetivo intacto cochila 5 s.
+- Código: motor refeito em src/lib/natal/motor.ts, rede em rede.ts, preparação em src/components/natal/NatalSetup.tsx. Testes: motor.test.ts, atraso.test.ts e tests/natal-sql-5.2.mjs.
+- Falta: testar em celulares de verdade com o Realtime e ajustar os tempos depois de uma partida de 2 contra 5.

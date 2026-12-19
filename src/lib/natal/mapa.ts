@@ -78,6 +78,17 @@ export const ARMARIOS: Ponto[] = [
   { x: 430, y: 90 }, { x: 848, y: 90 }, { x: 1170, y: 90 }, { x: 238, y: 541 }, { x: 1362, y: 389 }, { x: 928, y: 649 },
 ]
 
+/** Onde os Grinches se escondem. Os seis primeiros são os armários. */
+export const TOCAS: (Ponto & { raio: number; nome: string })[] = [
+  ...ARMARIOS.map((a) => ({ ...a, raio: 48, nome: 'armário' })),
+  { x: 181, y: 655, raio: 54, nome: 'feno' },
+  { x: 1368, y: 150, raio: 42, nome: 'debaixo da cama' },
+  { x: 782, y: 264, raio: 60, nome: 'árvore' },
+  { x: 492, y: 797, raio: 56, nome: 'barris' },
+  { x: 1046, y: 774, raio: 46, nome: 'atrás do piano' },
+  { x: 1422, y: 804, raio: 54, nome: 'pilha de presentes' },
+]
+
 export const MOVEIS: Movel[] = [
   { tipo: 'bancada', x: 146, y: 76, w: 230, h: 26 },
   { tipo: 'mesa', x: 235, y: 164, w: 130, h: 58 },
@@ -115,6 +126,12 @@ export const MOVEIS: Movel[] = [
   { tipo: 'embrulho', x: 1288, y: 798, w: 68, h: 24 }, { tipo: 'estante', x: 1438, y: 660, w: 16, h: 84 },
   ...ARMARIOS.map((a): Movel => ({ tipo: 'armario', x: a.x - 20, y: a.y - 12, w: 40, h: 24 })),
 ]
+
+/** Móvel que balança em cada esconderijo: o mais próximo do ponto. */
+export const MOVEL_DA_TOCA: Movel[] = TOCAS.map((t) => {
+  const longe = (m: Movel) => Math.hypot(t.x - Math.max(m.x, Math.min(m.x + m.w, t.x)), t.y - Math.max(m.y, Math.min(m.y + m.h, t.y)))
+  return MOVEIS.reduce((a, b) => (longe(b) < longe(a) ? b : a))
+})
 
 /** Onde cada objetivo acontece e até que distância dá para mexer nele. */
 export const OBJETIVOS: Record<Objetivo, Ponto & { raio: number; ala: Ala; sala: string }> = {

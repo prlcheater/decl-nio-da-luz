@@ -50,6 +50,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 42 | `42_beta-5.0.1-reacao-de-uma-acao.sql` | Cada reação vale uma ação (básico ou habilidade) e termina sozinha — Beta 5.0.1 | Reaplicável. Exige o 41. Rodar de novo no fim se reaplicar qualquer patch de 15 a 39 |
 | 43 | `43_beta-5.0.2-metricas.sql` | Log com autor do dano por turno, escudo e vida real; retratos no histórico das Métricas — Beta 5.0.2 | Reaplicável. Exige o 42. Rodar de novo no fim se reaplicar qualquer patch de 15 a 39 |
 | 44 | `44_beta-5.0.3-sem-esquiva.sql` | Remove a esquiva por Agilidade que veio no 39 — Beta 5.0.3 | Reaplicável. Exige o 43. Rodar de novo no fim se reaplicar o 39 |
+| 45 | `45_beta-5.2-declinio-do-natal.sql` | Declínio do Natal online: `natal_jogos`, `natal_estados`, `natal_comecar` e `natal_fotos` — Beta 5.2 | Reaplicável. Não depende dos patches de combate |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

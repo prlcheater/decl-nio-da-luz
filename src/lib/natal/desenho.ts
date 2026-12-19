@@ -2,8 +2,8 @@
 // a cada quadro entram apenas os objetos que mudam, os tokens e a escuridão.
 import { ALCANCE, type Partida, type Token } from './motor'
 import {
-  ALTURA, ARMARIOS, BAIAS, CASA, DISJUNTOR, ESCONDERIJOS, LARGURA, MOVEIS, OBJETIVOS, PAREDES, PASSAGENS, SALAS,
-  alaEm, visao, type Ala, type Movel, type Piso, type Ponto,
+  ALTURA, BAIAS, CASA, DISJUNTOR, LARGURA, MOVEIS, MOVEL_DA_TOCA, OBJETIVOS, PAREDES, PASSAGENS, SALAS, TOCAS,
+  alaEm, visao, type Ala, type Movel, type Objetivo, type Piso, type Ponto,
 } from './mapa'
 
 type C = CanvasRenderingContext2D
@@ -317,9 +317,9 @@ function foto(url: string) {
 
 const R = 18
 function token(c: C, p: Partida, k: Token, t: number, controlado: boolean) {
-  const { x, y } = k, caido = k.fora?.tipo === 'desmaiado', preso = k.fora?.tipo === 'preso'
+  const { x, y } = k, caido = !!k.fora && k.fora.tipo !== 'preso', preso = k.fora?.tipo === 'preso'
   const treme = p.frio() && k.papel === 'ajudante' && !k.fora ? Math.sin(t * 46 + x) * 0.9 : 0
-  c.save(); c.translate(x + treme, y + (k.rota.length ? -Math.abs(Math.sin(t * 9)) * 2.5 : 0))
+  c.save(); c.translate(x + treme, y + (k.rota.length || k.dir ? -Math.abs(Math.sin(t * 9)) * 2.5 : 0))
   if (controlado) { // só uma luz no chão, sem contorno
     brilho(c, 0, 4, 40, k.papel === 'grinch' ? '#57e08a' : '#ffd98a', 0.75)
   }
@@ -363,11 +363,14 @@ function token(c: C, p: Partida, k: Token, t: number, controlado: boolean) {
     const f = Math.min(1, (p.agora - k.canal.inicio) / k.canal.duracao)
     caixa(c, x - 22, y + 24, 44, 6, 'rgba(8,10,22,.85)', 3); caixa(c, x - 21, y + 25, 42 * f, 4, k.papel === 'grinch' ? '#57e08a' : OURO, 2)
   }
+  etiqueta(c, k, y + (k.canal ? 33 : 23))
+}
+
+function etiqueta(c: C, k: Token, y: number) {
   c.font = '600 9.5px Montserrat, sans-serif'; c.textAlign = 'center'
   c.fillStyle = 'rgba(8,10,22,.7)'; const l = c.measureText(k.nome).width + 10
-  const ny = y + (k.canal ? 33 : 23)
-  c.beginPath(); c.roundRect(x - l / 2, ny, l, 14, 4); c.fill()
-  c.fillStyle = k.papel === 'grinch' ? '#8ff0b4' : '#fff'; c.fillText(k.nome, x, ny + 10.5)
+  c.beginPath(); c.roundRect(k.x - l / 2, y, l, 14, 4); c.fill()
+  c.fillStyle = k.papel === 'grinch' ? '#8ff0b4' : '#fff'; c.fillText(k.nome, k.x, y + 10.5)
 }
 
 export interface Camera { x: number; y: number; zoom: number }
@@ -383,18 +386,25 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
   c.setTransform(z, 0, 0, z, ox, oy)
   c.drawImage(cena.cenario, 0, 0, LARGURA, ALTURA)
 
-  peru(c, t, p.estragos.has('ceia'))
-  aquecedor(c, t, p.frio())
-  arvore(c, t, p.estragos.has('estrela'))
+  // Antes do alerta, o ajudante só nota o estrago se estiver vendo.
+  const nota = (o: Objetivo) => p.estragos[o] !== undefined && (p.sabido(o, quem?.papel ?? 'grinch') || ve(OBJETIVOS[o]))
+  peru(c, t, nota('ceia'))
+  aquecedor(c, t, nota('aquecedor'))
+  arvore(c, t, nota('estrela'))
   const fugiram = p.soltos.renas, sumiram = p.soltos.presentes
-  BAIAS.forEach((b, i) => { if (!fugiram || fugiram[i] === null) rena(c, b.x, b.y, t, i, false) })
-  saco(c, !!sumiram, sumiram ? sumiram.filter((e) => e === null).length : 3)
+  BAIAS.forEach((b, i) => { if (!fugiram || fugiram[i].ok || !nota('renas')) rena(c, b.x, b.y, t, i, false) })
+  const sumiu = nota('presentes')
+  saco(c, sumiu, sumiu && sumiram ? sumiram.filter((e) => e.ok).length : 3)
+  TOCAS.forEach((a, i) => {
+    if (!p.balanca(i) || !ve(a)) return
+    c.save(); c.translate(Math.sin(t * 34) * 1.6, Math.cos(t * 27) * 0.8); movel(c, MOVEL_DA_TOCA[i]); c.restore()
+  })
   painelLuz(c, t, p.apagao !== null)
   if (!quem || quem.papel === 'grinch') PASSAGENS.flat().forEach((a) => alcapao(c, a))
-  fugiram?.forEach((e, i) => { if (e !== null && ve(ESCONDERIJOS[e])) rena(c, ESCONDERIJOS[e].x, ESCONDERIJOS[e].y, t, i, true) })
+  fugiram?.forEach((e, i) => { if (!e.ok && ve(e)) rena(c, e.x, e.y, t, i, true) })
   sumiram?.forEach((e, i) => {
-    if (e === null || !ve(ESCONDERIJOS[e])) return
-    const { x, y } = ESCONDERIJOS[e]
+    if (e.ok || !ve(e)) return
+    const { x, y } = e
     brilho(c, x, y, 30, OURO, 0.4 + Math.sin(t * 4) * 0.15); presente(c, x, y + Math.sin(t * 3 + i) * 2, 24, ...PAPEIS[i])
   })
 
@@ -424,10 +434,15 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
 
   // Escondido some do mapa; só o próprio lado sabe qual armário.
   for (const k of p.tokens) {
-    if (k.armario !== null) {
+    if (k.toca !== null) {
       if (quem && quem.papel !== k.papel) continue
-      const a = ARMARIOS[k.armario]
+      const a = TOCAS[k.toca]
       c.globalAlpha = 0.75; token(c, p, { ...k, x: a.x, y: a.y + 6 }, t, k === quem); c.globalAlpha = 1
+    } else if (p.disfarcado(k) && quem?.papel === 'ajudante') {
+      if (ve(k)) rena(c, k.x, k.y, t, 1.3, true)
+    } else if (p.disfarcado(k)) {
+      rena(c, k.x, k.y, t, 1.3, true)
+      etiqueta(c, k, k.y + 24)
     } else if (k === quem || ve(k) || (quem?.papel === 'grinch' && k.papel === 'grinch')) token(c, p, k, t, k === quem)
   }
   if (quem?.rota.length) {

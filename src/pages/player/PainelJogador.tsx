@@ -1,7 +1,8 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, BookOpenText, ChevronRight, Map as MapIcon, LogOut, Swords, UserRound, type LucideIcon } from 'lucide-react'
+import { BarChart3, BookOpenText, ChevronRight, Map as MapIcon, LogOut, Swords, TreePine, UserRound, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
+import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import { NAVEGADOR_ABERTO } from '@/lib/setores'
@@ -14,6 +15,8 @@ const ITEMS: Item[] = [
   { to: '/player/metricas', label: 'Métricas', desc: 'Histórico dos combates.', icon: BarChart3, code: '03', color: '#86efac' },
   ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Navegador', desc: 'Os destinos da jornada do Expresso.', icon: MapIcon, code: '04', color: '#67e8f9' }] : []),
 ]
+
+const NATAL: Item = { to: '/player/natal', label: 'Declínio do Natal', desc: 'A partida está aberta. Entre!', icon: TreePine, code: '25', color: '#f87171' }
 
 function Tile({ item }: { item: Item }) {
   return (
@@ -34,6 +37,15 @@ function Tile({ item }: { item: Item }) {
 // 3.3: menu do jogador (no estilo do console do mestre).
 export default function PainelJogador() {
   const { isMestre, profile, signOut, loading } = useAuth()
+  const [natal, setNatal] = useState(false)
+  // Especial de Natal: só aparece enquanto o mestre estiver com uma partida aberta.
+  useEffect(() => {
+    if (loading || isMestre) return
+    const ver = () => { void supabase.from('natal_jogos').select('id').eq('status', 'jogando').limit(1).then(({ data }) => setNatal(!!data?.length)) }
+    ver()
+    const canal = supabase.channel('natal-aviso').on('postgres_changes', { event: '*', schema: 'public', table: 'natal_jogos' }, ver).subscribe()
+    return () => { void supabase.removeChannel(canal) }
+  }, [loading, isMestre])
   if (loading) return null
   if (isMestre) return <Navigate to="/player/mestre" replace />
 
@@ -72,6 +84,7 @@ export default function PainelJogador() {
       </Reveal>
 
       <Reveal trigger="mount" delay={120} className="mt-6 grid gap-3 sm:grid-cols-2">
+        {natal && <Tile item={NATAL} />}
         {ITEMS.map((item) => <Tile key={item.to} item={item} />)}
       </Reveal>
     </div>
