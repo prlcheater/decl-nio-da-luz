@@ -2,7 +2,7 @@
 // a cada quadro entram apenas os objetos que mudam, os tokens e a escuridão.
 import { ALCANCE, type Partida, type Token } from './motor'
 import {
-  ALAS, ALTURA, ARMARIOS, BAIAS, CASA, DISJUNTOR, ESCONDERIJOS, LARGURA, MOVEIS, OBJETIVOS, PAREDES, PASSAGENS, SALAS,
+  ALTURA, ARMARIOS, BAIAS, CASA, DISJUNTOR, ESCONDERIJOS, LARGURA, MOVEIS, OBJETIVOS, PAREDES, PASSAGENS, SALAS,
   alaEm, visao, type Ala, type Movel, type Piso, type Ponto,
 } from './mapa'
 
@@ -115,7 +115,37 @@ function movel(c: C, m: Movel) {
   const { x, y, w, h } = m, cx = x + w / 2, cy = y + h / 2
   const madeira = '#7a4a34', clara = '#95603f'
   c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 8; c.shadowOffsetY = 3
+  const base = (cor: string, r = 3) => { caixa(c, x, y, w, h, cor, r); c.shadowColor = 'transparent' }
   switch (m.tipo) {
+    case 'geladeira': base('#e8eef7', 4); caixa(c, x + 3, y + 3, w - 6, 13, '#c9d5e6', 2); caixa(c, x + 3, y + 19, w - 6, h - 22, '#c9d5e6', 2); caixa(c, x + w - 9, y + 23, 3, 12, '#7f8da8', 1); presente(c, x + 12, y + 33, 8, VERMELHO, OURO); break
+    case 'biscoitos': base(madeira); caixa(c, x + 4, y + 4, w - 8, h - 8, '#c9d3e2', 2); for (let i = 0; i < 4; i++) { bola(c, x + 10 + i * 10, cy, 4, '#c98a4b'); bola(c, x + 10 + i * 10, cy, 1.3, i % 2 ? VERMELHO : VERDE) } break
+    case 'pinheiro':
+      pinheiro(c, cx, cy, 34, 0.2); c.shadowColor = 'transparent'
+      for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 9 + i * 1.5; bola(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.6, [VERMELHO, OURO, '#f4f7fc'][i % 3]) }
+      break
+    case 'aparador': base(madeira); for (let i = 0; i < 3; i++) bola(c, x + w * (0.2 + i * 0.3), cy, 5, [VERMELHO, OURO, '#f4f7fc'][i]); break
+    case 'poltrona': base('#7c2433', 7); caixa(c, x + 5, y + 8, w - 10, h - 11, '#a83246', 4); break
+    case 'globo': bola(c, cx, cy, 14, madeira); c.shadowColor = 'transparent'; bola(c, cx, cy, 11, '#3d83c4'); bola(c, cx - 4, cy - 3, 4, '#4fae78'); bola(c, cx + 4, cy + 4, 3, '#4fae78'); break
+    case 'cartas': base(madeira); for (const [dx, dy] of [[7, 6], [24, 12], [40, 5]]) { caixa(c, x + dx, y + dy, 18, 13, '#f4f1ea', 1); linha(c, VERMELHO, 1.2, x + dx, y + dy, x + dx + 9, y + dy + 7, x + dx + 18, y + dy) } break
+    case 'bau': base('#8a573f'); caixa(c, x, cy - 2, w, 4, OURO, 0); caixa(c, cx - 4, cy - 5, 8, 10, OURO, 1); break
+    case 'criado': base(madeira); bola(c, cx, cy, 7, '#ffe9b0'); bola(c, cx, cy, 3, OURO); break
+    case 'brinquedos':
+      base('#3b2430')
+      caixa(c, x + 5, y + 5, 12, 8, VERMELHO, 1); caixa(c, x + 18, y + 7, 9, 6, VERDE, 1); bola(c, x + 38, cy, 5.5, '#5d6fe0'); presente(c, x + 54, cy, 11, VERDE, OURO)
+      bola(c, x + 70, cy, 5, '#a86d41'); bola(c, x + 66, cy - 4, 2, '#a86d41'); bola(c, x + 74, cy - 4, 2, '#a86d41'); bola(c, x + 84, cy, 4.5, OURO)
+      break
+    case 'mesinha': base(clara, 4); for (const dx of [11, 25]) { bola(c, x + dx, cy, 5.5, '#f4f7fc'); bola(c, x + dx, cy, 3.6, '#5b3324') } break
+    case 'banco': base(clara, 2); for (let i = 1; i < 4; i++) linha(c, madeira, 1.5, x, y + i * 12, x + w, y + i * 12); break
+    case 'canteiro': base('#6b4130'); for (let i = 0; i < 5; i++) { bola(c, x + 7 + i * 9.5, cy, 5, '#2f9f6c'); bola(c, x + 7 + i * 9.5, cy, 2.2, i % 2 ? '#f4f7fc' : VERMELHO) } break
+    case 'mesaEstabulo':
+      base(clara)
+      for (let i = 0; i < 3; i++) poligono(c, [x + 8 + i * 7, y + 7, x + 13 + i * 7, y + 7, x + 10.5 + i * 7, y + 22], '#f08a3c')
+      caixa(c, x + 33, y + 6, 12, 18, '#7f8da8', 2); bola(c, x + 52, cy, 4.5, OURO)
+      break
+    case 'bebedouro': base(madeira); caixa(c, x + 4, y + 4, w - 8, h - 8, '#2f86b8', 2); break
+    case 'barris': for (const [dx, dy] of [[12, 13], [37, 15], [24, 37]]) { bola(c, x + dx, y + dy, 12, madeira); bola(c, x + dx, y + dy, 9, clara); bola(c, x + dx, y + dy, 2, '#3b2430') } break
+    case 'violao': bola(c, cx - 3, cy + 8, 10, '#c98a4b'); bola(c, cx + 1, cy - 2, 7, '#c98a4b'); c.shadowColor = 'transparent'; bola(c, cx - 1, cy + 2, 3, '#3b2430'); linha(c, '#5b3324', 3.5, cx + 2, cy - 5, cx + 10, cy - 18); break
+    case 'embrulho': base(clara); caixa(c, x + 5, y + 5, 26, 5, VERMELHO, 2); caixa(c, x + 5, y + 13, 26, 5, VERDE, 2); presente(c, x + 50, cy, 16, '#5d6fe0', OURO); break
     case 'bancada':
       caixa(c, x, y, w, h, '#c9d3e2'); c.shadowColor = 'transparent'
       caixa(c, x + 60, y + 4, 60, 18, '#1b2233')
@@ -133,6 +163,7 @@ function movel(c: C, m: Movel) {
     case 'estante':
       caixa(c, x, y, w, h, '#3b2430')
       c.shadowColor = 'transparent'
+      if (h > w) { for (let i = 0; i * 8 < h - 8; i++) { c.fillStyle = [VERMELHO, VERDE, '#5d6fe0', OURO, '#b9c5da'][(i * 7) % 5]; c.fillRect(x + 3, y + 4 + i * 8, w - 6, 6) } break }
       for (let i = 0; i * 8 < w - 8; i++) { c.fillStyle = [VERMELHO, VERDE, '#5d6fe0', OURO, '#b9c5da'][(i * 7) % 5]; c.fillRect(x + 4 + i * 8, y + 3, 6, h - 6) }
       break
     case 'escrivaninha': caixa(c, x, y, w, h, madeira); c.shadowColor = 'transparent'; caixa(c, x + 10, y + 9, 22, 24, '#f4f1ea', 1); bola(c, x + 54, y + 14, 5, OURO); break
@@ -177,19 +208,17 @@ export function pintarCenario(escala: number) {
     piso(c, s.x, s.y, s.w, s.h, s.piso)
     c.save(); c.globalAlpha = 0.07; c.fillStyle = COR_ALA[s.ala]; c.fillRect(s.x, s.y, s.w, s.h); c.restore()
   }
-  tapete(c, 522, 120, 236, 128, '#1c5240'); tapete(c, 924, 116, 104, 44, '#7c1a2c')
-  tapete(c, 1252, 150, 128, 64, '#2a4480'); tapete(c, 730, 395, 140, 140, '#8f1d31')
+  tapete(c, 522, 136, 236, 122, '#1c5240'); tapete(c, 924, 116, 104, 44, '#7c1a2c')
+  tapete(c, 1240, 170, 110, 72, '#2a4480'); tapete(c, 730, 404, 140, 130, '#8f1d31')
   tapete(c, 770, 638, 60, 184, '#8f1d31'); tapete(c, 980, 682, 132, 100, '#2a4480'); tapete(c, 1262, 672, 120, 100, '#1c5240')
-  for (const [x, y] of [[1100, 392], [1372, 440], [1100, 540], [1372, 490], [476, 90], [804, 90]]) { c.save(); c.translate(x, y); c.scale(0.4, 0.4); pinheiro(c, 0, 0, 30, 0); c.restore() }
+  for (const [x, y] of [[1100, 392], [1372, 440], [1100, 540], [1372, 490], [476, 90], [804, 90], [718, 814]]) { c.save(); c.translate(x, y); c.scale(0.4, 0.4); pinheiro(c, 0, 0, 30, 0); c.restore() }
+  presente(c, 745, 520, 18, VERDE, OURO); presente(c, 856, 518, 20, '#5d6fe0', OURO); presente(c, 852, 420, 15, '#f4f1ea', VERMELHO)
   for (const m of MOVEIS) movel(c, m)
 
-  // Nome da sala no chão, encostado na parede de baixo.
-  c.font = '600 11px Montserrat, sans-serif'; c.textAlign = 'center'; c.letterSpacing = '2px'
-  const lugar: Record<string, [number, number]> = { 'Salão da Árvore': [938, 469], 'Jardim de Inverno': [1235, 415], 'Casa de Máquinas': [545, 812], 'Sala dos Presentes': [1322, 663], Hall: [800, 815], 'Estábulo': [300, 820], Oficina: [400, 520] }
-  for (const s of SALAS) {
-    const [x, y] = lugar[s.nome] ?? [s.x + s.w / 2, s.y + s.h - (s.y === 70 ? 44 : 22)]
-    c.fillStyle = COR_ALA[s.ala]; c.globalAlpha = 0.85; c.fillText(s.nome.toUpperCase(), x, y); c.globalAlpha = 1
-  }
+  // Nome no alto de cada cômodo, centralizado e discreto.
+  c.font = '600 13px Montserrat, sans-serif'; c.textAlign = 'center'; c.letterSpacing = '1px'
+  c.fillStyle = 'rgba(255,255,255,.5)'
+  for (const s of SALAS) c.fillText(s.nome, s.x + s.w / 2, s.y + (s.y === CASA.y ? 57 : 28))
 
   // Paredes retas: corpo escuro e um fio de luz no meio.
   c.lineCap = 'square'
@@ -457,10 +486,17 @@ export function desenharMinimapa(c: C, w: number, h: number, p: Partida, quem: T
   }
   c.globalAlpha = 0.8
   for (const q of PAREDES) linha(c, '#dfe9ff', 7, ...q)
-  c.globalAlpha = 1; c.font = '800 84px Montserrat, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-  const meio: Record<Ala, Ponto> = { A: { x: 470, y: 188 }, B: { x: 1150, y: 188 }, C: { x: 800, y: 470 }, D: { x: 450, y: 735 }, E: { x: 1050, y: 735 } }
-  for (const a of ALAS) { c.fillStyle = COR_ALA[a]; c.globalAlpha = a === p.apagao ? 0.25 : 0.6; c.fillText(a, meio[a].x, meio[a].y) }
-  c.globalAlpha = 1; c.textBaseline = 'alphabetic'
+  c.globalAlpha = 1
+  // No celular o minimapa é pequeno demais para texto: os nomes já estão nos cômodos.
+  if (w / (window.devicePixelRatio || 1) > 200) {
+    c.font = '600 45px Montserrat, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    for (const s of SALAS) {
+      const corte = s.nome.lastIndexOf(' '), linhas = corte < 0 ? [s.nome] : [s.nome.slice(0, corte), s.nome.slice(corte + 1)]
+      c.fillStyle = s.ala === p.apagao ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.85)'
+      linhas.forEach((l, i) => c.fillText(l, s.x + s.w / 2, s.y + s.h / 2 + (i - (linhas.length - 1) / 2) * 50))
+    }
+    c.textBaseline = 'alphabetic'
+  }
   for (const j of p.tokens) {
     if (j.papel === 'grinch' && quem?.papel === 'ajudante') continue
     const r = j === quem ? 34 + Math.sin(t * 5) * 5 : 26

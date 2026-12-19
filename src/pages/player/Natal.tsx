@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase'
 import NatalJogo from '@/components/natal/NatalJogo'
 import type { Config, Jogador, Papel } from '@/lib/natal/motor'
 
-interface Ficha { id: string; name: string; portrait_url: string | null }
+/** Sem usuário = NPC (Personagens do Mundo). */
+interface Ficha { id: string; name: string; portrait_url: string | null; user_id: string | null }
 const CHAVE = 'dl-natal-times'
 
 function Opcao({ rotulo, valores, valor, mudar, sufixo = '' }: { rotulo: string; valores: number[]; valor: number; mudar: (v: number) => void; sufixo?: string }) {
@@ -36,7 +37,7 @@ export default function Natal() {
 
   useEffect(() => {
     if (!isMestre || jogadores) return // volta da partida: relê as fotos das fichas
-    supabase.from('characters').select('id, name, portrait_url').eq('status', 'active').order('name').then(({ data, error }) => {
+    supabase.from('characters').select('id, name, portrait_url, user_id').eq('status', 'active').order('name').then(({ data, error }) => {
       setErro(!!error); setFichas((data as Ficha[]) ?? [])
     })
   }, [isMestre, jogadores])
@@ -52,7 +53,9 @@ export default function Natal() {
     try { localStorage.setItem(CHAVE, JSON.stringify(novo)) } catch { /* sem armazenamento: só não lembra */ }
     return novo
   })
-  const doTime = (papel: Papel) => (fichas ?? []).filter((f) => times[f.id] === papel)
+  // Só elementalista pode ser Grinch: NPC marcado antes dessa regra fica de fora.
+  const papelDe = (f: Ficha) => (times[f.id] === 'grinch' && !f.user_id ? undefined : times[f.id])
+  const doTime = (papel: Papel) => (fichas ?? []).filter((f) => papelDe(f) === papel)
   const grinches = doTime('grinch'), ajudantes = doTime('ajudante')
   const prender = Math.min(config.prender, Math.max(1, ajudantes.length)) as 1 | 2
   const pronto = grinches.length > 0 && ajudantes.length > 0
@@ -66,7 +69,7 @@ export default function Natal() {
       <div className="mx-auto max-w-3xl px-5 pb-32 pt-8">
         <Link to="/player/mestre" className="inline-flex min-h-10 items-center gap-2 font-body text-sm text-neutral-300 hover:text-white"><ArrowLeft size={16} /> Área do Mestre</Link>
         <h1 className="mt-4 font-title text-3xl font-bold text-white md:text-4xl">Declínio do Natal</h1>
-        <p className="mt-2 max-w-xl font-body text-sm text-neutral-300">Escolha quem são os Grinches e quem são os ajudantes do Noel. Nesta versão de teste, você controla todos neste aparelho.</p>
+        <p className="mt-2 max-w-xl font-body text-sm text-neutral-300">Escolha quem são os Grinches e quem são os ajudantes do Noel. Só elementalistas podem ser Grinch. Nesta versão de teste, você controla todos neste aparelho.</p>
 
         <ul className="mt-6 divide-y divide-white/10 border-y border-white/10">
           {fichas?.map((f) => (
@@ -76,7 +79,8 @@ export default function Natal() {
               </span>
               <span className="min-w-0 flex-1 truncate font-title font-semibold text-white">{f.name}</span>
               {([['grinch', 'Grinch', '#1d8a50'], ['ajudante', 'Ajudante', '#c22a40']] as const).map(([papel, rotulo, cor]) => {
-                const ativo = times[f.id] === papel
+                if (papel === 'grinch' && !f.user_id) return null
+                const ativo = papelDe(f) === papel
                 return (
                   <button key={papel} type="button" aria-pressed={ativo} aria-label={`${f.name}: ${rotulo}`} onClick={() => escolher(f.id, papel)}
                     className={`min-h-10 rounded-md px-3 font-title text-xs font-semibold sm:px-4 sm:text-sm ${ativo ? 'text-white' : 'bg-white/10 text-neutral-400 hover:bg-white/15'}`}

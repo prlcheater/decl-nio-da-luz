@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type PointerEvent as Toque } from 'react'
-import { BellRing, Drumstick, Eye, EyeOff, Gift, Heater, LightbulbOff, Star, X, type LucideIcon } from 'lucide-react'
-import { ALAS, ALTURA, CASA, LARGURA, LISTA_OBJETIVOS, type Objetivo } from '@/lib/natal/mapa'
+import { BellRing, Drumstick, Eye, EyeOff, Gift, Heater, LightbulbOff, Power, Star, type LucideIcon } from 'lucide-react'
+import { ALAS, ALTURA, CASA, LARGURA, LISTA_OBJETIVOS, NOME_ALA, type Objetivo } from '@/lib/natal/mapa'
 import { Partida, type Config, type Jogador } from '@/lib/natal/motor'
 import { COR_ALA, desenharMinimapa, desenharQuadro, pintarCenario, pontoNoMinimapa, type Cena } from '@/lib/natal/desenho'
 
@@ -30,6 +30,8 @@ export default function NatalJogo({ jogadores, config, aoSair }: { jogadores: Jo
   const [partida, setPartida] = useState(() => new Partida(jogadores, config, performance.now()))
   const [quemId, setQuemId] = useState(jogadores[0].id)
   const [tudo, setTudo] = useState(false)
+  const [luzes, setLuzes] = useState(false)
+  const [saindo, setSaindo] = useState(false)
   const [, atualizar] = useReducer((n: number) => n + 1, 0)
   const visto = useRef({ quemId, tudo })
   visto.current = { quemId, tudo }
@@ -106,6 +108,7 @@ export default function NatalJogo({ jogadores, config, aoSair }: { jogadores: Jo
   }
 
   const quem = partida.token(quemId)!
+  const agarrado = partida.agarrado(quem)
   const acoes = partida.acoes(quemId).filter((a) => a.tipo !== quem.canal?.tipo || a.alvo !== quem.canal.alvo)
   const resta = Math.max(0, Math.ceil((partida.fim - partida.agora) / 1000))
   const perigo = tudo ? 0 : partida.perigo(quem)
@@ -129,17 +132,17 @@ export default function NatalJogo({ jogadores, config, aoSair }: { jogadores: Jo
           ))}
         </div>
 
-        <div className="flex flex-col items-center gap-2">
-          <p className={`rounded-lg px-4 py-1.5 font-title text-2xl font-bold tabular-nums ${PAINEL}`} style={{ color: resta <= 60 ? '#ff7f93' : undefined }}>
+        <div className="flex flex-col items-center gap-2 md:absolute md:left-1/2 md:top-3 md:-translate-x-1/2">
+          <p className={`min-w-28 rounded-lg px-4 py-1 text-center font-body text-3xl [font-variant-numeric:lining-nums_tabular-nums] ${PAINEL}`} style={{ color: resta <= 60 ? '#ff7f93' : undefined }}>
             {Math.floor(resta / 60)}:{String(resta % 60).padStart(2, '0')}
           </p>
-          <ul className={`flex gap-1 rounded-lg p-1 ${PAINEL}`}>
+          <ul className={`flex gap-0.5 rounded-lg p-0.5 md:gap-3 md:p-2 ${PAINEL}`}>
             {LISTA_OBJETIVOS.map((o) => {
               const { nome, icone: Icone } = OBJETO[o], ruim = partida.estragos.has(o)
               return (
                 <li key={o} title={`${nome}: ${ruim ? 'estragado' : 'tudo certo'}`} aria-label={`${nome}: ${ruim ? 'estragado' : 'tudo certo'}`}
-                  className={`grid h-8 w-8 place-items-center rounded-md ${ruim ? 'bg-[#d7263d] text-white' : 'text-[#8ff0b4]'}`}>
-                  <Icone size={18} />
+                  className={`grid h-9 w-9 place-items-center rounded-md md:h-12 md:w-12 ${ruim ? 'bg-[#d7263d] text-white' : 'text-[#8ff0b4]'}`}>
+                  <Icone className="h-6 w-6 md:h-8 md:w-8" />
                 </li>
               )
             })}
@@ -155,9 +158,9 @@ export default function NatalJogo({ jogadores, config, aoSair }: { jogadores: Jo
           <div className="flex gap-1.5">
             <button onClick={() => setTudo((v) => !v)} title={tudo ? 'Ver como o personagem' : 'Ver o mapa inteiro'} aria-label={tudo ? 'Ver como o personagem' : 'Ver o mapa inteiro'}
               className={`grid h-10 w-10 place-items-center rounded-lg ${PAINEL}`}>{tudo ? <EyeOff size={18} /> : <Eye size={18} />}</button>
-            <button onClick={aoSair} title="Encerrar" aria-label="Encerrar" className={`grid h-10 w-10 place-items-center rounded-lg ${PAINEL}`}><X size={18} /></button>
+            <button onClick={() => setSaindo(true)} aria-label="Encerrar" className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-lg bg-[#a51f35] font-title text-sm font-semibold md:px-4"><Power size={17} /><span className="hidden md:inline">Encerrar</span></button>
           </div>
-          <canvas ref={mini} onPointerDown={tocarMini} aria-label="Minimapa" className={`w-28 cursor-pointer touch-none rounded-md [@media(min-width:768px)_and_(min-height:560px)]:w-60 ${tudo ? 'hidden' : ''}`} style={{ aspectRatio: `${CASA.w} / ${CASA.h}` }} />
+          <canvas ref={mini} onPointerDown={tocarMini} aria-label="Minimapa" className={`w-28 cursor-pointer touch-none rounded-md [@media(min-width:768px)_and_(min-height:560px)]:w-80 ${tudo ? 'hidden' : ''}`} style={{ aspectRatio: `${CASA.w} / ${CASA.h}` }} />
           {perigo > 0 && (
             <p className="flex items-center gap-1.5 rounded-lg bg-[#1d6b40] px-2.5 py-1 text-xs" style={{ opacity: 0.45 + perigo * 0.55 }}>
               <BellRing size={15} className="natal-sino" style={{ animationDuration: `${0.9 - perigo * 0.6}s` }} /> Grinch perto
@@ -168,6 +171,7 @@ export default function NatalJogo({ jogadores, config, aoSair }: { jogadores: Jo
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-3 pb-5">
         {quem.fora && <p className={`rounded-lg px-4 py-2 text-sm ${PAINEL}`}>{quem.fora.tipo === 'preso' ? 'Preso no embrulho. Só outro Grinch solta.' : `Dormindo… acorda em ${desmaio} s`}</p>}
+        {agarrado && <p className="rounded-lg bg-[#a51f35] px-4 py-2 text-sm">Seguraram você! Apague um deles para escapar.</p>}
         <div className="pointer-events-auto flex flex-wrap justify-center gap-2">
           {acoes.map((a, i) => (
             <button key={a.tipo + a.alvo} disabled={!!a.motivo} onClick={() => partida.fazer(quemId, a.tipo, a.alvo)}
@@ -178,14 +182,35 @@ export default function NatalJogo({ jogadores, config, aoSair }: { jogadores: Jo
           ))}
         </div>
         {quem.papel === 'grinch' && !quem.fora && (
-          <div className={`pointer-events-auto flex items-center gap-1 rounded-lg p-1 ${PAINEL}`}>
-            <LightbulbOff size={16} className="mx-2 text-white/70" aria-label="Apagar a luz" />
-            {partida.apagao ? <span className="px-2 text-xs">Ala {partida.apagao} sem luz</span> : luz > 0 ? <span className="px-2 text-xs">Apagar a luz em {luz} s</span> : ALAS.map((a) => (
-              <button key={a} onClick={() => partida.apagar(quemId, a)} aria-label={`Apagar a luz da ala ${a}`} className="h-9 w-9 rounded-md font-title text-sm font-bold hover:bg-white/10" style={{ color: COR_ALA[a] }}>{a}</button>
-            ))}
+          <div className="pointer-events-auto flex flex-col items-center gap-2">
+            {luzes && !partida.apagao && luz === 0 && (
+              <div className={`flex max-w-[94vw] flex-wrap justify-center gap-1 rounded-lg p-1.5 ${PAINEL}`}>
+                {ALAS.map((a) => (
+                  <button key={a} onClick={() => { partida.apagar(quemId, a); setLuzes(false) }} className="min-h-10 rounded-md px-3 text-sm hover:bg-white/10">
+                    <span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: COR_ALA[a] }} />{NOME_ALA[a]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button onClick={() => setLuzes((v) => !v)} disabled={!!partida.apagao || luz > 0} aria-expanded={luzes} className={`flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm disabled:opacity-60 ${PAINEL}`}>
+              <LightbulbOff size={18} />{partida.apagao ? `Sem luz: ${NOME_ALA[partida.apagao]}` : luz > 0 ? `Apagar a luz em ${luz} s` : 'Apagar a luz'}
+            </button>
           </div>
         )}
       </div>
+
+      {saindo && !partida.vencedor && (
+        <div className="absolute inset-0 z-10 grid place-items-center bg-[#060914]/70 p-6" role="dialog" aria-modal="true" aria-label="Encerrar a partida">
+          <div className="rounded-lg bg-[#101830] p-6 text-center">
+            <p className="font-title text-xl font-bold">Encerrar a partida?</p>
+            <p className="mt-2 text-sm text-white/75">A partida acaba sem vencedor e você volta para os times.</p>
+            <div className="mt-5 flex justify-center gap-2">
+              <button onClick={aoSair} className="min-h-11 rounded-lg bg-[#c22a40] px-5 font-title text-sm font-semibold">Encerrar agora</button>
+              <button onClick={() => setSaindo(false)} className="min-h-11 rounded-lg bg-white/10 px-5 font-title text-sm font-semibold">Continuar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {partida.vencedor && (
         <div className="absolute inset-0 grid place-items-center bg-[#060914]/80 p-6">

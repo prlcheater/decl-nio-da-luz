@@ -8,6 +8,8 @@ export type Piso = 'ladrilho' | 'tabua' | 'pedra' | 'losango' | 'xadrez' | 'palh
 export interface Sala { nome: string; ala: Ala; x: number; y: number; w: number; h: number; piso: Piso }
 export type TipoMovel = 'bancada' | 'mesa' | 'jantar' | 'estante' | 'escrivaninha' | 'cama' | 'oficina' | 'sofa' | 'arvore'
   | 'fonte' | 'baia' | 'feno' | 'caldeira' | 'painel' | 'piano' | 'aquecedor' | 'saco' | 'pilha' | 'armario'
+  | 'geladeira' | 'biscoitos' | 'pinheiro' | 'aparador' | 'poltrona' | 'globo' | 'bau' | 'cartas' | 'criado' | 'brinquedos' | 'mesinha'
+  | 'banco' | 'canteiro' | 'mesaEstabulo' | 'bebedouro' | 'barris' | 'violao' | 'embrulho'
 export interface Movel { tipo: TipoMovel; x: number; y: number; w: number; h: number }
 /** x1, y1, x2, y2 */
 export type Parede = readonly [number, number, number, number]
@@ -21,6 +23,11 @@ const CORPO = 15
 
 export const ALAS: Ala[] = ['A', 'B', 'C', 'D', 'E']
 
+/** Nome de cada ala, para o apagão. */
+export const NOME_ALA: Record<Ala, string> = {
+  A: 'Cozinha e Jantar', B: 'Biblioteca e Quarto', C: 'Oficina, Árvore e Jardim', D: 'Estábulo e Porão', E: 'Hall, Música e Presentes',
+}
+
 export const SALAS: Sala[] = [
   { nome: 'Cozinha', ala: 'A', x: 140, y: 70, w: 320, h: 230, piso: 'ladrilho' },
   { nome: 'Sala de Jantar', ala: 'A', x: 460, y: 70, w: 360, h: 230, piso: 'tabua' },
@@ -30,7 +37,7 @@ export const SALAS: Sala[] = [
   { nome: 'Salão da Árvore', ala: 'C', x: 590, y: 370, w: 420, h: 190, piso: 'tabua' },
   { nome: 'Jardim de Inverno', ala: 'C', x: 1080, y: 370, w: 310, h: 190, piso: 'losango' },
   { nome: 'Estábulo', ala: 'D', x: 140, y: 630, w: 320, h: 200, piso: 'palha' },
-  { nome: 'Casa de Máquinas', ala: 'D', x: 460, y: 630, w: 240, h: 200, piso: 'pedra' },
+  { nome: 'Porão', ala: 'D', x: 460, y: 630, w: 240, h: 200, piso: 'pedra' },
   { nome: 'Hall', ala: 'E', x: 700, y: 630, w: 200, h: 200, piso: 'xadrez' },
   { nome: 'Sala de Música', ala: 'E', x: 900, y: 630, w: 280, h: 200, piso: 'tabua' },
   { nome: 'Sala dos Presentes', ala: 'E', x: 1180, y: 630, w: 280, h: 200, piso: 'tabua' },
@@ -74,12 +81,12 @@ export const ARMARIOS: Ponto[] = [
 export const MOVEIS: Movel[] = [
   { tipo: 'bancada', x: 146, y: 76, w: 230, h: 26 },
   { tipo: 'mesa', x: 235, y: 164, w: 130, h: 58 },
-  { tipo: 'jantar', x: 545, y: 148, w: 190, h: 72 },
+  { tipo: 'jantar', x: 545, y: 160, w: 190, h: 72 },
   { tipo: 'aquecedor', x: 931, y: 76, w: 90, h: 24 },
   { tipo: 'estante', x: 844, y: 172, w: 110, h: 16 },
   { tipo: 'estante', x: 844, y: 228, w: 110, h: 16 },
   { tipo: 'escrivaninha', x: 1036, y: 160, w: 70, h: 40 },
-  { tipo: 'cama', x: 1270, y: 78, w: 92, h: 116 },
+  { tipo: 'cama', x: 1366, y: 78, w: 88, h: 116 },
   { tipo: 'estante', x: 220, y: 377, w: 100, h: 16 },
   { tipo: 'oficina', x: 295, y: 440, w: 140, h: 48 },
   { tipo: 'sofa', x: 604, y: 380, w: 84, h: 26 }, { tipo: 'sofa', x: 912, y: 380, w: 84, h: 26 },
@@ -93,6 +100,19 @@ export const MOVEIS: Movel[] = [
   { tipo: 'piano', x: 1000, y: 700, w: 92, h: 62 },
   { tipo: 'saco', x: 1291, y: 694, w: 62, h: 56 },
   { tipo: 'pilha', x: 1392, y: 786, w: 60, h: 36 }, { tipo: 'pilha', x: 1192, y: 786, w: 60, h: 36 },
+  // 5.1.1: detalhes de cada cômodo.
+  { tipo: 'geladeira', x: 147, y: 114, w: 36, h: 44 }, { tipo: 'biscoitos', x: 350, y: 270, w: 50, h: 22 },
+  { tipo: 'pinheiro', x: 754, y: 236, w: 56, h: 56 }, { tipo: 'aparador', x: 590, y: 77, w: 100, h: 18 },
+  { tipo: 'poltrona', x: 1062, y: 84, w: 32, h: 30 }, { tipo: 'globo', x: 1046, y: 232, w: 28, h: 28 },
+  { tipo: 'cartas', x: 1152, y: 144, w: 64, h: 38 }, { tipo: 'bau', x: 1382, y: 206, w: 56, h: 24 }, { tipo: 'criado', x: 1336, y: 79, w: 22, h: 22 },
+  { tipo: 'brinquedos', x: 420, y: 377, w: 92, h: 18 },
+  { tipo: 'mesinha', x: 918, y: 450, w: 36, h: 30 },
+  { tipo: 'banco', x: 1300, y: 442, w: 14, h: 48 }, { tipo: 'canteiro', x: 1136, y: 537, w: 52, h: 16 },
+  { tipo: 'mesaEstabulo', x: 362, y: 638, w: 60, h: 30 }, { tipo: 'bebedouro', x: 147, y: 688, w: 22, h: 54 },
+  { tipo: 'barris', x: 467, y: 772, w: 50, h: 50 }, { tipo: 'estante', x: 636, y: 638, w: 56, h: 16 },
+  { tipo: 'aparador', x: 838, y: 800, w: 54, h: 20 },
+  { tipo: 'violao', x: 1134, y: 640, w: 32, h: 34 }, { tipo: 'estante', x: 962, y: 806, w: 92, h: 16 },
+  { tipo: 'embrulho', x: 1288, y: 798, w: 68, h: 24 }, { tipo: 'estante', x: 1438, y: 660, w: 16, h: 84 },
   ...ARMARIOS.map((a): Movel => ({ tipo: 'armario', x: a.x - 20, y: a.y - 12, w: 40, h: 24 })),
 ]
 

@@ -1,7 +1,7 @@
 // Regras e movimento do Declínio do Natal. Sem DOM e sem banco: a partida inteira roda
 // aqui, e a tela só desenha. Tempos em milissegundos.
 import {
-  ARMARIOS, DISJUNTOR, ESCONDERIJOS, INICIO_AJUDANTES, INICIO_GRINCHES, LISTA_OBJETIVOS, OBJETIVOS, PASSAGENS,
+  ARMARIOS, DISJUNTOR, ESCONDERIJOS, INICIO_AJUDANTES, INICIO_GRINCHES, LISTA_OBJETIVOS, NOME_ALA, OBJETIVOS, PASSAGENS,
   alaEm, caminho, distancia, enxerga, livre, type Ala, type Objetivo, type Ponto,
 } from './mapa'
 
@@ -26,7 +26,8 @@ export const TEMPOS = {
   sabotar: 6000, consertar: 8000, resgatar: 1500, religar: 3000, acordar: 4000, prender: 3000, soltar: 4000, revistar: 1500,
   desmaio: 25000, esperaDesmaiar: 30000, imune: 8000, esperaLuz: 25000,
 }
-const VELOCIDADE = { grinch: 150, ajudante: 162 }
+// Os Grinches são poucos: andam cerca de 10% mais rápido.
+const VELOCIDADE = { grinch: 176, ajudante: 160 }
 const PERTO = 62
 export const ALCANCE = { grinch: 430, ajudante: 310, escuro: 95 }
 
@@ -66,6 +67,8 @@ export class Partida {
 
   token(id: string) { return this.tokens.find((t) => t.id === id) }
   ativo(t: Token) { return !t.fora && !this.vencedor }
+  /** Sendo preso agora: não anda nem foge, mas ainda pode apagar quem segura. */
+  agarrado(t: Token) { return this.tokens.some((a) => a.canal?.tipo === 'prender' && a.canal.alvo === t.id) }
   frio() { return this.estragos.has('aquecedor') }
 
   private avisar(texto: string, lado: Papel) { this.avisos = [...this.avisos.slice(-2), { n: ++this.contador, texto, lado }] }
@@ -73,7 +76,7 @@ export class Partida {
   /** Toque no mapa: vai até lá pelo caminho livre. */
   mandar(id: string, destino: Ponto) {
     const t = this.token(id)
-    if (!t || !this.ativo(t) || t.armario !== null) return
+    if (!t || !this.ativo(t) || t.armario !== null || this.agarrado(t)) return
     t.canal = null
     t.rota = caminho(t, destino)
   }
@@ -81,7 +84,7 @@ export class Partida {
   /** Teclado: anda na direção e desliza na parede. */
   empurrar(id: string, dx: number, dy: number, dt: number) {
     const t = this.token(id)
-    if (!t || !this.ativo(t) || t.armario !== null || (!dx && !dy)) return
+    if (!t || !this.ativo(t) || t.armario !== null || (!dx && !dy) || this.agarrado(t)) return
     t.canal = null; t.rota = []
     const passo = (this.velocidade(t) * Math.min(dt, 50)) / 1000 / Math.hypot(dx, dy)
     if (livre(t.x + dx * passo, t.y)) t.x += dx * passo
@@ -106,6 +109,7 @@ export class Partida {
     if (t.armario !== null) { por('sair', '', 'Sair do armário'); return lista }
     const perto = (p: Ponto, raio = PERTO) => distancia(t, p) <= raio && enxerga(t, p, raio)
 
+    const seguro = this.agarrado(t) ? 'seguraram você' : undefined
     if (t.papel === 'grinch') {
       for (const a of this.tokens) if (a.papel === 'ajudante' && !a.fora && perto(a)) {
         const falta = Math.max(t.esperaAte, a.imuneAte) - this.agora
@@ -113,9 +117,9 @@ export class Partida {
       }
       for (const a of this.tokens) if (a !== t && a.papel === 'grinch' && a.fora && perto(a)) por('soltar', a.id, `Soltar ${a.nome}`, TEMPOS.soltar)
       for (const o of LISTA_OBJETIVOS) if (!this.estragos.has(o) && distancia(t, OBJETIVOS[o]) <= OBJETIVOS[o].raio) por('sabotar', o, SABOTAR[o], TEMPOS.sabotar)
-      PASSAGENS.forEach((par, i) => par.forEach((p, lado) => { if (perto(p, 40)) por('passagem', `${i}:${1 - lado}`, 'Entrar no alçapão') }))
+      PASSAGENS.forEach((par, i) => par.forEach((p, lado) => { if (perto(p, 40)) por('passagem', `${i}:${1 - lado}`, 'Entrar no alçapão', 0, seguro) }))
       ARMARIOS.forEach((p, i) => {
-        if (distancia(t, p) <= 48) por('esconder', i, 'Esconder no armário', 0, this.tokens.some((x) => x.armario === i) ? 'ocupado' : undefined)
+        if (distancia(t, p) <= 48) por('esconder', i, 'Esconder no armário', 0, seguro ?? (this.tokens.some((x) => x.armario === i) ? 'ocupado' : undefined))
       })
     } else {
       for (const a of this.tokens) if (a.papel === 'grinch' && !a.fora && a.armario === null && perto(a)) {
@@ -152,7 +156,7 @@ export class Partida {
     const t = this.token(id)
     if (!t || t.papel !== 'grinch' || !this.ativo(t) || this.apagao || this.agora < this.luzLivre) return
     this.apagao = ala
-    this.avisar(`A ala ${ala} ficou sem luz!`, 'grinch')
+    this.avisar(`Apagaram a luz: ${NOME_ALA[ala]}!`, 'grinch')
   }
 
   private concluir(t: Token, { tipo, alvo }: Acao) {
@@ -183,7 +187,7 @@ export class Partida {
       outro.fora = null; outro.imuneAte = this.agora + TEMPOS.imune
       this.avisar(`${outro.nome} acordou!`, 'ajudante')
     } else if (tipo === 'prender' && outro) {
-      outro.fora = { tipo: 'preso' }; outro.rota = []; outro.canal = null
+      outro.fora = { tipo: 'preso' }; outro.canal = null
       this.avisar(`${outro.nome} foi embrulhado para presente!`, 'ajudante')
       if (this.tokens.every((x) => x.papel !== 'grinch' || x.fora)) this.vencedor = 'ajudante'
     } else if (tipo === 'soltar' && outro) {
@@ -220,6 +224,7 @@ export class Partida {
     for (const t of this.tokens) {
       if (t.fora?.tipo === 'desmaiado' && agora >= t.fora.ate) { t.fora = null; t.imuneAte = agora + TEMPOS.imune }
       if (t.fora) continue
+      if (this.agarrado(t)) t.rota = []
       let resta = (this.velocidade(t) * dt) / 1000
       while (resta > 0 && t.rota.length) {
         const p = t.rota[0], d = distancia(t, p)

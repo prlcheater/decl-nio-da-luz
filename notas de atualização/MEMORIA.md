@@ -622,3 +622,10 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Mapa todo em canvas, com linhas retas: peru queima e solta fumaça, aquecedor desligado esfria a casa, estrela some, renas fogem e presentes se espalham. Há apagão por ala, armários, alçapões, desmaio, prisão e minimapa.
 - Código: src/lib/natal/ (mapa, motor e desenho), src/components/natal/NatalJogo.tsx e src/pages/player/Natal.tsx. Testes: src/lib/natal/motor.test.ts.
 - Falta: partida com cada jogador no próprio aparelho (exige patch SQL 45 e Realtime). Música ficou de fora por decisão do mestre.
+
+## Beta 5.1.1 (sem SQL novo)
+
+- Declínio do Natal: botão Encerrar com confirmação, ícones dos objetivos maiores, relógio em Syne, nome no alto de cada cômodo e no minimapa (Casa de Máquinas virou Porão) e 1 a 3 móveis novos por cômodo.
+- Grinches andam 10% mais rápido. Para a prisão continuar possível, o Grinch fica parado enquanto o seguram e escapa se apagar um dos ajudantes.
+- Apagão escolhido pelo nome dos cômodos, não mais por letra.
+- Só fichas de elementalistas (com login) podem ser Grinch; NPC só pode ser ajudante.

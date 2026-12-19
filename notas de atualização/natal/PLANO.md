@@ -7,10 +7,10 @@ Especial de Natal: esconde-esconde com sabotagem, numa página própria, separad
 ## Mapa (aprovado)
 O mapa do jogo é desenhado em código, com linhas retas e tudo interativo: planta em `src/lib/natal/mapa.ts`, desenho em `desenho.ts`, regras em `motor.ts`. `mansao-v2.webp` e `gerar.cjs` ficam como referência da versão detalhada.
 
-Alas: A Cozinha e Sala de Jantar; B Biblioteca e Quarto do Noel; C Oficina, Salão da Árvore e Jardim de Inverno; D Estábulo e Casa de Máquinas; E Hall, Música e Sala dos Presentes.
+Alas: A Cozinha e Sala de Jantar; B Biblioteca e Quarto do Noel; C Oficina, Salão da Árvore e Jardim de Inverno; D Estábulo e Porão; E Hall, Música e Sala dos Presentes.
 
 ## Lados
-- **Grinches:** o mestre e um NPC. Todos sabem quem são.
+- **Grinches:** dois, sempre fichas de elementalistas (NPC não pode). Sem piloto automático. Todos sabem quem são.
 - **Ajudantes do Noel:** os jogadores.
 
 ## Os 5 objetivos dos Grinches
@@ -24,11 +24,12 @@ Grinches vencem com os 5 estragados ao mesmo tempo antes da meia-noite. Ajudante
 
 ## Mecânicas (tempos são ponto de partida, ajustar no teste)
 - Partida de 10 min. Sabotar: 6 s parado. Consertar demora mais do que sabotar.
-- Apagar a luz de uma ala: sombra preta até religar na Casa de Máquinas. Não afeta os Grinches.
+- Apagar a luz de uma ala: sombra preta até religar no Porão. Não afeta os Grinches.
 - Desmaiar um ajudante sozinho: um colega acorda em 4 s; sem ajuda, volta em 25 s. Ninguém é eliminado.
-- Prender: dois ajudantes perto do Grinch por 3 s.
+- Prender: dois ajudantes perto do Grinch por 3 s. Enquanto o seguram ele não anda; escapa se apagar um deles ou se o outro Grinch ajudar.
+- Grinches andam 10% mais rápido, por serem poucos.
 - Passagens só dos Grinches: alçapão da Cozinha ↔ Jardim de Inverno; guarda-roupa do Noel ↔ lareira da Música. Também se escondem em armários.
-- Minimapa com as alas e só os ajudantes. Sininho quando há Grinch perto.
+- Minimapa com o nome dos cômodos. Ajudantes veem só os ajudantes; Grinches veem todos. Sininho quando há Grinch perto.
 - Fora da primeira versão: minijogos e outros mapas.
 
 ## Técnica

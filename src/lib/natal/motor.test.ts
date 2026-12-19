@@ -76,6 +76,20 @@ describe('partida', () => {
     p.fazer('a2', 'prender', 'g2'); esperar(p, TEMPOS.prender)
     expect(p.vencedor).toBe('ajudante')
   })
+  it('Grinch agarrado não foge, mas escapa se apagar um dos dois', () => {
+    const p = nova()
+    por(p, 'g1', 800, 335); por(p, 'a1', 770, 335); por(p, 'a2', 830, 335)
+    p.fazer('a1', 'prender', 'g1'); p.mandar('g1', { x: 400, y: 335 }); esperar(p, 500)
+    expect(p.token('g1')!.x).toBe(800)
+    p.fazer('g1', 'desmaiar', 'a2'); esperar(p, 100)
+    expect(p.agarrado(p.token('g1')!)).toBe(false)
+    p.mandar('g1', { x: 400, y: 335 }); esperar(p, 1000)
+    expect(p.token('g1')!.x).toBeLessThan(650)
+  })
+  it('Grinch anda mais rápido que o ajudante', () => {
+    const p = nova()
+    expect(p.velocidade(p.token('g1')!)).toBeGreaterThan(p.velocidade(p.token('a1')!))
+  })
   it('desmaio passa sozinho e deixa imune por um tempo', () => {
     const p = nova()
     por(p, 'g1', 800, 335); por(p, 'a1', 770, 335)
