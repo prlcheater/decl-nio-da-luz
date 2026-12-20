@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as Toque } from 'react'
 import { BellRing, Drumstick, Eye, EyeOff, Gift, Heater, LightbulbOff, Power, Star, type LucideIcon } from 'lucide-react'
-import { ALAS, ALTURA, CASA, FERRAMENTAS, LARGURA, LISTA_OBJETIVOS, NOME_ALA, type Objetivo } from '@/lib/natal/mapa'
+import { ALTURA, CASA, FERRAMENTAS, LARGURA, LISTA_OBJETIVOS, NOME_ALA, type Objetivo } from '@/lib/natal/mapa'
 import { FORCA, Partida, TEMPOS, type Config, type Jogador, type Ordem } from '@/lib/natal/motor'
 import { ligarJogador, ligarLocal, ligarMestre, type Ligacao, type Salvo } from '@/lib/natal/rede'
-import { COR_ALA, desenharMinimapa, desenharQuadro, pintarCenario, pontoNoMinimapa, type Cena } from '@/lib/natal/desenho'
+import { desenharMinimapa, desenharQuadro, pintarCenario, pontoNoMinimapa, type Cena } from '@/lib/natal/desenho'
 
 function Rena({ size = 18, className }: { size?: number; className?: string }) {
   return (
@@ -54,7 +54,6 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
   const [quemId, setQuemId] = useState(meus[0] ?? jogadores[0].id)
   const [tudo, setTudo] = useState(plateia)
   const [miniGrande, setMiniGrande] = useState(false)
-  const [luzes, setLuzes] = useState(false)
   const [saindo, setSaindo] = useState(false)
   const [, atualizar] = useReducer((n: number) => n + 1, 0)
   // O mestre que roda a partida controla todos; quem tem mais de uma ficha nela troca entre as suas.
@@ -156,7 +155,7 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
   trocar.current = (id) => {
     if (partida.token(quemId)?.dir) ordenar.current({ q: quemId, t: 'dir', dir: null })
     apertos.current = 0
-    setQuemId(id); setLuzes(false)
+    setQuemId(id)
   }
   const ir = (para: { x: number; y: number }) => { if (!plateia) ordenar.current({ q: quemId, t: 'ir', para }) }
 
@@ -200,6 +199,8 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
     : quem.leva ? 'Leve a rena até o Estábulo.'
     : sono ? `Está dando sono… circule! (${sono} s)`
     : quem.itens.length ? `Com você: ${quem.itens.map((f) => FERRAMENTAS[f].nome).join(' e ')}`
+    : quem.papel === 'ajudante' && partida.tudoApagado() ? 'Casa sem luz. Religue a energia no Porão!'
+    : quem.papel === 'ajudante' && partida.apagao.length ? `Energia parcial. Ainda sem luz: ${partida.apagao.map((a) => NOME_ALA[a]).join('; ')}`
     : partida.agora < 7000 ? (quem.papel === 'grinch' ? 'Você é um Grinch. Estrague os cinco objetivos!' : 'Você é ajudante do Noel. Proteja a casa!') : ''
   // A armadilha tem tecla própria, para o E não gastar uma sem querer.
   const daTecla = acoes.find((a) => !a.motivo && a.tipo !== 'armadilha')
@@ -237,11 +238,6 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
               )
             })}
           </ul>
-          <div className="flex flex-col items-center gap-1" aria-live="polite">
-            {partida.avisos.slice(-1).map((a) => (
-              <p key={a.n} className="natal-aviso max-w-[52vw] rounded-lg px-3 py-1.5 text-center text-sm" style={{ background: a.lado === 'grinch' ? '#1d6b40' : '#a51f35' }}>{a.texto}</p>
-            ))}
-          </div>
         </div>
 
         <div className="pointer-events-auto flex flex-col items-end gap-2">
@@ -258,6 +254,15 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
           )}
         </div>
       </div>
+
+      {/* No meio, um pouco acima do personagem. Verde: bom para a casa. Vermelho: ruim. */}
+      {!estreia && !partida.vencedor && (
+        <div className="pointer-events-none absolute inset-x-0 top-[31%] z-10 flex flex-col items-center gap-2 px-4" aria-live="polite">
+          {partida.avisos.slice(-2).reverse().map((a) => (
+            <p key={a.n} className="natal-aviso max-w-xl rounded-lg px-5 py-2.5 text-center font-title text-base font-bold text-white shadow-lg [&:nth-child(2)]:[@media(max-height:560px)]:hidden md:text-xl" style={{ background: a.lado === 'grinch' ? '#a51f35' : '#1a7443' }}>{a.texto}</p>
+          ))}
+        </div>
+      )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-3 pb-5" style={{ visibility: estreia ? 'hidden' : undefined }}>
         {recado && <p className={`rounded-lg px-4 py-2 text-center text-sm ${PAINEL}`}>{recado}</p>}
@@ -278,20 +283,9 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
           ))}
         </div>
         {!plateia && quem.papel === 'grinch' && !quem.fora && (
-          <div className="pointer-events-auto flex flex-col items-center gap-2">
-            {luzes && !partida.apagao && luz === 0 && (
-              <div className={`flex max-w-[94vw] flex-wrap justify-center gap-1 rounded-lg p-1.5 ${PAINEL}`}>
-                {ALAS.map((a) => (
-                  <button key={a} onClick={() => { ordenar.current({ q: quemId, t: 'luz', ala: a }); setLuzes(false) }} className="min-h-10 rounded-md px-3 text-sm hover:bg-white/10">
-                    <span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: COR_ALA[a] }} />{NOME_ALA[a]}
-                  </button>
-                ))}
-              </div>
-            )}
-            <button onClick={() => setLuzes((v) => !v)} disabled={!!partida.apagao || luz > 0} aria-expanded={luzes} className={`flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm disabled:opacity-60 ${PAINEL}`}>
-              <LightbulbOff size={18} />{partida.apagao ? `Sem luz: ${NOME_ALA[partida.apagao]}` : luz > 0 ? `Apagar a luz em ${luz} s` : 'Apagar a luz'}
-            </button>
-          </div>
+          <button onClick={() => ordenar.current({ q: quemId, t: 'luz' })} disabled={partida.tudoApagado() || luz > 0} className={`pointer-events-auto flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm disabled:opacity-60 ${PAINEL}`}>
+            <LightbulbOff size={18} />{partida.tudoApagado() ? 'Casa sem luz' : luz > 0 ? `Apagar a luz em ${luz} s` : 'Apagar a luz da casa'}
+          </button>
         )}
       </div>
 

@@ -270,9 +270,39 @@ describe('partida', () => {
     por(p, 'a1', 1300, 265); por(p, 'g1', 1300, 265)
     const longe = { x: 1180, y: 220 }
     expect(p.ve(p.token('a1')!, longe)).toBe(true)
-    p.apagar('g1', 'B')
+    p.apagar('g1')
     expect(p.ve(p.token('a1')!, longe)).toBe(false)
     expect(p.ve(p.token('g1')!, longe)).toBe(true)
+  })
+  it('apagar derruba a casa toda, corredores também, e cada religada devolve só uma parte', () => {
+    const p = nova(), corredor = { x: 300, y: 335 }
+    p.apagar('a1')
+    expect(p.apagao).toEqual([])
+    p.ordem({ q: 'g1', s: 1, t: 'luz' })
+    expect(p.tudoApagado()).toBe(true)
+    expect([...SALAS.map((s) => ({ x: s.x + 20, y: s.y + 20 })), corredor].every((q) => p.semLuz(q))).toBe(true)
+    por(p, 'a1', 505, 680)
+    const religar = () => { p.fazer('a1', 'religar', ''); esperar(p, TEMPOS.religar) }
+    religar()
+    expect(p.apagao).toHaveLength(3)
+    expect(p.semLuz(corredor)).toBe(false)
+    expect(p.avisos[p.avisos.length - 1]).toMatchObject({ lado: 'ajudante', texto: expect.stringContaining('Energia parcial') })
+    p.apagar('g1')
+    expect(p.apagao, 'ainda em espera').toHaveLength(3)
+    religar(); religar()
+    expect(p.apagao).toEqual([])
+    expect(p.avisos[p.avisos.length - 1].texto).toContain('casa toda')
+  })
+  it('com a energia ainda parcial, o Grinch pode apagar tudo de novo depois da espera', () => {
+    const p = nova()
+    p.apagar('g1'); por(p, 'a1', 505, 680); p.fazer('a1', 'religar', ''); esperar(p, TEMPOS.religar)
+    esperar(p, TEMPOS.esperaLuz); p.apagar('g1')
+    expect(p.tudoApagado()).toBe(true)
+  })
+  it('partida salva antes da 5.4 (apagão por ala) volta sem erro', () => {
+    const p = nova()
+    p.restaurar({ ...nova().retrato(), apagao: 'B' as never })
+    expect(p.apagao).toEqual([])
   })
   it('só os cinco estragos juntos dão vitória aos Grinches; o relógio, aos ajudantes', () => {
     const p = nova(), onde: Record<Objetivo, [number, number]> = { ceia: [300, 250], aquecedor: [976, 130], estrela: [800, 400], renas: [298, 725], presentes: [1322, 670] }

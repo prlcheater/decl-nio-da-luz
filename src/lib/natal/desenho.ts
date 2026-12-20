@@ -3,7 +3,7 @@
 import { ALCANCE, TEMPOS, type Partida, type Token } from './motor'
 import {
   ALTURA, BAIAS, CASA, DISJUNTOR, FERRAMENTAS, LARGURA, LISTA_FERRAMENTAS, MOVEIS, MOVEL_DA_TOCA, OBJETIVOS, PAREDES, PASSAGENS, PRESENTES_CAIDOS, PRISAO,
-  SALAS, TOCAS, alaEm, distancia, visao, type Ala, type Ferramenta, type Movel, type Objetivo, type Piso, type Ponto,
+  SALAS, TOCAS, distancia, visao, type Ala, type Ferramenta, type Movel, type Objetivo, type Piso, type Ponto,
 } from './mapa'
 
 type C = CanvasRenderingContext2D
@@ -13,7 +13,7 @@ const acaso = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; ret
 export const COR_ALA: Record<Ala, string> = { A: '#f5a65b', B: '#7fa8ff', C: '#ff7f93', D: '#d9b779', E: '#6fdc9c' }
 const CHAO: Record<Piso, [string, string]> = {
   ladrilho: ['#3d4b63', '#465672'], tabua: ['#4a3436', '#543c3d'], pedra: ['#333b52', '#3b455f'],
-  losango: ['#24504a', '#2b5d55'], xadrez: ['#5a2734', '#6b3040'], palha: ['#57462f', '#625036'],
+  losango: ['#24504a', '#2b5d55'], xadrez: ['#5a2734', '#6b3040'],
 }
 
 function caixa(c: C, x: number, y: number, w: number, h: number, cor: string | CanvasGradient, r = 3) {
@@ -94,8 +94,6 @@ function piso(c: C, x: number, y: number, w: number, h: number, tipo: Piso) {
     for (let l = 0; l * t < h; l++) for (let k = l % 2; k * t < w; k += 2) c.fillRect(x + k * t, y + l * t, t, t)
   } else if (tipo === 'losango') {
     for (let k = -h; k < w; k += 40) { linha(c, b, 2, x + k, y, x + k + h, y + h); linha(c, b, 2, x + k + h, y, x + k, y + h) }
-  } else if (tipo === 'palha') {
-    for (let k = -h; k < w; k += 14) linha(c, b, 2, x + k, y + h, x + k + h * 0.5, y)
   } else {
     const t = tipo === 'tabua' ? 20 : 48
     for (let l = 0; l * t < h; l++) {
@@ -111,13 +109,48 @@ function tapete(c: C, x: number, y: number, w: number, h: number, cor: string) {
   c.strokeStyle = OURO; c.globalAlpha = 0.55; c.lineWidth = 1.5; c.strokeRect(x + 5, y + 5, w - 10, h - 10); c.globalAlpha = 1
 }
 
+/** Folhas e pétalas, usadas no Jardim e nos canteiros. */
+function flor(c: C, x: number, y: number, r: number, cor: string) {
+  for (const s of [-1, 1]) { c.fillStyle = '#2f9f6c'; c.beginPath(); c.ellipse(x + s * r, y + r * 0.8, r * 0.9, r * 0.4, s * 0.5, 0, 7); c.fill() }
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 - 1.57; bola(c, x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.5, cor) }
+  bola(c, x, y, r * 0.36, OURO)
+}
+const PETALAS = ['#ff7f93', '#f4f7fc', '#b48cff', '#ff9d5c']
+function alface(c: C, x: number, y: number, r: number) {
+  for (let i = 0; i < 6; i++) { const a = i * 1.05; bola(c, x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.55, i % 2 ? '#3f9a50' : '#57b463') }
+  bola(c, x, y, r * 0.5, '#a5dc8c')
+}
+function tomate(c: C, x: number, y: number, r: number) {
+  bola(c, x, y, r, '#e0402f'); bola(c, x - r * 0.35, y - r * 0.35, r * 0.25, '#ff9a86')
+  for (let i = 0; i < 3; i++) { const a = -1.57 + (i - 1) * 1.1; linha(c, '#3f9a50', 1.4, x, y - r * 0.4, x + Math.cos(a) * r * 0.7, y - r * 0.4 + Math.sin(a) * r * 0.6) }
+}
+/** Cenoura em pé: folhas em cima, ponta para baixo. */
+function cenoura(c: C, x: number, y: number) {
+  for (const s of [-1, 0, 1]) linha(c, s ? '#3f9a50' : '#5cc06a', 2, x, y + 1, x + s * 4, y - 7 + Math.abs(s) * 2)
+  poligono(c, [x - 4, y, x + 4, y, x + 1, y + 16, x - 1, y + 16], '#f08a3c')
+  linha(c, '#c9651f', 1, x - 3, y + 4, x, y + 4); linha(c, '#c9651f', 1, x, y + 8, x + 2, y + 8)
+}
+/** Ferramentas da bancada, em pé, com o meio em (x, y). */
+function bancadaDeFerramentas(c: C, x: number, y: number) {
+  const aco = '#dbe4f0', cabo = '#5b3324'
+  c.lineCap = 'round'; c.lineJoin = 'round'
+  caixa(c, x - 54, y - 8, 5, 26, cabo, 2); caixa(c, x - 61, y - 18, 19, 11, '#4f5b78', 2) // marreta
+  poligono(c, [x - 35, y - 5, x - 25, y - 5, x - 27, y + 18, x - 32, y + 18], aco) // serra
+  for (let i = 0; i < 5; i++) poligono(c, [x - 35 + i * 0.6, y - 4 + i * 4.4, x - 38 + i * 0.6, y - 2 + i * 4.4, x - 34.6 + i * 0.6, y + i * 4.4], aco)
+  caixa(c, x - 36, y - 18, 12, 13, VERMELHO, 4); caixa(c, x - 32, y - 14, 4, 5, '#95603f', 2)
+  caixa(c, x - 4, y - 18, 8, 15, VERMELHO, 3); caixa(c, x - 1.5, y - 3, 3, 16, aco, 0); caixa(c, x - 3, y + 12, 6, 5, aco, 1) // chave de fenda
+  linha(c, '#3d83c4', 4, x + 24, y + 17, x + 25, y + 5, x + 29, y - 3); linha(c, '#3d83c4', 4, x + 36, y + 17, x + 35, y + 5, x + 31, y - 3) // alicate
+  linha(c, aco, 4, x + 29, y - 3, x + 27, y - 10, x + 29, y - 16); linha(c, aco, 4, x + 31, y - 3, x + 33, y - 10, x + 31, y - 16); bola(c, x + 30, y - 3, 2.6, '#4f5b78')
+  caixa(c, x + 51, y - 10, 4, 28, cabo, 2); caixa(c, x + 48, y - 18, 14, 8, aco, 2); poligono(c, [x + 48, y - 18, x + 48, y - 11, x + 41, y - 10], aco) // martelo
+}
+
 function movel(c: C, m: Movel) {
   const { x, y, w, h } = m, cx = x + w / 2, cy = y + h / 2
   const madeira = '#7a4a34', clara = '#95603f'
   c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 8; c.shadowOffsetY = 3
   const base = (cor: string, r = 3) => { caixa(c, x, y, w, h, cor, r); c.shadowColor = 'transparent' }
   switch (m.tipo) {
-    case 'geladeira': base('#e8eef7', 4); caixa(c, x + 3, y + 3, w - 6, 13, '#c9d5e6', 2); caixa(c, x + 3, y + 19, w - 6, h - 22, '#c9d5e6', 2); caixa(c, x + w - 9, y + 23, 3, 12, '#7f8da8', 1); presente(c, x + 12, y + 33, 8, VERMELHO, OURO); break
+    case 'geladeira': base('#e8eef7', 4); caixa(c, x + 3, y + 3, w - 6, 18, '#c9d5e6', 2); caixa(c, x + 3, y + 24, w - 6, h - 27, '#c9d5e6', 2); caixa(c, x + w - 10, y + 7, 3, 10, '#7f8da8', 1); caixa(c, x + w - 10, y + 29, 3, 16, '#7f8da8', 1); for (let i = 0; i < 3; i++) linha(c, '#5fa8dc', 1.6, x + 15 + Math.cos(i * 1.05) * 5, y + 12 + Math.sin(i * 1.05) * 5, x + 15 - Math.cos(i * 1.05) * 5, y + 12 - Math.sin(i * 1.05) * 5); presente(c, x + 14, y + 41, 9, VERMELHO, OURO); break
     case 'biscoitos': base(madeira); caixa(c, x + 4, y + 4, w - 8, h - 8, '#c9d3e2', 2); for (let i = 0; i < 4; i++) { bola(c, x + 10 + i * 10, cy, 4, '#c98a4b'); bola(c, x + 10 + i * 10, cy, 1.3, i % 2 ? VERMELHO : VERDE) } break
     case 'pinheiro':
       pinheiro(c, cx, cy, 34, 0.2); c.shadowColor = 'transparent'
@@ -136,13 +169,14 @@ function movel(c: C, m: Movel) {
       break
     case 'mesinha': base(clara, 4); for (const dx of [11, 25]) { bola(c, x + dx, cy, 5.5, '#f4f7fc'); bola(c, x + dx, cy, 3.6, '#5b3324') } break
     case 'banco': base(clara, 2); for (let i = 1; i < 4; i++) linha(c, madeira, 1.5, x, y + i * 12, x + w, y + i * 12); break
-    case 'canteiro': base('#6b4130'); for (let i = 0; i < 5; i++) { bola(c, x + 7 + i * 9.5, cy, 5, '#2f9f6c'); bola(c, x + 7 + i * 9.5, cy, 2.2, i % 2 ? '#f4f7fc' : VERMELHO) } break
+    case 'canteiro': base('#6b4130'); caixa(c, x + 3, y + 3, w - 6, h - 6, '#3b2430', 2); for (let i = 0; i < 5; i++) flor(c, x + 7 + i * 9.5, cy - (i % 2) * 2, 5.5, PETALAS[i % 4]); break
     case 'mesaEstabulo':
       base(clara)
-      for (let i = 0; i < 3; i++) poligono(c, [x + 8 + i * 7, y + 7, x + 13 + i * 7, y + 7, x + 10.5 + i * 7, y + 22], '#f08a3c')
-      caixa(c, x + 33, y + 6, 12, 18, '#7f8da8', 2); bola(c, x + 52, cy, 4.5, OURO)
+      for (let i = 0; i < 3; i++) cenoura(c, x + 9 + i * 10, y + 10)
+      bola(c, x + 46, cy, 10, '#7f8da8'); bola(c, x + 46, cy, 7.5, '#3b4560') // balde de maçãs
+      for (const [dx, dy] of [[-3, -2], [3, -1], [0, 3]]) bola(c, x + 46 + dx, cy + dy, 3, VERMELHO)
       break
-    case 'bebedouro': base(madeira); caixa(c, x + 4, y + 4, w - 8, h - 8, '#2f86b8', 2); break
+    case 'bebedouro': base(madeira); caixa(c, x + 4, y + 4, w - 8, h - 8, '#2f86b8', 2); for (const dy of [14, 28, 40]) linha(c, '#8fd0ee', 1.5, x + 7, y + dy, x + w - 9, y + dy - 3); break
     case 'barris': for (const [dx, dy] of [[12, 13], [37, 15], [24, 37]]) { bola(c, x + dx, y + dy, 12, madeira); bola(c, x + dx, y + dy, 9, clara); bola(c, x + dx, y + dy, 2, '#3b2430') } break
     case 'violao': bola(c, cx - 3, cy + 8, 10, '#c98a4b'); bola(c, cx + 1, cy - 2, 7, '#c98a4b'); c.shadowColor = 'transparent'; bola(c, cx - 1, cy + 2, 3, '#3b2430'); linha(c, '#5b3324', 3.5, cx + 2, cy - 5, cx + 10, cy - 18); break
     case 'embrulho': base(clara); caixa(c, x + 5, y + 5, 26, 5, VERMELHO, 2); caixa(c, x + 5, y + 13, 26, 5, VERDE, 2); presente(c, x + 50, cy, 16, '#5d6fe0', OURO); break
@@ -150,9 +184,13 @@ function movel(c: C, m: Movel) {
       caixa(c, x, y, w, h, '#c9d3e2'); c.shadowColor = 'transparent'
       caixa(c, x + 60, y + 4, 60, 18, '#1b2233')
       for (let i = 0; i < 3; i++) { c.strokeStyle = i === 1 ? '#ff8a4c' : '#5f6d8c'; c.lineWidth = 2; c.beginPath(); c.arc(x + 72 + i * 18, y + 13, 5.5, 0, 7); c.stroke() }
-      caixa(c, x + 145, y + 5, 46, 16, '#8b9ab3')
+      caixa(c, x + 145, y + 5, 46, 16, '#8b9ab3'); caixa(c, x + 148, y + 8, 40, 10, '#6c7a97', 2); caixa(c, x + 166, y + 2, 4, 10, '#eef2f8', 1) // pia
+      caixa(c, x + 16, y + 5, 30, 16, clara, 2); caixa(c, x + 21, y + 11, 20, 3, '#eef2f8', 1) // tábua e faca
       break
-    case 'mesa': caixa(c, x, y, w, h, madeira, 5); c.shadowColor = 'transparent'; caixa(c, x + 5, y + 5, w - 10, h - 10, clara); break
+    case 'mesa': caixa(c, x, y, w, h, madeira, 5); c.shadowColor = 'transparent'; caixa(c, x + 5, y + 5, w - 10, h - 10, clara)
+      alface(c, x + 20, y + 19, 10); tomate(c, x + 15, y + 41, 5.5); tomate(c, x + 28, y + 43, 5)
+      alface(c, x + 112, y + 40, 10); tomate(c, x + 106, y + 16, 5.5); tomate(c, x + 118, y + 19, 5)
+      break
     case 'jantar':
       for (let i = 0; i < 5; i++) for (const s of [y - 14, y + h + 2]) caixa(c, x + 16 + i * 35, s, 18, 12, VERMELHO)
       caixa(c, x, y, w, h, madeira, 5); c.shadowColor = 'transparent'
@@ -166,7 +204,7 @@ function movel(c: C, m: Movel) {
       if (h > w) { for (let i = 0; i * 8 < h - 8; i++) { c.fillStyle = [VERMELHO, VERDE, '#5d6fe0', OURO, '#b9c5da'][(i * 7) % 5]; c.fillRect(x + 3, y + 4 + i * 8, w - 6, 6) } break }
       for (let i = 0; i * 8 < w - 8; i++) { c.fillStyle = [VERMELHO, VERDE, '#5d6fe0', OURO, '#b9c5da'][(i * 7) % 5]; c.fillRect(x + 4 + i * 8, y + 3, 6, h - 6) }
       break
-    case 'escrivaninha': caixa(c, x, y, w, h, madeira); c.shadowColor = 'transparent'; caixa(c, x + 10, y + 9, 22, 24, '#f4f1ea', 1); bola(c, x + 54, y + 14, 5, OURO); break
+    case 'escrivaninha': caixa(c, x, y, w, h, madeira); c.shadowColor = 'transparent'; caixa(c, x + 8, y + 9, 15, 21, '#f4f1ea', 1); caixa(c, x + 24, y + 9, 15, 21, '#e6dfd0', 1); for (let i = 0; i < 4; i++) { linha(c, '#a99f8c', 1, x + 11, y + 14 + i * 4, x + 20, y + 14 + i * 4); linha(c, '#a99f8c', 1, x + 27, y + 14 + i * 4, x + 36, y + 14 + i * 4) } bola(c, x + 55, y + 14, 5, OURO); break
     case 'cama':
       caixa(c, x, y, w, h, madeira, 4); c.shadowColor = 'transparent'
       caixa(c, x + 8, y + 7, 34, 22, '#f4f7fc', 4); caixa(c, x + w - 42, y + 7, 34, 22, '#f4f7fc', 4)
@@ -174,12 +212,12 @@ function movel(c: C, m: Movel) {
       break
     case 'oficina':
       caixa(c, x, y, w, h, clara, 4); c.shadowColor = 'transparent'
-      presente(c, x + 26, cy, 24, VERMELHO, OURO); caixa(c, x + 54, cy - 3, 28, 6, '#c9d3e2', 1); caixa(c, x + 74, cy - 9, 9, 18, '#5f6d8c', 1); presente(c, x + 112, cy, 20, '#5d6fe0', OURO)
+      bancadaDeFerramentas(c, cx, cy)
       break
-    case 'sofa': caixa(c, x, y, w, h, '#2d4b8f', 5); c.shadowColor = 'transparent'; caixa(c, x + 6, y + 5, w / 2 - 8, h - 10, '#3d60b0'); caixa(c, cx + 2, y + 5, w / 2 - 8, h - 10, '#3d60b0'); break
+    case 'sofa': caixa(c, x, y, w, h, '#2d4b8f', 5); c.shadowColor = 'transparent'; caixa(c, x + 6, y + 5, w / 2 - 8, h - 10, '#3d60b0'); caixa(c, cx + 2, y + 5, w / 2 - 8, h - 10, '#3d60b0'); caixa(c, x + 9, y + 7, 12, 12, VERMELHO, 3); caixa(c, x + w - 21, y + 7, 12, 12, OURO, 3); break
     case 'fonte': caixa(c, x, y, w, h, '#c4d2df', 8); c.shadowColor = 'transparent'; caixa(c, x + 6, y + 6, w - 12, h - 12, '#2f86b8', 6); caixa(c, cx - 7, cy - 7, 14, 14, '#dff1fb'); break
-    case 'baia': caixa(c, x, y, w, h, madeira, 1); break
-    case 'feno': caixa(c, x, y, w, h, '#d3a94f'); c.shadowColor = 'transparent'; linha(c, '#8c6a2b', 2, x + 22, y, x + 22, y + h); linha(c, '#8c6a2b', 2, x + 44, y, x + 44, y + h); break
+    case 'baia': caixa(c, x, y, w, h, madeira, 1); for (const dy of [0, h - 10]) caixa(c, x - 2, y + dy, w + 4, 10, clara, 2); break
+    case 'feno': caixa(c, x, y, w, h, '#d3a94f'); c.shadowColor = 'transparent'; linha(c, '#8c6a2b', 2, x + 22, y, x + 22, y + h); linha(c, '#8c6a2b', 2, x + 44, y, x + 44, y + h); for (let i = 0; i < 12; i++) linha(c, i % 2 ? '#f2d083' : '#b98c38', 1.3, x + 3 + i * 5, y + 5 + (i * 7) % (h - 12), x + 8 + i * 5, y + 8 + (i * 7) % (h - 12)); break
     case 'prisao':
       caixa(c, x, y, w, h, '#1b2233', 2); c.shadowColor = 'transparent'
       for (let i = 1; i < 4; i++) linha(c, '#2a3350', 1.5, x, y + i * 18, x + w, y + i * 18)
@@ -213,11 +251,14 @@ export function pintarCenario(escala: number) {
     piso(c, s.x, s.y, s.w, s.h, s.piso)
     c.save(); c.globalAlpha = 0.07; c.fillStyle = COR_ALA[s.ala]; c.fillRect(s.x, s.y, s.w, s.h); c.restore()
   }
-  tapete(c, 522, 136, 236, 122, '#1c5240'); tapete(c, 924, 116, 104, 44, '#7c1a2c')
-  tapete(c, 1240, 170, 110, 72, '#2a4480'); tapete(c, 730, 404, 140, 130, '#8f1d31')
+  tapete(c, 522, 136, 236, 122, '#1c5240'); tapete(c, 924, 118, 104, 30, '#7c1a2c')
+  tapete(c, 1240, 170, 110, 72, '#1c5240'); tapete(c, 730, 404, 140, 130, '#8f1d31')
   tapete(c, 770, 638, 60, 184, '#8f1d31'); tapete(c, 980, 682, 132, 100, '#2a4480'); tapete(c, 1262, 672, 120, 100, '#1c5240')
   for (const [x, y] of [[1100, 392], [1372, 440], [1100, 540], [1372, 490], [476, 90], [804, 90], [718, 814]]) { c.save(); c.translate(x, y); c.scale(0.4, 0.4); pinheiro(c, 0, 0, 30, 0); c.restore() }
   presente(c, 745, 520, 18, VERDE, OURO); presente(c, 856, 518, 20, '#5d6fe0', OURO); presente(c, 852, 420, 15, '#f4f1ea', VERMELHO)
+  for (const [i, [x, y]] of ([[1192, 424], [1278, 424], [1192, 506], [1278, 506], [1106, 420], [1122, 432], [1106, 508], [1324, 418], [1340, 430], [1282, 546], [1300, 540], [1318, 548], [1372, 466], [1156, 470]] as const).entries()) flor(c, x, y, 6 + (i % 3), PETALAS[i % 4])
+  // Palha solta nas baias das renas.
+  for (let i = 0; i < 46; i++) { const x = (i % 2 ? 364 : 152) + acaso(i + 1) * 78, y = 756 + acaso(i + 60) * 64, a = acaso(i + 130) * 3; linha(c, i % 3 ? '#d3a94f' : '#8c6a2b', 1.6, x, y, x + Math.cos(a) * 9, y + Math.sin(a) * 5) }
   for (const m of MOVEIS) movel(c, m)
 
   // Nome no alto de cada cômodo, centralizado e discreto.
@@ -246,7 +287,8 @@ function fumaca(c: C, x: number, y: number, t: number, n = 9, cor = '70,70,80') 
 }
 
 function peru(c: C, t: number, queimado: boolean) {
-  const { x, y } = OBJETIVOS.ceia
+  const x = 0, y = 0
+  c.save(); c.translate(OBJETIVOS.ceia.x, OBJETIVOS.ceia.y); c.scale(0.68, 0.68)
   const corpo = queimado ? '#1d1716' : '#c9762f', claro = queimado ? '#362a27' : '#eda654'
   c.fillStyle = '#eef2f8'; c.beginPath(); c.ellipse(x, y, 42, 24, 0, 0, 7); c.fill()
   c.fillStyle = queimado ? '#3c3638' : '#5aa05c'; c.beginPath(); c.ellipse(x, y, 35, 18, 0, 0, 7); c.fill()
@@ -261,6 +303,7 @@ function peru(c: C, t: number, queimado: boolean) {
     for (let i = 0; i < 5; i++) bola(c, x - 14 + i * 7, y + Math.sin(i * 3) * 6, 1.7, `rgba(255,${90 + i * 20},40,${0.5 + Math.sin(t * 6 + i * 2) * 0.5})`)
     fumaca(c, x, y - 8, t)
   } else fumaca(c, x, y - 10, t * 0.7, 3, '255,255,255')
+  c.restore()
 }
 
 function aquecedor(c: C, t: number, desligado: boolean) {
@@ -358,10 +401,10 @@ function abertura(c: C, larg: number, alt: number, forca: number) {
   c.fillStyle = g; c.fillRect(0, 0, larg, alt)
 }
 
-function painelLuz(c: C, t: number, apagao: boolean) {
+function painelLuz(c: C, t: number, semLuz: number) {
   const { x, y } = DISJUNTOR
   caixa(c, x - 27, y - 7, 54, 14, '#0d1322', 2)
-  for (let i = 0; i < 5; i++) caixa(c, x - 22 + i * 10, y - 4, 6, 8, apagao ? (Math.sin(t * 9) > 0 ? '#ff3b4e' : '#4a1420') : '#4be08f', 1)
+  for (let i = 0; i < 5; i++) caixa(c, x - 22 + i * 10, y - 4, 6, 8, i >= 5 - semLuz ? (Math.sin(t * 9) > 0 ? '#ff3b4e' : '#4a1420') : '#4be08f', 1)
 }
 
 function alcapao(c: C, p: Ponto) {
@@ -463,7 +506,7 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
     if (!p.balanca(i) || !ve(a)) return
     c.save(); c.translate(Math.sin(t * 34) * 1.6, Math.cos(t * 27) * 0.8); movel(c, MOVEL_DA_TOCA[i]); c.restore()
   })
-  painelLuz(c, t, p.apagao !== null)
+  painelLuz(c, t, p.apagao.length)
   if (!estreia && (!quem || quem.papel === 'grinch')) PASSAGENS.flat().forEach((a) => alcapao(c, a))
   fugiram?.forEach((e, i) => { if (!e.ok && ve(e)) rena(c, e.x, e.y, t, i, true) })
   // O ajudante só nota a armadilha de perto, e meio apagada.
@@ -478,18 +521,18 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
     let d = (i / 104) * volta, x = CASA.x, y = CASA.y
     if (d < CASA.w) x += d
     else if ((d -= CASA.w) < CASA.h) { x += CASA.w; y += d } else if ((d -= CASA.h) < CASA.w) { x += CASA.w - d; y += CASA.h } else y += CASA.h - (d - CASA.w)
-    c.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.4 + i * 2.1))
+    c.globalAlpha = p.tudoApagado() ? 0.12 : 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.4 + i * 2.1))
     bola(c, x, y, 3, ['#ff4d5e', '#4be08f', OURO, '#7cc8ff'][i % 4])
   }
   c.globalAlpha = 1
 
   if (p.frio()) { c.fillStyle = 'rgba(96,170,240,.17)'; c.fillRect(CASA.x, CASA.y, CASA.w, CASA.h) }
-  if (p.apagao) {
-    c.fillStyle = quem?.papel === 'ajudante' ? 'rgba(3,4,12,.95)' : 'rgba(3,4,12,.55)'
-    for (const s of SALAS) if (s.ala === p.apagao) {
+  if (p.apagao.length) {
+    c.fillStyle = quem?.papel === 'ajudante' ? 'rgba(2,3,9,.97)' : 'rgba(3,4,12,.55)'
+    for (const s of p.tudoApagado() ? [CASA] : SALAS.filter((q) => p.apagao.includes(q.ala))) {
       c.save(); c.beginPath(); c.rect(s.x, s.y, s.w, s.h); c.clip()
       c.beginPath(); c.rect(s.x, s.y, s.w, s.h)
-      if (quem?.papel === 'ajudante' && alaEm(quem) === p.apagao) {
+      if (quem?.papel === 'ajudante' && p.semLuz(quem)) {
         c.moveTo(quem.x + ALCANCE.escuro, quem.y); c.arc(quem.x, quem.y, ALCANCE.escuro, 0, Math.PI * 2)
       }
       c.fill('evenodd'); c.restore()
@@ -532,10 +575,10 @@ function escurecer(c: C, larg: number, alt: number, { nevoa, partida: p }: Cena,
   if (nevoa.width !== w || nevoa.height !== h) { nevoa.width = w; nevoa.height = h }
   const n = nevoa.getContext('2d')!
   n.setTransform(1, 0, 0, 1, 0, 0); n.globalCompositeOperation = 'copy'
-  n.fillStyle = quem.papel === 'grinch' ? 'rgba(6,9,22,.62)' : 'rgba(6,9,22,.8)'; n.fillRect(0, 0, w, h)
+  n.fillStyle = quem.papel === 'grinch' ? 'rgba(6,9,22,.62)' : p.tudoApagado() ? 'rgba(2,3,9,.97)' : 'rgba(6,9,22,.8)'; n.fillRect(0, 0, w, h)
   n.globalCompositeOperation = 'destination-out'
   n.setTransform(z * k, 0, 0, z * k, ox * k, oy * k)
-  const r = quem.papel === 'ajudante' && p.apagao && alaEm(quem) === p.apagao ? ALCANCE.escuro : ALCANCE[quem.papel]
+  const r = quem.papel === 'ajudante' && p.semLuz(quem) ? ALCANCE.escuro : ALCANCE[quem.papel]
   const g = n.createRadialGradient(quem.x, quem.y, r * 0.55, quem.x, quem.y, r)
   g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent')
   n.fillStyle = g; n.beginPath()
@@ -563,7 +606,7 @@ export function desenharMinimapa(c: C, w: number, h: number, p: Partida, quem: T
   c.setTransform(k, 0, 0, k, -CASA.x * k, -CASA.y * k)
   c.fillStyle = 'rgba(12,16,32,.92)'; c.fillRect(CASA.x, CASA.y, CASA.w, CASA.h)
   for (const s of SALAS) {
-    c.globalAlpha = s.ala === p.apagao ? 0.06 : 0.3
+    c.globalAlpha = p.apagao.includes(s.ala) ? 0.06 : 0.3
     c.fillStyle = COR_ALA[s.ala]; c.fillRect(s.x, s.y, s.w, s.h)
   }
   c.globalAlpha = 0.8
@@ -574,14 +617,15 @@ export function desenharMinimapa(c: C, w: number, h: number, p: Partida, quem: T
     c.font = '600 45px Montserrat, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
     for (const s of SALAS) {
       const corte = s.nome.lastIndexOf(' '), linhas = corte < 0 ? [s.nome] : [s.nome.slice(0, corte), s.nome.slice(corte + 1)]
-      c.fillStyle = s.ala === p.apagao ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.85)'
+      c.fillStyle = p.apagao.includes(s.ala) ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.85)'
       linhas.forEach((l, i) => c.fillText(l, s.x + s.w / 2, s.y + s.h / 2 + (i - (linhas.length - 1) / 2) * 50))
     }
     c.textBaseline = 'alphabetic'
   }
-  if (quem?.papel === 'ajudante') for (const f of LISTA_FERRAMENTAS) if (!quem.itens.includes(f) && p.precisa(quem, f)) {
-    const q = FERRAMENTAS[f], r = 24 + Math.sin(t * 5) * 5
-    poligono(c, [q.x, q.y - r, q.x + r, q.y, q.x, q.y + r, q.x - r, q.y], OURO)
+  if (quem?.papel === 'ajudante') {
+    const r = 24 + Math.sin(t * 5) * 5, marca = (q: Ponto) => poligono(c, [q.x, q.y - r, q.x + r, q.y, q.x, q.y + r, q.x - r, q.y], OURO)
+    for (const f of LISTA_FERRAMENTAS) if (!quem.itens.includes(f) && p.precisa(quem, f)) marca(FERRAMENTAS[f])
+    if (p.apagao.length) marca(DISJUNTOR)
   }
   for (const j of p.tokens) {
     if (j.papel === 'grinch' && quem?.papel === 'ajudante') continue

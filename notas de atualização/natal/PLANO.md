@@ -25,7 +25,7 @@ Grinches vencem com os 5 estragados ao mesmo tempo antes da meia-noite. Ajudante
 ## Mecânicas (tempos são ponto de partida, ajustar no teste)
 - Partida de 10 min. Sabotar: 6 s parado. O alerta chega aos ajudantes 5 s depois.
 - Consertar peru, aquecedor e estrela: dois ajudantes juntos por 8 s; para se um sair. Renas e presentes: cada ajudante leva um por vez, são três.
-- Apagar a luz de uma ala: sombra preta até religar no Porão. Não afeta os Grinches.
+- Apagar a luz: derruba a casa inteira, corredores também, e fica quase tudo preto para os ajudantes. Cada religada no Porão (1,8 s) devolve duas alas sorteadas; são três para voltar tudo. Os Grinches podem apagar de novo 40 s depois da última religada, mesmo com a energia parcial. Não afeta a visão deles.
 - Apagar um ajudante: desmaia 20 s, ou até um colega acordar em 4 s. Cada Grinch espera 35 s para repetir. Ninguém é eliminado.
 - Prender: dois ajudantes perto do Grinch por 3 s. Enquanto o seguram ele não anda; escapa se apagar um deles. Preso, foge sozinho em 30 s ou antes com o outro Grinch.
 - Grinches andam 10% mais rápido, por serem poucos. Ajudantes enxergam cerca de metade da distância deles.

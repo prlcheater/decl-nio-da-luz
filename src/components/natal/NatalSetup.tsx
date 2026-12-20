@@ -17,6 +17,7 @@ const REGRAS: [string, string][] = [
   ['Consertar', 'Dois ajudantes juntos por 4 s, com o material certo: ingredientes do freezer, chave de fenda da Oficina, estrela do Quarto do Noel, ou agulha e laço da Sala dos Presentes.'],
   ['Renas', 'São duas. Pegue feno no Estábulo: elas vêm até quem tem feno.'],
   ['Prender', 'Dois ajudantes por 3 s. O Grinch aperta F rápido para se soltar. Preso, fica no Porão até o colega soltar ou até 30 s, menos se apertar F.'],
+  ['Luz', 'Os Grinches apagam a casa inteira. No Porão, cada religada traz só uma parte de volta.'],
   ['Armadilhas', 'Duas por Grinch. Quem pisa fica preso por 4 s.'],
   ['Esconder', '12 lugares, por até 20 s, só sem ninguém olhando.'],
   ['Cochilo', 'Vigiar parado um objetivo por 15 s dá sono.'],

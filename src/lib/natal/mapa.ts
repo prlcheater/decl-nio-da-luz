@@ -4,7 +4,7 @@
 export interface Ponto { x: number; y: number }
 export type Ala = 'A' | 'B' | 'C' | 'D' | 'E'
 export type Objetivo = 'ceia' | 'aquecedor' | 'estrela' | 'renas' | 'presentes'
-export type Piso = 'ladrilho' | 'tabua' | 'pedra' | 'losango' | 'xadrez' | 'palha'
+export type Piso = 'ladrilho' | 'tabua' | 'pedra' | 'losango' | 'xadrez'
 export interface Sala { nome: string; ala: Ala; x: number; y: number; w: number; h: number; piso: Piso }
 export type TipoMovel = 'bancada' | 'mesa' | 'jantar' | 'estante' | 'escrivaninha' | 'cama' | 'oficina' | 'sofa' | 'arvore'
   | 'fonte' | 'baia' | 'feno' | 'caldeira' | 'painel' | 'piano' | 'aquecedor' | 'saco' | 'pilha' | 'armario'
@@ -23,7 +23,7 @@ const CORPO = 15
 
 export const ALAS: Ala[] = ['A', 'B', 'C', 'D', 'E']
 
-/** Nome de cada ala, para o apagão. */
+/** Nome de cada ala, para os avisos de energia. */
 export const NOME_ALA: Record<Ala, string> = {
   A: 'Cozinha e Jantar', B: 'Biblioteca e Quarto', C: 'Oficina, Árvore e Jardim', D: 'Estábulo e Porão', E: 'Hall, Música e Presentes',
 }
@@ -36,7 +36,7 @@ export const SALAS: Sala[] = [
   { nome: 'Oficina', ala: 'C', x: 210, y: 370, w: 310, h: 190, piso: 'pedra' },
   { nome: 'Salão da Árvore', ala: 'C', x: 590, y: 370, w: 420, h: 190, piso: 'tabua' },
   { nome: 'Jardim de Inverno', ala: 'C', x: 1080, y: 370, w: 310, h: 190, piso: 'losango' },
-  { nome: 'Estábulo', ala: 'D', x: 140, y: 630, w: 320, h: 200, piso: 'palha' },
+  { nome: 'Estábulo', ala: 'D', x: 140, y: 630, w: 320, h: 200, piso: 'tabua' },
   { nome: 'Porão', ala: 'D', x: 460, y: 630, w: 240, h: 200, piso: 'pedra' },
   { nome: 'Hall', ala: 'E', x: 700, y: 630, w: 200, h: 200, piso: 'xadrez' },
   { nome: 'Sala de Música', ala: 'E', x: 900, y: 630, w: 280, h: 200, piso: 'tabua' },
@@ -119,12 +119,13 @@ export const MOVEIS: Movel[] = [
   { tipo: 'saco', x: 1291, y: 694, w: 62, h: 56 },
   { tipo: 'pilha', x: 1392, y: 786, w: 60, h: 36 }, { tipo: 'pilha', x: 1192, y: 786, w: 60, h: 36 },
   // 5.1.1: detalhes de cada cômodo.
-  { tipo: 'geladeira', x: 147, y: 114, w: 36, h: 44 }, { tipo: 'biscoitos', x: 350, y: 270, w: 50, h: 22 },
+  { tipo: 'geladeira', x: 147, y: 136, w: 44, h: 60 }, { tipo: 'biscoitos', x: 350, y: 270, w: 50, h: 22 },
   { tipo: 'pinheiro', x: 754, y: 236, w: 56, h: 56 }, { tipo: 'aparador', x: 590, y: 77, w: 100, h: 18 },
   { tipo: 'poltrona', x: 1062, y: 84, w: 32, h: 30 }, { tipo: 'globo', x: 1046, y: 232, w: 28, h: 28 },
   { tipo: 'cartas', x: 1152, y: 144, w: 64, h: 38 }, { tipo: 'bau', x: 1382, y: 206, w: 56, h: 24 }, { tipo: 'criado', x: 1336, y: 79, w: 22, h: 22 },
   { tipo: 'brinquedos', x: 420, y: 377, w: 92, h: 18 },
-  { tipo: 'mesinha', x: 918, y: 450, w: 36, h: 30 },
+  { tipo: 'mesinha', x: 918, y: 450, w: 36, h: 30 }, { tipo: 'mesinha', x: 646, y: 450, w: 36, h: 30 },
+  { tipo: 'estante', x: 1117, y: 112, w: 16, h: 80 }, { tipo: 'canteiro', x: 1114, y: 377, w: 52, h: 16 },
   { tipo: 'banco', x: 1300, y: 442, w: 14, h: 48 }, { tipo: 'canteiro', x: 1136, y: 537, w: 52, h: 16 },
   { tipo: 'mesaEstabulo', x: 362, y: 638, w: 60, h: 30 }, { tipo: 'bebedouro', x: 147, y: 688, w: 22, h: 54 },
   { tipo: 'barris', x: 467, y: 772, w: 50, h: 50 }, { tipo: 'estante', x: 636, y: 638, w: 56, h: 16 },
@@ -156,7 +157,7 @@ export const BAIAS: Ponto[] = [{ x: 194, y: 785 }, { x: 404, y: 785 }]
 export type Ferramenta = 'ingredientes' | 'chave' | 'estrela' | 'feno' | 'agulha' | 'laco'
 /** O que cada conserto exige e onde se pega. `falta` completa a frase "falta ...". */
 export const FERRAMENTAS: Record<Ferramenta, Ponto & { raio: number; para: Objetivo; nome: string; pegar: string; falta: string }> = {
-  ingredientes: { x: 165, y: 136, raio: 62, para: 'ceia', nome: 'ingredientes', pegar: 'Pegar os ingredientes no freezer', falta: 'faltam os ingredientes do freezer' },
+  ingredientes: { x: 169, y: 166, raio: 62, para: 'ceia', nome: 'ingredientes', pegar: 'Pegar os ingredientes no freezer', falta: 'faltam os ingredientes do freezer' },
   chave: { x: 365, y: 464, raio: 72, para: 'aquecedor', nome: 'chave de fenda', pegar: 'Pegar a chave de fenda', falta: 'falta a chave de fenda da Oficina' },
   estrela: { x: 1347, y: 92, raio: 58, para: 'estrela', nome: 'estrela reserva', pegar: 'Pegar a estrela na gaveta', falta: 'falta a estrela reserva do Quarto do Noel' },
   feno: { x: 298, y: 806, raio: 74, para: 'renas', nome: 'feno', pegar: 'Pegar feno', falta: 'falta o feno do Estábulo' },
@@ -177,7 +178,7 @@ export const PASSAGENS: [Ponto, Ponto][] = [
 export const ESCONDERIJOS: Ponto[] = [
   { x: 175, y: 335 }, { x: 560, y: 335 }, { x: 1180, y: 335 }, { x: 1425, y: 465 }, { x: 175, y: 560 },
   { x: 470, y: 595 }, { x: 1120, y: 595 }, { x: 500, y: 110 }, { x: 1105, y: 265 }, { x: 600, y: 700 },
-  { x: 750, y: 790 }, { x: 1150, y: 800 }, { x: 490, y: 535 }, { x: 650, y: 465 }, { x: 1110, y: 525 }, { x: 1230, y: 265 },
+  { x: 750, y: 790 }, { x: 1150, y: 800 }, { x: 490, y: 535 }, { x: 715, y: 465 }, { x: 1110, y: 525 }, { x: 1230, y: 265 },
 ]
 
 export const INICIO_AJUDANTES: Ponto[] = Array.from({ length: 12 }, (_, i) => ({ x: 740 + (i % 4) * 40, y: 680 + Math.floor(i / 4) * 45 }))

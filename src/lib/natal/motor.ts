@@ -3,7 +3,7 @@
 // dela: recebem retratos (`receber`) e só continuam os movimentos entre um e outro
 // (`espelhar`). Tempos em milissegundos, no relógio da própria partida: 0 é o início.
 import {
-  BAIAS, CELAS, DISJUNTOR, ESCONDERIJOS, FERRAMENTAS, INICIO_AJUDANTES, INICIO_GRINCHES, LISTA_FERRAMENTAS, LISTA_OBJETIVOS, NOME_ALA, OBJETIVOS,
+  ALAS, BAIAS, CELAS, DISJUNTOR, ESCONDERIJOS, FERRAMENTAS, INICIO_AJUDANTES, INICIO_GRINCHES, LISTA_FERRAMENTAS, LISTA_OBJETIVOS, NOME_ALA, OBJETIVOS,
   PASSAGENS, SAIDA_PRISAO, TOCAS, alaEm, caminho, distancia, enxerga, livre, retaLivre, salaEm, type Ala, type Ferramenta, type Objetivo, type Ponto,
 } from './mapa'
 
@@ -52,22 +52,25 @@ export interface Estado {
   soltos: { renas?: Item[] }
   armadilhas: Ponto[]
   tocas: Record<number, number>
-  apagao: Ala | null
+  /** Alas sem luz. Todas = a casa inteira, corredores também. */
+  apagao: Ala[]
   luzLivre: number
   vencedor: Papel | null
   avisos: Aviso[]
   n: number
 }
 export type Ordem = { q: string; s?: number; x?: number; y?: number } & (
-  | { t: 'ir'; para: Ponto } | { t: 'dir'; dir: [number, number] | null } | { t: 'fazer'; tipo: TipoAcao; alvo: string } | { t: 'luz'; ala: Ala } | { t: 'forca'; n: number })
+  | { t: 'ir'; para: Ponto } | { t: 'dir'; dir: [number, number] | null } | { t: 'fazer'; tipo: TipoAcao; alvo: string } | { t: 'luz' } | { t: 'forca'; n: number })
 
 export const TEMPOS = {
   abertura: 13000, sabotar: 3500, consertar: 4000, pegar: 700, resgatar: 600, religar: 1800, acordar: 2000, prender: 3000, soltar: 2500,
-  desmaio: 5000, armadilha: 4000, folegoSolto: 4000, esperaDesmaiar: 35000, imune: 8000, preso: 30000, esperaLuz: 25000, alerta: 5000,
+  desmaio: 5000, armadilha: 4000, folegoSolto: 4000, esperaDesmaiar: 35000, imune: 8000, preso: 30000, esperaLuz: 40000, alerta: 5000,
   toca: 20000, descansoToca: 20000, disfarce: 15000, esperaDisfarce: 20000, sono: 15000, cochilo: 5000,
 }
 /** Apertos de F para escapar de quem segura, e quanto cada um encurta a prisão (ms). */
 export const FORCA = { soltar: 18, prisao: 200 }
+/** Quantas alas voltam a cada vez que religam a energia. */
+const ALAS_POR_VEZ = 2
 /** Armadilhas de cada Grinch por partida. */
 export const ARMADILHAS = 2
 // Os Grinches são poucos: andam cerca de 10% mais rápido.
@@ -89,12 +92,12 @@ const SABOTAR: Record<Objetivo, string> = {
 }
 const CONSERTAR: Partial<Record<Objetivo, string>> = { ceia: 'Cozinhar outro peru', aquecedor: 'Consertar o aquecedor', estrela: 'Pôr a estrela reserva', presentes: 'Costurar o saco' }
 const ESTRAGOU: Record<Objetivo, string> = {
-  ceia: 'Que cheiro é esse? O peru virou carvão!', aquecedor: 'Desligaram o aquecedor! Que frio!', estrela: 'Roubaram a estrela da árvore!',
+  ceia: 'Nossa, o peru queimou!', aquecedor: 'Que frio! Desligaram o aquecedor!', estrela: 'Essa não! Roubaram a estrela da árvore!',
   renas: 'As renas fugiram do estábulo!', presentes: 'Rasgaram o saco de presentes!',
 }
 const VOLTOU: Record<Objetivo, string> = {
-  ceia: 'Saiu outro peru do forno!', aquecedor: 'O aquecedor voltou. Ufa!', estrela: 'A árvore tem estrela de novo!',
-  renas: 'Todas as renas em casa!', presentes: 'O saco foi costurado!',
+  ceia: 'Boa! O peru foi assado novamente!', aquecedor: 'Ufa! O aquecedor voltou a funcionar!', estrela: 'Que linda! A árvore tem estrela de novo!',
+  renas: 'Boa! Todas as renas estão em casa!', presentes: 'O saco de presentes foi costurado!',
 }
 
 /** Anda pela rota; devolve o que sobrou do passo. */
@@ -113,7 +116,7 @@ export class Partida {
   soltos: Estado['soltos'] = {}
   tocas: Estado['tocas'] = {}
   armadilhas: Ponto[] = []
-  apagao: Ala | null = null
+  apagao: Ala[] = []
   luzLivre = 0
   vencedor: Papel | null = null
   avisos: Aviso[] = []
@@ -183,7 +186,7 @@ export class Partida {
     if (o.t === 'ir') this.mandar(t.id, o.para)
     else if (o.t === 'dir') this.direcao(t.id, o.dir)
     else if (o.t === 'fazer') this.fazer(t.id, o.tipo, o.alvo, o.s === undefined ? 0 : FOLGA_REDE)
-    else if (o.t === 'luz') this.apagar(t.id, o.ala)
+    else if (o.t === 'luz') this.apagar(t.id)
     else this.debater(t, o.n)
   }
 
@@ -222,9 +225,16 @@ export class Partida {
     return VELOCIDADE[t.papel] * (t.papel === 'ajudante' && this.frio() ? 0.85 : 1)
   }
 
+  /** Corredor só fica sem luz com a casa toda apagada. */
+  semLuz(p: Ponto) {
+    const ala = alaEm(p)
+    return ala ? this.apagao.includes(ala) : this.tudoApagado()
+  }
+  tudoApagado() { return this.apagao.length === ALAS.length }
+
   /** Este token vê aquele ponto agora? No escuro, o ajudante só enxerga de perto. */
   ve(t: Token, p: Ponto) {
-    const escuro = t.papel === 'ajudante' && this.apagao !== null && (alaEm(p) === this.apagao || alaEm(t) === this.apagao)
+    const escuro = t.papel === 'ajudante' && this.apagao.length > 0 && (this.semLuz(p) || this.semLuz(t))
     return enxerga(t, p, escuro ? ALCANCE.escuro : ALCANCE[t.papel])
   }
   private vigiado(t: Token) { return this.tokens.some((a) => a.papel === 'ajudante' && !a.fora && this.ve(a, t)) }
@@ -275,7 +285,7 @@ export class Partida {
         // Parece uma rena como as outras, até alguém tentar levar.
         for (const a of this.tokens) if (a.papel === 'grinch' && !a.fora && this.disfarcado(a) && perto(a, 70)) por('resgatar', `falsa:${a.id}`, 'Dar feno à rena', TEMPOS.resgatar, semFeno)
       }
-      if (this.apagao && distancia(t, DISJUNTOR) <= DISJUNTOR.raio + folga) por('religar', '', 'Religar a luz', TEMPOS.religar)
+      if (this.apagao.length && distancia(t, DISJUNTOR) <= DISJUNTOR.raio + folga) por('religar', '', this.tudoApagado() ? 'Religar a energia' : 'Religar mais uma parte', TEMPOS.religar)
     }
     return lista
   }
@@ -294,12 +304,12 @@ export class Partida {
     else this.concluir(t, acao)
   }
 
-  /** Corta a luz de uma ala, de qualquer lugar. */
-  apagar(id: string, ala: Ala) {
+  /** Corta a luz da casa inteira, de qualquer lugar. Também vale com a energia parcial. */
+  apagar(id: string) {
     const t = this.token(id)
-    if (!t || t.papel !== 'grinch' || !this.ativo(t) || this.apagao || this.agora < this.luzLivre) return
-    this.apagao = ala
-    this.avisar(`Apagaram a luz: ${NOME_ALA[ala]}!`, 'grinch')
+    if (!t || t.papel !== 'grinch' || !this.ativo(t) || this.tudoApagado() || this.agora < this.luzLivre) return
+    this.apagao = [...ALAS]
+    this.avisar('Acabou a luz! Religuem a energia no Porão!', 'grinch')
   }
 
   private tirarDisfarce(t: Token) {
@@ -346,8 +356,10 @@ export class Partida {
       const item = this.itemLevado(t)
       if (item) { item.com = t.id; item.rota = [] }
     } else if (tipo === 'religar') {
-      this.apagao = null; this.luzLivre = this.agora + TEMPOS.esperaLuz
-      this.avisar('A luz voltou!', 'ajudante')
+      const voltou: Ala[] = [], resta = [...this.apagao]
+      while (resta.length && voltou.length < ALAS_POR_VEZ) voltou.push(...resta.splice(Math.floor(this.sorteio() * resta.length), 1))
+      this.apagao = resta; this.luzLivre = this.agora + TEMPOS.esperaLuz
+      this.avisar(resta.length ? `Energia parcial! Voltou a luz: ${voltou.map((a) => NOME_ALA[a]).join('; ')}.` : 'Boa! A energia voltou na casa toda!', 'ajudante')
     } else if (tipo === 'desmaiar' && outro) {
       this.derrubar(outro, { tipo: 'desmaiado', ate: this.agora + TEMPOS.desmaio })
       t.esperaAte = this.agora + TEMPOS.esperaDesmaiar
@@ -509,6 +521,7 @@ export class Partida {
   restaurar(e: Estado) {
     const { tokens, agora, ...resto } = structuredClone(e)
     Object.assign(this, resto)
+    if (!Array.isArray(this.apagao)) this.apagao = [] // partida salva antes da 5.4
     this.agora = agora
     for (const c of tokens) { const t = this.token(c.id); if (t) Object.assign(t, c, { dir: null }) }
   }
