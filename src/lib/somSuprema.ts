@@ -5,13 +5,8 @@ import arquivo from '@/assets/suprema.mp3'
 let ctx: AudioContext | null = null
 let som: Promise<AudioBuffer | null> | null = null
 
-/** Segue o volume e o mudo da trilha, que são de cada aparelho; um pouco acima, para se ouvir sobre ela. */
-function volume() {
-  try {
-    if (localStorage.getItem('dl-musica-mudo') === '1') return 0
-    return Math.min(1, Number(localStorage.getItem('dl-musica-volume') ?? '0.4') * 1.5)
-  } catch { return 0.6 }
-}
+/** Volume próprio e fixo: não segue o volume nem o mudo da trilha. */
+const VOLUME = 0.6
 
 /** Carrega o som ao abrir a mesa e libera o áudio no primeiro toque ou tecla. */
 export function prepararSomSuprema() {
@@ -27,19 +22,19 @@ export function prepararSomSuprema() {
 
 /** Toca junto com a animação. Devolve a função que encerra, com saída suave. */
 export function tocarSomSuprema() {
-  const c = ctx, pedido = performance.now(), forca = volume()
+  const c = ctx, pedido = performance.now()
   let parar = () => {}, fim = false
-  if (c && som && forca > 0) void som.then((buffer) => {
+  if (c && som) void som.then((buffer) => {
     const atraso = (performance.now() - pedido) / 1000
     // Áudio ainda preso ou carregado tarde: melhor sem som do que fora de hora.
     if (!buffer || fim || c.state !== 'running' || atraso > 1) return
     const fonte = c.createBufferSource(), ganho = c.createGain()
     fonte.buffer = buffer
-    ganho.gain.value = forca
+    ganho.gain.value = VOLUME
     fonte.connect(ganho).connect(c.destination)
     fonte.start(0, atraso)
     parar = () => {
-      ganho.gain.setValueAtTime(forca, c.currentTime)
+      ganho.gain.setValueAtTime(VOLUME, c.currentTime)
       ganho.gain.linearRampToValueAtTime(0, c.currentTime + 0.3)
       fonte.stop(c.currentTime + 0.3)
     }

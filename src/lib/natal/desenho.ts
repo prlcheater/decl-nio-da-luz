@@ -1,9 +1,9 @@
 // Desenho do Declínio do Natal em canvas 2D. O cenário parado é pintado uma vez só;
 // a cada quadro entram apenas os objetos que mudam, os tokens e a escuridão.
-import { ALCANCE, type Partida, type Token } from './motor'
+import { ALCANCE, TEMPOS, type Partida, type Token } from './motor'
 import {
-  ALTURA, BAIAS, CASA, DISJUNTOR, LARGURA, MOVEIS, MOVEL_DA_TOCA, OBJETIVOS, PAREDES, PASSAGENS, SALAS, TOCAS,
-  alaEm, visao, type Ala, type Movel, type Objetivo, type Piso, type Ponto,
+  ALTURA, BAIAS, CASA, DISJUNTOR, FERRAMENTAS, LARGURA, LISTA_FERRAMENTAS, MOVEIS, MOVEL_DA_TOCA, OBJETIVOS, PAREDES, PASSAGENS, PRESENTES_CAIDOS, PRISAO,
+  SALAS, TOCAS, alaEm, distancia, visao, type Ala, type Ferramenta, type Movel, type Objetivo, type Piso, type Ponto,
 } from './mapa'
 
 type C = CanvasRenderingContext2D
@@ -180,6 +180,11 @@ function movel(c: C, m: Movel) {
     case 'fonte': caixa(c, x, y, w, h, '#c4d2df', 8); c.shadowColor = 'transparent'; caixa(c, x + 6, y + 6, w - 12, h - 12, '#2f86b8', 6); caixa(c, cx - 7, cy - 7, 14, 14, '#dff1fb'); break
     case 'baia': caixa(c, x, y, w, h, madeira, 1); break
     case 'feno': caixa(c, x, y, w, h, '#d3a94f'); c.shadowColor = 'transparent'; linha(c, '#8c6a2b', 2, x + 22, y, x + 22, y + h); linha(c, '#8c6a2b', 2, x + 44, y, x + 44, y + h); break
+    case 'prisao':
+      caixa(c, x, y, w, h, '#1b2233', 2); c.shadowColor = 'transparent'
+      for (let i = 1; i < 4; i++) linha(c, '#2a3350', 1.5, x, y + i * 18, x + w, y + i * 18)
+      caixa(c, x + w / 2 - 34, y + h - 15, 68, 10, madeira, 2)
+      break
     case 'caldeira': caixa(c, x, y, w, h, '#6c7a97', 5); c.shadowColor = 'transparent'; caixa(c, x + 8, y + 8, w - 16, 14, '#1b2233'); caixa(c, x + 14, y + 34, w - 28, 26, '#ff8a4c'); for (let i = 0; i < 3; i++) caixa(c, x + 20 + i * 9, y + 34, 3, 26, '#1b2233', 0); break
     case 'piano': caixa(c, x, y, w, h, '#151824', 5); c.shadowColor = 'transparent'; caixa(c, x + 5, y + 5, w - 10, 13, '#f4f7fc', 1); for (let i = 1; i < 12; i++) caixa(c, x + 5 + i * 7, y + 5, 3, 8, '#151824', 0); break
     case 'pilha': c.shadowColor = 'transparent'; presente(c, x + 14, y + 21, 26, VERDE, OURO); presente(c, x + 43, y + 18, 30, VERMELHO, '#f4f1ea'); break
@@ -285,16 +290,72 @@ function arvore(c: C, t: number, semEstrela: boolean) {
   poligono(c, p, '#ffe08a')
 }
 
-function saco(c: C, vazio: boolean, sobram: number) {
+function saco(c: C, rasgado: boolean) {
   const { x, y } = OBJETIVOS.presentes
   c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 8; c.shadowOffsetY = 3
-  if (vazio) poligono(c, [x - 29, y - 8, x - 14, y - 16, x + 16, y - 14, x + 30, y - 4, x + 26, y + 18, x - 24, y + 20], '#8d1b2e')
+  if (rasgado) poligono(c, [x - 29, y - 8, x - 14, y - 16, x + 16, y - 14, x + 30, y - 4, x + 26, y + 18, x - 24, y + 20], '#8d1b2e')
   else poligono(c, [x - 24, y - 26, x + 24, y - 26, x + 31, y + 8, x + 22, y + 27, x - 22, y + 27, x - 31, y + 8], VERMELHO)
   c.restore()
-  c.fillStyle = '#f4f7fc'; c.beginPath(); c.ellipse(x, y - 6, vazio ? 20 : 23, vazio ? 8 : 15, 0, 0, 7); c.fill()
-  c.fillStyle = '#2a0c14'; c.beginPath(); c.ellipse(x, y - 6, vazio ? 15 : 18, vazio ? 5 : 11, 0, 0, 7); c.fill()
+  if (rasgado) { // o rasgo em zigue-zague e os fiapos
+    poligono(c, [x - 22, y - 3, x - 12, y - 7, x - 4, y - 1, x + 5, y - 7, x + 13, y, x + 23, y - 3, x + 14, y + 8, x + 5, y + 3, x - 4, y + 11, x - 13, y + 4], '#2a0c14')
+    for (const [a, b] of [[-12, -7], [5, -7], [-4, 11], [14, 8]]) linha(c, '#f4f7fc', 1.5, x + a, y + b, x + a * 1.25, y + b * 1.6)
+    return
+  }
+  c.fillStyle = '#f4f7fc'; c.beginPath(); c.ellipse(x, y - 6, 23, 15, 0, 0, 7); c.fill()
+  c.fillStyle = '#2a0c14'; c.beginPath(); c.ellipse(x, y - 6, 18, 11, 0, 0, 7); c.fill()
   const onde: [number, number][] = [[-8, -9], [9, -9], [0, -1]]
-  for (let i = 0; i < sobram; i++) presente(c, x + onde[i][0], y + onde[i][1], 14, ...PAPEIS[i])
+  for (let i = 0; i < 3; i++) presente(c, x + onde[i][0], y + onde[i][1], 14, ...PAPEIS[i])
+}
+
+/** Ícone do que se pega para consertar, com uma luz para chamar atenção. */
+function ferramenta(c: C, f: Ferramenta, t: number) {
+  const { x, y } = FERRAMENTAS[f]
+  brilho(c, x, y, 40, OURO, 0.65 + Math.sin(t * 4) * 0.2)
+  c.save(); c.translate(x, y - 3 + Math.sin(t * 3) * 2); c.lineCap = 'round'; c.lineJoin = 'round'
+  if (f === 'ingredientes') { bola(c, -6, 2, 5, '#f08a3c'); bola(c, 5, 3, 5, VERMELHO); poligono(c, [-3, -10, 4, -10, 2, 1, -1, 1], '#4fae78') }
+  else if (f === 'chave') { c.rotate(0.7); caixa(c, -4, -14, 8, 13, VERMELHO, 3); caixa(c, -1.5, -1, 3, 12, '#e8eef7', 0); caixa(c, -3, 9, 6, 4, '#e8eef7', 1) }
+  else if (f === 'estrela') {
+    const p: number[] = []
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2, q = i % 2 ? 5 : 12; p.push(Math.cos(a) * q, Math.sin(a) * q) }
+    poligono(c, p, '#ffe08a')
+  } else if (f === 'feno') for (let i = -3; i <= 3; i++) linha(c, i % 2 ? '#f2d083' : '#c99a3d', 3, i * 1.5, 8, i * 4, -9)
+  else if (f === 'agulha') { c.rotate(0.8); linha(c, '#f4f7fc', 2.6, 0, -12, 0, 12); linha(c, VERMELHO, 1.6, 0, -11, 7, -6, 4, 2, 10, 7) }
+  else { poligono(c, [0, 0, -13, -8, -13, 8], VERMELHO); poligono(c, [0, 0, 13, -8, 13, 8], VERMELHO); bola(c, 0, 0, 4, '#ff7f93') }
+  c.restore()
+}
+
+function armadilha(c: C, p: Ponto, fechada = false) {
+  c.save(); c.translate(p.x, p.y)
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(0, 3, 16, 8, 0, 0, 7); c.fill()
+  const h = fechada ? 4 : 10
+  for (const s of [-1, 1]) {
+    c.strokeStyle = '#b9c5da'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, 14, h, 0, s < 0 ? Math.PI : 0, s < 0 ? Math.PI * 2 : Math.PI); c.stroke()
+    for (let i = -2; i <= 2; i++) poligono(c, [i * 5 - 2, s * (h - 1 - Math.abs(i)), i * 5 + 2, s * (h - 1 - Math.abs(i)), i * 5, s * (h - 6 - Math.abs(i))], '#e8eef7')
+  }
+  bola(c, 0, 0, 3, VERMELHO); c.restore()
+}
+
+/** Grade da cela, por cima de quem está preso. */
+function grade(c: C) {
+  const { x, y, w, h } = PRISAO
+  for (let i = 0; i <= 7; i++) linha(c, '#8b9ab3', i % 7 ? 2.4 : 4, x + (w / 7) * i, y, x + (w / 7) * i, y + h)
+  linha(c, '#8b9ab3', 4, x, y, x + w, y); linha(c, '#8b9ab3', 4, x, y + h, x + w, y + h)
+  caixa(c, x + w / 2 - 6, y + h / 2 - 7, 12, 13, OURO, 2); bola(c, x + w / 2, y + h / 2 - 1, 2, '#1b2233')
+}
+
+/** Escuridão da abertura (0 a 1) no instante da partida: a casa surge, as luzes piscam e tudo apaga. */
+const LUZES: [number, number][] = [[0, 1], [2400, 0.18], [3300, 0.18], [3380, 0.7], [3600, 0.2], [4200, 0.2], [4280, 0.8], [4550, 0.28], [5100, 0.28], [5180, 0.88], [5500, 0.4], [5700, 0.4], [5900, 1], [TEMPOS.abertura, 1], [TEMPOS.abertura + 900, 0]]
+function escuridao(agora: number) {
+  const ms = agora + TEMPOS.abertura, i = LUZES.findIndex(([em]) => em > ms)
+  if (i < 1) return i < 0 ? 0 : 1
+  const [a, de] = LUZES[i - 1], [b, para] = LUZES[i]
+  return de + ((para - de) * (ms - a)) / (b - a)
+}
+function abertura(c: C, larg: number, alt: number, forca: number) {
+  c.setTransform(1, 0, 0, 1, 0, 0)
+  const g = c.createRadialGradient(larg / 2, alt / 2, Math.min(larg, alt) * 0.2, larg / 2, alt / 2, Math.hypot(larg, alt) / 2)
+  g.addColorStop(0, `rgba(3,4,12,${forca})`); g.addColorStop(1, `rgba(3,4,12,${Math.min(1, forca * 3.6)})`)
+  c.fillStyle = g; c.fillRect(0, 0, larg, alt)
 }
 
 function painelLuz(c: C, t: number, apagao: boolean) {
@@ -317,7 +378,7 @@ function foto(url: string) {
 
 const R = 18
 function token(c: C, p: Partida, k: Token, t: number, controlado: boolean) {
-  const { x, y } = k, caido = !!k.fora && k.fora.tipo !== 'preso', preso = k.fora?.tipo === 'preso'
+  const { x, y } = k, preso = k.fora?.tipo === 'preso', pego = k.fora?.tipo === 'armadilha', caido = !!k.fora && !preso && !pego
   const treme = p.frio() && k.papel === 'ajudante' && !k.fora ? Math.sin(t * 46 + x) * 0.9 : 0
   c.save(); c.translate(x + treme, y + (k.rota.length || k.dir ? -Math.abs(Math.sin(t * 9)) * 2.5 : 0))
   if (controlado) { // só uma luz no chão, sem contorno
@@ -337,7 +398,7 @@ function token(c: C, p: Partida, k: Token, t: number, controlado: boolean) {
     c.fillStyle = '#fff'; c.font = '700 15px Montserrat, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
     c.fillText(k.nome.slice(0, 2).toUpperCase(), 0, 2)
   }
-  if (caido || preso) { c.fillStyle = 'rgba(20,24,48,.45)'; c.fillRect(-R, -R, R * 2, R * 2) }
+  if (k.fora) { c.fillStyle = 'rgba(20,24,48,.45)'; c.fillRect(-R, -R, R * 2, R * 2) }
   if (p.frio() && k.papel === 'ajudante') { c.fillStyle = 'rgba(120,200,255,.28)'; c.fillRect(-R, -R, R * 2, R * 2) }
   c.restore()
   // Gorro: vermelho para ajudante, verde para Grinch.
@@ -363,6 +424,7 @@ function token(c: C, p: Partida, k: Token, t: number, controlado: boolean) {
     const f = Math.min(1, (p.agora - k.canal.inicio) / k.canal.duracao)
     caixa(c, x - 22, y + 24, 44, 6, 'rgba(8,10,22,.85)', 3); caixa(c, x - 21, y + 25, 42 * f, 4, k.papel === 'grinch' ? '#57e08a' : OURO, 2)
   }
+  if (pego) armadilha(c, { x, y: y + 14 }, true)
   etiqueta(c, k, y + (k.canal ? 33 : 23))
 }
 
@@ -391,22 +453,24 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
   peru(c, t, nota('ceia'))
   aquecedor(c, t, nota('aquecedor'))
   arvore(c, t, nota('estrela'))
-  const fugiram = p.soltos.renas, sumiram = p.soltos.presentes
+  const fugiram = p.soltos.renas, estreia = p.agora < 0
   BAIAS.forEach((b, i) => { if (!fugiram || fugiram[i].ok || !nota('renas')) rena(c, b.x, b.y, t, i, false) })
-  const sumiu = nota('presentes')
-  saco(c, sumiu, sumiu && sumiram ? sumiram.filter((e) => e.ok).length : 3)
+  const rasgado = nota('presentes')
+  saco(c, rasgado)
+  if (rasgado) PRESENTES_CAIDOS.forEach((q, i) => presente(c, q.x, q.y, 20, ...PAPEIS[i % 3]))
+  for (const f of LISTA_FERRAMENTAS) if (p.estragos[FERRAMENTAS[f].para] !== undefined && (!quem || (quem.papel === 'ajudante' && !quem.itens.includes(f) && p.precisa(quem, f)))) ferramenta(c, f, t)
   TOCAS.forEach((a, i) => {
     if (!p.balanca(i) || !ve(a)) return
     c.save(); c.translate(Math.sin(t * 34) * 1.6, Math.cos(t * 27) * 0.8); movel(c, MOVEL_DA_TOCA[i]); c.restore()
   })
   painelLuz(c, t, p.apagao !== null)
-  if (!quem || quem.papel === 'grinch') PASSAGENS.flat().forEach((a) => alcapao(c, a))
+  if (!estreia && (!quem || quem.papel === 'grinch')) PASSAGENS.flat().forEach((a) => alcapao(c, a))
   fugiram?.forEach((e, i) => { if (!e.ok && ve(e)) rena(c, e.x, e.y, t, i, true) })
-  sumiram?.forEach((e, i) => {
-    if (e.ok || !ve(e)) return
-    const { x, y } = e
-    brilho(c, x, y, 30, OURO, 0.4 + Math.sin(t * 4) * 0.15); presente(c, x, y + Math.sin(t * 3 + i) * 2, 24, ...PAPEIS[i])
-  })
+  // O ajudante só nota a armadilha de perto, e meio apagada.
+  for (const a of p.armadilhas) {
+    if (quem?.papel === 'ajudante' && (distancia(quem, a) > 75 || !ve(a))) continue
+    c.globalAlpha = quem?.papel === 'ajudante' ? 0.45 : 1; armadilha(c, a); c.globalAlpha = 1
+  }
 
   // Luz de Natal correndo pelo contorno da casa.
   const volta = 2 * (CASA.w + CASA.h)
@@ -433,7 +497,7 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
   }
 
   // Escondido some do mapa; só o próprio lado sabe qual armário.
-  for (const k of p.tokens) {
+  if (!estreia) for (const k of p.tokens) {
     if (k.toca !== null) {
       if (quem && quem.papel !== k.papel) continue
       const a = TOCAS[k.toca]
@@ -445,6 +509,7 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
       etiqueta(c, k, k.y + 24)
     } else if (k === quem || ve(k) || (quem?.papel === 'grinch' && k.papel === 'grinch')) token(c, p, k, t, k === quem)
   }
+  grade(c)
   if (quem?.rota.length) {
     const d = quem.rota[quem.rota.length - 1]
     c.globalAlpha = 0.5 + Math.sin(t * 8) * 0.3; caixa(c, d.x - 4, d.y - 4, 8, 8, '#fff', 2); c.globalAlpha = 1
@@ -457,6 +522,8 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
 
   if (quem) escurecer(c, larg, alt, cena, quem, z, ox, oy)
   if (p.frio()) geada(c, larg, alt, dpr, t)
+  const breu = escuridao(p.agora)
+  if (breu > 0) abertura(c, larg, alt, breu)
 }
 
 /** Fora do campo de visão fica escuro: dá para ver a planta, não quem está lá. */
@@ -511,6 +578,10 @@ export function desenharMinimapa(c: C, w: number, h: number, p: Partida, quem: T
       linhas.forEach((l, i) => c.fillText(l, s.x + s.w / 2, s.y + s.h / 2 + (i - (linhas.length - 1) / 2) * 50))
     }
     c.textBaseline = 'alphabetic'
+  }
+  if (quem?.papel === 'ajudante') for (const f of LISTA_FERRAMENTAS) if (!quem.itens.includes(f) && p.precisa(quem, f)) {
+    const q = FERRAMENTAS[f], r = 24 + Math.sin(t * 5) * 5
+    poligono(c, [q.x, q.y - r, q.x + r, q.y, q.x, q.y + r, q.x - r, q.y], OURO)
   }
   for (const j of p.tokens) {
     if (j.papel === 'grinch' && quem?.papel === 'ajudante') continue

@@ -3,21 +3,20 @@
 // dela: recebem retratos (`receber`) e só continuam os movimentos entre um e outro
 // (`espelhar`). Tempos em milissegundos, no relógio da própria partida: 0 é o início.
 import {
-  BAIAS, DISJUNTOR, ESCONDERIJOS, INICIO_AJUDANTES, INICIO_GRINCHES, LISTA_OBJETIVOS, NOME_ALA, OBJETIVOS, PASSAGENS, TOCAS,
-  alaEm, caminho, distancia, enxerga, livre, salaEm, type Ala, type Objetivo, type Ponto,
+  BAIAS, CELAS, DISJUNTOR, ESCONDERIJOS, FERRAMENTAS, INICIO_AJUDANTES, INICIO_GRINCHES, LISTA_FERRAMENTAS, LISTA_OBJETIVOS, NOME_ALA, OBJETIVOS,
+  PASSAGENS, SAIDA_PRISAO, TOCAS, alaEm, caminho, distancia, enxerga, livre, retaLivre, salaEm, type Ala, type Ferramenta, type Objetivo, type Ponto,
 } from './mapa'
 
 export type Papel = 'grinch' | 'ajudante'
-export type Solto = 'renas' | 'presentes'
 export interface Jogador { id: string; nome: string; foto: string | null; papel: Papel; controle?: string | null }
 export interface Config { minutos: number }
 export type TipoAcao = 'sabotar' | 'consertar' | 'resgatar' | 'religar' | 'desmaiar' | 'acordar' | 'prender' | 'soltar'
-  | 'esconder' | 'sair' | 'passagem' | 'disfarce'
+  | 'esconder' | 'sair' | 'passagem' | 'disfarce' | 'pegar' | 'armadilha'
 export interface Acao { tipo: TipoAcao; alvo: string; rotulo: string; duracao: number; motivo?: string }
 export interface Aviso { n: number; texto: string; lado: Papel }
-export interface Fora { tipo: 'desmaiado' | 'cochilo' | 'preso'; ate: number }
+export interface Fora { tipo: 'desmaiado' | 'cochilo' | 'preso' | 'armadilha'; ate: number }
 interface Andante extends Ponto { rota: Ponto[]; ex?: number; ey?: number }
-/** Rena ou presente fora do lugar. `com`: quem está levando; `ok`: já voltou. */
+/** Rena fora do lugar. `com`: quem está levando; `ok`: já voltou. */
 export interface Item extends Andante { com: string | null; ok: boolean; pausa: number }
 /** O que muda num personagem durante a partida (vai pela rede). */
 export interface Corpo extends Andante {
@@ -32,6 +31,12 @@ export interface Corpo extends Andante {
   disfarceAte: number
   disfarceLivre: number
   leva: string | null
+  /** O que pegou para consertar. */
+  itens: Ferramenta[]
+  /** Apertos de F enquanto o seguram. */
+  forca: number
+  /** Armadilhas que ainda pode deixar. */
+  armadilhas: number
   canal: (Acao & { inicio: number }) | null
   /** Último lugar em que ficou parado, para o cochilo. */
   ancora: Ponto & { desde: number }
@@ -44,7 +49,8 @@ export interface Estado {
   tokens: Corpo[]
   /** Objetivo estragado e a hora em que os ajudantes ficam sabendo. */
   estragos: Partial<Record<Objetivo, number>>
-  soltos: Partial<Record<Solto, Item[]>>
+  soltos: { renas?: Item[] }
+  armadilhas: Ponto[]
   tocas: Record<number, number>
   apagao: Ala | null
   luzLivre: number
@@ -53,16 +59,25 @@ export interface Estado {
   n: number
 }
 export type Ordem = { q: string; s?: number; x?: number; y?: number } & (
-  | { t: 'ir'; para: Ponto } | { t: 'dir'; dir: [number, number] | null } | { t: 'fazer'; tipo: TipoAcao; alvo: string } | { t: 'luz'; ala: Ala })
+  | { t: 'ir'; para: Ponto } | { t: 'dir'; dir: [number, number] | null } | { t: 'fazer'; tipo: TipoAcao; alvo: string } | { t: 'luz'; ala: Ala } | { t: 'forca'; n: number })
 
 export const TEMPOS = {
-  contagem: 5000, sabotar: 6000, consertar: 8000, resgatar: 1500, religar: 3000, acordar: 4000, prender: 3000, soltar: 4000,
-  desmaio: 20000, esperaDesmaiar: 35000, imune: 8000, preso: 30000, esperaLuz: 25000, alerta: 5000,
+  abertura: 13000, sabotar: 3500, consertar: 4000, pegar: 700, resgatar: 600, religar: 1800, acordar: 2000, prender: 3000, soltar: 2500,
+  desmaio: 5000, armadilha: 4000, folegoSolto: 4000, esperaDesmaiar: 35000, imune: 8000, preso: 30000, esperaLuz: 25000, alerta: 5000,
   toca: 20000, descansoToca: 20000, disfarce: 15000, esperaDisfarce: 20000, sono: 15000, cochilo: 5000,
 }
+/** Apertos de F para escapar de quem segura, e quanto cada um encurta a prisão (ms). */
+export const FORCA = { soltar: 18, prisao: 200 }
+/** Armadilhas de cada Grinch por partida. */
+export const ARMADILHAS = 2
 // Os Grinches são poucos: andam cerca de 10% mais rápido.
-const VELOCIDADE = { grinch: 176, ajudante: 160, rena: 88 }
+const VELOCIDADE = { grinch: 176, ajudante: 160, rena: 88, renaComFome: 130 }
 const PERTO = 62
+/** Distância em que a rena sente o feno, e a que ela para de quem o segura. */
+const CHEIRO = 190, JUNTO = 36
+/** Para soltar o colega pela grade da cela. */
+const GRADE = 84
+const PISOU = 20
 /** Tolerância de distância nas ordens da rede: a posição chega arredondada e com atraso. */
 const FOLGA_REDE = 8
 /** Andar menos que isto não conta como circular. */
@@ -70,16 +85,16 @@ const FOLGA_SONO = 90
 export const ALCANCE = { grinch: 430, ajudante: 232, escuro: 95, sininho: 130, balanco: 75 }
 
 const SABOTAR: Record<Objetivo, string> = {
-  ceia: 'Queimar o peru', aquecedor: 'Desligar o aquecedor', estrela: 'Roubar a estrela', renas: 'Soltar as renas', presentes: 'Sumir com os presentes',
+  ceia: 'Queimar o peru', aquecedor: 'Desligar o aquecedor', estrela: 'Roubar a estrela', renas: 'Soltar as renas', presentes: 'Rasgar o saco de presentes',
 }
-const CONSERTAR: Partial<Record<Objetivo, string>> = { ceia: 'Assar outro peru', aquecedor: 'Religar o aquecedor', estrela: 'Pôr a estrela reserva' }
+const CONSERTAR: Partial<Record<Objetivo, string>> = { ceia: 'Cozinhar outro peru', aquecedor: 'Consertar o aquecedor', estrela: 'Pôr a estrela reserva', presentes: 'Costurar o saco' }
 const ESTRAGOU: Record<Objetivo, string> = {
   ceia: 'Que cheiro é esse? O peru virou carvão!', aquecedor: 'Desligaram o aquecedor! Que frio!', estrela: 'Roubaram a estrela da árvore!',
-  renas: 'As renas fugiram do estábulo!', presentes: 'O saco do Noel está vazio!',
+  renas: 'As renas fugiram do estábulo!', presentes: 'Rasgaram o saco de presentes!',
 }
 const VOLTOU: Record<Objetivo, string> = {
   ceia: 'Saiu outro peru do forno!', aquecedor: 'O aquecedor voltou. Ufa!', estrela: 'A árvore tem estrela de novo!',
-  renas: 'Todas as renas em casa!', presentes: 'O saco está cheio de novo!',
+  renas: 'Todas as renas em casa!', presentes: 'O saco foi costurado!',
 }
 
 /** Anda pela rota; devolve o que sobrou do passo. */
@@ -97,6 +112,7 @@ export class Partida {
   estragos: Estado['estragos'] = {}
   soltos: Estado['soltos'] = {}
   tocas: Estado['tocas'] = {}
+  armadilhas: Ponto[] = []
   apagao: Ala | null = null
   luzLivre = 0
   vencedor: Papel | null = null
@@ -106,7 +122,7 @@ export class Partida {
   readonly dupla: number
   private n = 0
 
-  constructor(jogadores: Jogador[], config: Config, inicio = -TEMPOS.contagem, private sorteio = Math.random) {
+  constructor(jogadores: Jogador[], config: Config, inicio = -TEMPOS.abertura, private sorteio = Math.random) {
     const ordem = { grinch: 0, ajudante: 0 }
     this.agora = inicio
     this.tokens = jogadores.map((j) => {
@@ -114,7 +130,7 @@ export class Partida {
       const lugar = lugares[ordem[j.papel]++ % lugares.length]
       return {
         ...j, ...lugar, rota: [], dir: null, fora: null, imuneAte: 0, esperaAte: 0, toca: null, tocaAte: 0, disfarceAte: 0, disfarceLivre: 0,
-        leva: null, canal: null, ancora: { ...lugar, desde: 0 }, seq: 0,
+        leva: null, itens: [], forca: 0, armadilhas: j.papel === 'grinch' ? ARMADILHAS : 0, canal: null, ancora: { ...lugar, desde: 0 }, seq: 0,
       }
     })
     this.fim = config.minutos * 60000
@@ -131,6 +147,11 @@ export class Partida {
   sabido(o: Objetivo, papel?: Papel) { const em = this.estragos[o]; return em !== undefined && (papel === 'grinch' || this.agora >= em) }
   frio() { return this.sabido('aquecedor') }
   renasSoltas() { return !!this.soltos.renas?.some((r) => !r.ok) }
+  /** Este ajudante já sabe que o conserto precisa disto? */
+  precisa(t: Token, f: Ferramenta) {
+    const o = FERRAMENTAS[f].para
+    return this.estragos[o] !== undefined && (this.sabido(o) || this.ve(t, OBJETIVOS[o]))
+  }
   /** Alguém chegou perto de um esconderijo ocupado? */
   balanca(i: number) {
     return this.tokens.some((t) => t.toca === i) && this.tokens.some((a) => a.papel === 'ajudante' && !a.fora && distancia(a, TOCAS[i]) <= ALCANCE.balanco && enxerga(a, TOCAS[i], ALCANCE.balanco))
@@ -162,7 +183,8 @@ export class Partida {
     if (o.t === 'ir') this.mandar(t.id, o.para)
     else if (o.t === 'dir') this.direcao(t.id, o.dir)
     else if (o.t === 'fazer') this.fazer(t.id, o.tipo, o.alvo, o.s === undefined ? 0 : FOLGA_REDE)
-    else this.apagar(t.id, o.ala)
+    else if (o.t === 'luz') this.apagar(t.id, o.ala)
+    else this.debater(t, o.n)
   }
 
   /** Toque no mapa: vai até lá pelo caminho livre. */
@@ -171,6 +193,20 @@ export class Partida {
     if (!t || !this.livreParaAndar(t)) return
     t.canal = null; t.dir = null
     t.rota = caminho(t, destino)
+  }
+
+  /** Apertos de F: escapa de quem segura ou encurta a prisão. */
+  private debater(t: Token, n: number) {
+    const apertos = Math.max(0, Math.min(5, Math.floor(n) || 0))
+    if (t.papel !== 'grinch' || this.vencedor) return
+    if (t.fora?.tipo === 'preso') { t.fora = { ...t.fora, ate: t.fora.ate - apertos * FORCA.prisao }; return }
+    if (t.fora || !this.agarrado(t)) return
+    t.forca += apertos
+    if (t.forca < FORCA.soltar) return
+    for (const a of this.tokens) if (a.canal?.tipo === 'prender' && a.canal.alvo === t.id) a.canal = null
+    t.forca = 0
+    t.imuneAte = Math.max(t.imuneAte, this.agora + TEMPOS.folegoSolto)
+    this.avisar(`${t.nome} se soltou!`, 'grinch')
   }
 
   /** Teclado: anda na direção até soltar. */
@@ -208,39 +244,46 @@ export class Partida {
       const seguro = this.agarrado(t) ? 'seguraram você' : undefined
       const visto = seguro ?? (this.vigiado(t) ? 'estão olhando' : undefined)
       for (const a of this.tokens) if (a.papel === 'ajudante' && !a.fora && perto(a)) por('desmaiar', a.id, `Apagar ${a.nome}`, 0, faltam(Math.max(t.esperaAte, a.imuneAte)))
-      for (const a of this.tokens) if (a !== t && a.papel === 'grinch' && a.fora && perto(a)) por('soltar', a.id, `Soltar ${a.nome}`, TEMPOS.soltar)
+      for (const a of this.tokens) if (a !== t && a.papel === 'grinch' && a.fora && perto(a, GRADE)) por('soltar', a.id, `Soltar ${a.nome}`, TEMPOS.soltar)
       for (const o of LISTA_OBJETIVOS) if (this.estragos[o] === undefined && distancia(t, OBJETIVOS[o]) <= OBJETIVOS[o].raio + folga) por('sabotar', o, SABOTAR[o], TEMPOS.sabotar)
       PASSAGENS.forEach((par, i) => par.forEach((p, lado) => { if (perto(p, 40)) por('passagem', `${i}:${1 - lado}`, 'Entrar no alçapão', 0, seguro) }))
       TOCAS.forEach((p, i) => {
         if (distancia(t, p) <= p.raio + folga) por('esconder', i, `Esconder: ${p.nome}`, 0, visto ?? (this.tokens.some((x) => x.toca === i) ? 'ocupado' : faltam(this.tocas[i] ?? 0)))
       })
       if (this.renasSoltas() && !this.disfarcado(t)) por('disfarce', '', 'Virar rena', 0, visto ?? faltam(t.disfarceLivre))
+      if (t.armadilhas > 0) por('armadilha', '', `Deixar armadilha (${t.armadilhas})`, 0, seguro ?? (this.armadilhas.some((a) => distancia(a, t) < 60) ? 'já tem uma aqui' : undefined))
     } else {
       for (const a of this.tokens) if (a.papel === 'grinch' && !a.fora && a.toca === null && !this.disfarcado(a) && perto(a)) {
         por('prender', a.id, `Prender ${a.nome}`, TEMPOS.prender, this.juntos(a, PERTO + 10 + folga) < this.dupla ? 'falta um colega' : faltam(a.imuneAte))
       }
-      for (const a of this.tokens) if (a !== t && a.papel === 'ajudante' && a.fora?.tipo === 'desmaiado' && perto(a)) por('acordar', a.id, `Acordar ${a.nome}`, TEMPOS.acordar)
+      for (const a of this.tokens) if (a !== t && a.papel === 'ajudante' && (a.fora?.tipo === 'desmaiado' || a.fora?.tipo === 'armadilha') && perto(a)) por('acordar', a.id, `${a.fora.tipo === 'armadilha' ? 'Soltar' : 'Acordar'} ${a.nome}`, TEMPOS.acordar)
+      for (const f of LISTA_FERRAMENTAS) {
+        const q = FERRAMENTAS[f]
+        if (!t.itens.includes(f) && !(f === 'feno' && t.leva) && distancia(t, q) <= q.raio + folga && this.precisa(t, f)) por('pegar', f, q.pegar, TEMPOS.pegar)
+      }
       for (const o of LISTA_OBJETIVOS) {
         const rotulo = CONSERTAR[o]
         if (rotulo && this.estragos[o] !== undefined && distancia(t, OBJETIVOS[o]) <= OBJETIVOS[o].raio + folga) {
-          por('consertar', o, rotulo, TEMPOS.consertar, this.juntos(OBJETIVOS[o], OBJETIVOS[o].raio + folga) < this.dupla ? 'falta um colega' : undefined)
+          const equipe = this.equipe(OBJETIVOS[o], OBJETIVOS[o].raio + folga)
+          const falta = LISTA_FERRAMENTAS.find((f) => FERRAMENTAS[f].para === o && !equipe.some((a) => a.itens.includes(f)))
+          por('consertar', o, rotulo, TEMPOS.consertar, falta ? FERRAMENTAS[falta].falta : equipe.length < this.dupla ? 'falta um colega' : undefined)
         }
       }
       if (!t.leva) {
-        for (const s of ['renas', 'presentes'] as const) this.soltos[s]?.forEach((e, i) => {
-          if (!e.ok && !e.com && perto(e, 55)) por('resgatar', `${s}:${i}`, s === 'renas' ? 'Levar a rena' : 'Pegar o presente', TEMPOS.resgatar)
-        })
+        const semFeno = t.itens.includes('feno') ? undefined : FERRAMENTAS.feno.falta
+        this.soltos.renas?.forEach((e, i) => { if (!e.ok && !e.com && perto(e, 70)) por('resgatar', `renas:${i}`, 'Dar feno à rena', TEMPOS.resgatar, semFeno) })
         // Parece uma rena como as outras, até alguém tentar levar.
-        for (const a of this.tokens) if (a.papel === 'grinch' && !a.fora && this.disfarcado(a) && perto(a, 55)) por('resgatar', `falsa:${a.id}`, 'Levar a rena', TEMPOS.resgatar)
+        for (const a of this.tokens) if (a.papel === 'grinch' && !a.fora && this.disfarcado(a) && perto(a, 70)) por('resgatar', `falsa:${a.id}`, 'Dar feno à rena', TEMPOS.resgatar, semFeno)
       }
       if (this.apagao && distancia(t, DISJUNTOR) <= DISJUNTOR.raio + folga) por('religar', '', 'Religar a luz', TEMPOS.religar)
     }
     return lista
   }
 
-  private juntos(p: Ponto, raio: number) {
-    return this.tokens.filter((a) => a.papel === 'ajudante' && !a.fora && distancia(a, p) <= raio && enxerga(a, p, raio)).length
+  private equipe(p: Ponto, raio: number) {
+    return this.tokens.filter((a) => a.papel === 'ajudante' && !a.fora && distancia(a, p) <= raio && enxerga(a, p, raio))
   }
+  private juntos(p: Ponto, raio: number) { return this.equipe(p, raio).length }
 
   fazer(id: string, tipo: TipoAcao, alvo: string, folga = 0) {
     const t = this.token(id), acao = this.acoes(id, folga).find((a) => a.tipo === tipo && a.alvo === alvo)
@@ -268,16 +311,14 @@ export class Partida {
     t.toca = null
   }
   private derrubar(t: Token, fora: Fora) {
-    t.fora = fora; t.rota = []; t.dir = null; t.canal = null
+    t.fora = fora; t.rota = []; t.dir = null; t.canal = null; t.itens = []; t.forca = 0
     this.sairDaToca(t); this.tirarDisfarce(t)
     const item = this.itemLevado(t)
     if (item) { item.com = null; item.x = t.x; item.y = t.y; item.rota = []; item.pausa = this.agora + 2000 }
     t.leva = null
   }
   private itemLevado(t: Token) {
-    if (!t.leva) return undefined
-    const [s, i] = t.leva.split(':') as [Solto, string]
-    return this.soltos[s]?.[Number(i)]
+    return t.leva ? this.soltos.renas?.[Number(t.leva.split(':')[1])] : undefined
   }
 
   private concluir(t: Token, { tipo, alvo }: Acao) {
@@ -285,10 +326,15 @@ export class Partida {
     if (tipo === 'sabotar') {
       const o = alvo as Objetivo
       this.estragos[o] = this.agora + TEMPOS.alerta
-      if (o === 'renas' || o === 'presentes') this.soltos[o] = this.espalhar(o)
+      if (o === 'renas') this.soltos.renas = this.fugir()
       if (this.quantosEstragos() === LISTA_OBJETIVOS.length) { this.avisar(ESTRAGOU[o], 'grinch'); this.vencedor = 'grinch' }
     } else if (tipo === 'consertar') {
       this.arrumar(alvo as Objetivo)
+    } else if (tipo === 'pegar') {
+      t.itens = [...t.itens, alvo as Ferramenta]
+    } else if (tipo === 'armadilha') {
+      t.armadilhas--
+      this.armadilhas = [...this.armadilhas, { x: t.x, y: t.y }]
     } else if (tipo === 'resgatar') {
       const [s, i] = alvo.split(':')
       if (s === 'falsa') {
@@ -308,14 +354,16 @@ export class Partida {
       this.avisar(`${outro.nome} foi tirar uma soneca.`, 'grinch')
     } else if (tipo === 'acordar' && outro) {
       this.levantar(outro)
-      this.avisar(`${outro.nome} acordou!`, 'ajudante')
+      this.avisar(`${outro.nome} está de pé!`, 'ajudante')
     } else if (tipo === 'prender' && outro) {
+      const presos = this.tokens.filter((x) => x.fora?.tipo === 'preso')
       this.derrubar(outro, { tipo: 'preso', ate: this.agora + TEMPOS.preso })
-      this.avisar(`${outro.nome} foi embrulhado para presente!`, 'ajudante')
+      Object.assign(outro, CELAS.find((c) => !presos.some((x) => x.x === c.x)) ?? CELAS[0])
+      this.avisar(`${outro.nome} foi para a prisão do Porão!`, 'ajudante')
       if (this.tokens.every((x) => x.papel !== 'grinch' || x.fora)) this.vencedor = 'ajudante'
     } else if (tipo === 'soltar' && outro) {
       this.levantar(outro)
-      this.avisar(`${outro.nome} rasgou o embrulho e fugiu!`, 'grinch')
+      this.avisar(`${outro.nome} foi solto da prisão!`, 'grinch')
     } else if (tipo === 'esconder') {
       this.tirarDisfarce(t)
       t.toca = Number(alvo); t.tocaAte = this.agora + TEMPOS.toca
@@ -329,23 +377,26 @@ export class Partida {
     }
   }
 
-  private levantar(t: Token) { t.fora = null; t.imuneAte = this.agora + TEMPOS.imune; t.ancora = { x: t.x, y: t.y, desde: this.agora } }
+  private levantar(t: Token) {
+    if (t.fora?.tipo === 'preso') Object.assign(t, SAIDA_PRISAO)
+    t.fora = null; t.imuneAte = this.agora + TEMPOS.imune; t.ancora = { x: t.x, y: t.y, desde: this.agora }
+  }
 
   private arrumar(o: Objetivo) {
     delete this.estragos[o]
     this.avisar(VOLTOU[o], 'ajudante')
     if (o === 'renas') for (const g of this.tokens) this.tirarDisfarce(g)
+    for (const t of this.tokens) t.itens = t.itens.filter((f) => FERRAMENTAS[f].para !== o)
     // Quem acabou de consertar não pode cair no sono na hora.
     for (const t of this.tokens) t.ancora = { x: t.x, y: t.y, desde: this.agora }
   }
 
-  /** Três itens em lugares diferentes. As renas saem do estábulo a pé; os presentes já somem longe. */
-  private espalhar(s: Solto): Item[] {
-    const livres = ESCONDERIJOS.filter((p) => distancia(p, OBJETIVOS[s]) > 260)
-    return [0, 1, 2].map((i) => {
-      const fim = livres.splice(Math.floor(this.sorteio() * livres.length), 1)[0]
-      const de = s === 'renas' ? { x: BAIAS[i].x, y: BAIAS[i].y - 55 } : fim
-      return { x: de.x, y: de.y, rota: s === 'renas' ? caminho(de, fim) : [], com: null, ok: false, pausa: 0 }
+  /** As renas saem do estábulo a pé, cada uma para um canto. */
+  private fugir(): Item[] {
+    const livres = ESCONDERIJOS.filter((p) => distancia(p, OBJETIVOS.renas) > 260)
+    return BAIAS.map((b) => {
+      const fim = livres.splice(Math.floor(this.sorteio() * livres.length), 1)[0], de = { x: b.x, y: b.y - 55 }
+      return { ...de, rota: caminho(de, fim), com: null, ok: false, pausa: 0 }
     })
   }
 
@@ -359,15 +410,24 @@ export class Partida {
     } else seguirRota(t, passo)
   }
   private moverItens(dt: number) {
-    for (const s of ['renas', 'presentes'] as const) for (const item of this.soltos[s] ?? []) {
-      if (item.ok) continue
-      const dono = item.com ? this.token(item.com) : null
-      if (dono) {
-        // Vai atrás de quem leva, a um passo de distância.
-        const d = distancia(item, dono)
-        if (d > 30) { const f = (d - 30) / d; item.x += (dono.x - item.x) * f; item.y += (dono.y - item.y) * f }
-      } else if (s === 'renas') seguirRota(item, (VELOCIDADE.rena * dt) / 1000)
+    for (const rena of this.soltos.renas ?? []) {
+      if (rena.ok) continue
+      const dono = rena.com ? this.token(rena.com) : this.comFeno(rena)
+      if (dono) this.irAtras(rena, dono)
+      // Um pouco mais rápida que o dono, para não ficar para trás nas curvas.
+      seguirRota(rena, ((rena.com ? VELOCIDADE.ajudante * 1.2 : dono ? VELOCIDADE.renaComFome : VELOCIDADE.rena) * dt) / 1000)
     }
+  }
+  /** Ajudante com feno que esta rena solta está vendo: o mais perto. */
+  private comFeno(r: Item) {
+    return this.tokens.filter((a) => a.papel === 'ajudante' && !a.fora && !a.leva && a.itens.includes('feno') && enxerga(a, r, CHEIRO))
+      .sort((a, b) => distancia(a, r) - distancia(b, r))[0]
+  }
+  /** Vai até perto do token pelo caminho livre, nunca por dentro da parede. */
+  private irAtras(r: Item, t: Token) {
+    if (distancia(r, t) <= JUNTO) { r.rota = []; return }
+    const fim = r.rota[r.rota.length - 1]
+    if (!fim || distancia(fim, t) > 14) r.rota = caminho(r, t)
   }
 
   /** Avança a partida até `ate`, em passos curtos. */
@@ -383,23 +443,28 @@ export class Partida {
       if (em !== undefined && agora >= em && agora - dt < em) this.avisar(ESTRAGOU[o], 'grinch')
     }
     for (const t of this.tokens) {
+      if (t.forca && !this.agarrado(t)) t.forca = 0
       if (t.fora && agora >= t.fora.ate) {
-        if (t.fora.tipo === 'preso') this.avisar(`${t.nome} escapou do embrulho!`, 'grinch')
+        if (t.fora.tipo === 'preso') this.avisar(`${t.nome} fugiu da prisão!`, 'grinch')
         this.levantar(t)
       }
       if (t.toca !== null && agora >= t.tocaAte) this.sairDaToca(t)
       if (t.disfarceAte && agora >= t.disfarceAte) { t.disfarceAte = 0; t.disfarceLivre = agora + TEMPOS.esperaDisfarce }
       if (t.fora) continue
       this.moverToken(t, dt)
+      const pisada = t.papel === 'ajudante' && agora >= t.imuneAte ? this.armadilhas.findIndex((a) => distancia(a, t) <= PISOU) : -1
+      if (pisada >= 0) {
+        this.armadilhas = this.armadilhas.filter((_, i) => i !== pisada)
+        this.derrubar(t, { tipo: 'armadilha', ate: agora + TEMPOS.armadilha })
+        this.avisar(`${t.nome} caiu numa armadilha!`, 'grinch')
+        continue
+      }
       const item = this.itemLevado(t)
-      if (item && t.leva) {
-        const [s] = t.leva.split(':') as [Solto]
-        if (distancia(t, OBJETIVOS[s]) <= OBJETIVOS[s].raio) {
-          item.ok = true; item.com = null; t.leva = null
-          const faltam = this.soltos[s]!.filter((e) => !e.ok).length
-          if (faltam) this.avisar(`${s === 'renas' ? 'Uma rena voltou' : 'Um presente voltou'}. ${faltam === 1 ? 'Falta 1' : `Faltam ${faltam}`}!`, 'ajudante')
-          else { delete this.soltos[s]; this.arrumar(s) }
-        }
+      if (item && distancia(t, OBJETIVOS.renas) <= OBJETIVOS.renas.raio) {
+        item.ok = true; item.com = null; t.leva = null
+        t.itens = t.itens.filter((f) => f !== 'feno') // ela comeu
+        if (this.renasSoltas()) this.avisar('Uma rena voltou. Falta 1!', 'ajudante')
+        else { delete this.soltos.renas; this.arrumar('renas') }
       }
       const canal = t.canal
       if (canal) {
@@ -415,7 +480,7 @@ export class Partida {
     }
     this.moverItens(dt)
     // Rena solta que chegou descansa um pouco e vai para outro canto.
-    for (const r of this.soltos.renas ?? []) if (!r.ok && !r.com && !r.rota.length) {
+    for (const r of this.soltos.renas ?? []) if (!r.ok && !r.com && !r.rota.length && !this.comFeno(r)) {
       if (!r.pausa) r.pausa = agora + 1500 + this.sorteio() * 3000
       else if (agora >= r.pausa) { r.pausa = 0; r.rota = caminho(r, ESCONDERIJOS[Math.floor(this.sorteio() * ESCONDERIJOS.length)]) }
     }
@@ -431,13 +496,13 @@ export class Partida {
   // ---- Rede ----
 
   retrato(): Estado {
-    const { agora, estragos, soltos, tocas, apagao, luzLivre, vencedor, avisos, n } = this
+    const { agora, estragos, soltos, tocas, armadilhas, apagao, luzLivre, vencedor, avisos, n } = this
     const tokens = this.tokens.map((t) => {
       const corpo: Partial<Token> = { ...t, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10 }
       delete corpo.nome; delete corpo.foto; delete corpo.papel; delete corpo.controle; delete corpo.ex; delete corpo.ey
       return corpo as Corpo
     })
-    return { agora, tokens, estragos, soltos, tocas, apagao, luzLivre, vencedor, avisos, n }
+    return { agora, tokens, estragos, soltos, tocas, armadilhas, apagao, luzLivre, vencedor, avisos, n }
   }
 
   /** Troca tudo pelo retrato (o mestre reabriu a página). */
@@ -461,16 +526,17 @@ export class Partida {
       if (!t || !a) continue
       t.dir = c.dir
       const d = distancia(t, a)
-      if (c.id === meu && d < 140 && this.livreParaAndar(t) && !t.canal && (c.seq < minhaSeq || a.rota.length > 0 || a.dir)) {
+      if (c.id === meu && d < 140 && livre(a.x, a.y) && this.livreParaAndar(t) && !t.canal && (c.seq < minhaSeq || a.rota.length > 0 || a.dir)) {
         t.x = a.x; t.y = a.y; t.rota = a.rota; t.dir = a.dir; t.ex = t.ey = 0
       } else this.suavizar(t, a)
     }
-    for (const s of ['renas', 'presentes'] as const) this.soltos[s]?.forEach((item, i) => { const a = itens[s]?.[i]; if (a) this.suavizar(item, a) })
+    this.soltos.renas?.forEach((item, i) => { const a = itens.renas?.[i]; if (a) this.suavizar(item, a) })
   }
-  /** Diferença pequena some aos poucos; grande (alçapão) vai direto. */
+  /** Diferença pequena some aos poucos; grande (alçapão) ou com parede no meio vai direto. */
   private suavizar(t: Andante, a: Ponto) {
     const ex = t.x - a.x, ey = t.y - a.y
-    if (Math.hypot(ex, ey) > 140) { t.ex = t.ey = 0; return }
+    const longe = Math.hypot(ex, ey)
+    if (longe > 140 || (longe > 20 && !retaLivre(a, t))) { t.ex = t.ey = 0; return }
     t.x = a.x; t.y = a.y; t.ex = ex; t.ey = ey
   }
 
@@ -482,6 +548,10 @@ export class Partida {
     const ajustar = (a: Andante) => { if (a.ex || a.ey) { const x = (a.ex ?? 0) * f, y = (a.ey ?? 0) * f; a.x += x; a.y += y; a.ex! -= x; a.ey! -= y } }
     for (const t of this.tokens) { if (!t.fora) this.moverToken(t, Math.min(dt, 100)); ajustar(t) }
     this.moverItens(Math.min(dt, 100))
-    for (const s of ['renas', 'presentes'] as const) this.soltos[s]?.forEach((i) => { if (!i.com) ajustar(i) })
+    for (const r of this.soltos.renas ?? []) {
+      ajustar(r)
+      // A correção não pode passar por dentro da parede: assume logo o lugar certo.
+      if ((r.ex || r.ey) && !livre(r.x, r.y)) { r.x += r.ex ?? 0; r.y += r.ey ?? 0; r.ex = r.ey = 0 }
+    }
   }
 }

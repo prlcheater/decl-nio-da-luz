@@ -69,8 +69,8 @@ export function ligarMestre(partida: Partida, jogoId: string, anterior = 0): Lig
     partida.avancar(partida.agora + Math.max(0, Math.min(agora - antes, 3000)))
     antes = agora
     // Mudou algo que os outros precisam ver já?
-    const nova = partida.avisos.length + '|' + (partida.avisos[partida.avisos.length - 1]?.n ?? 0) + '|' + partida.quantosEstragos() + partida.vencedor + partida.apagao
-      + partida.tokens.map((t) => `${t.canal?.inicio ?? ''},${t.fora?.ate ?? ''},${t.toca ?? ''},${t.leva ?? ''},${t.disfarceAte}`).join(';')
+    const nova = partida.avisos.length + '|' + (partida.avisos[partida.avisos.length - 1]?.n ?? 0) + '|' + partida.quantosEstragos() + partida.vencedor + partida.apagao + partida.armadilhas.length + (partida.agora >= 0)
+      + partida.tokens.map((t) => `${t.canal?.inicio ?? ''},${t.fora?.ate ?? ''},${t.toca ?? ''},${t.leva ?? ''},${t.disfarceAte},${t.itens.length},${t.forca}`).join(';')
     if (nova !== marca) { marca = nova; sujo = true }
     if (ligado && agora - enviado >= (sujo ? MINIMO : BATIDA)) {
       enviado = agora; sujo = false

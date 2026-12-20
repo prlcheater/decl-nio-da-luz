@@ -331,6 +331,8 @@ h6 {
 /* Declínio do Natal */
 .natal-aviso { animation: natal-aviso 5s ease-out both; }
 @keyframes natal-aviso { 0% { opacity: 0; transform: translateY(-8px); } 5%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.natal-fala { animation: natal-fala 2.3s ease-in-out both; }
+@keyframes natal-fala { 0%, 100% { opacity: 0; } 25%, 80% { opacity: 1; } }
 .natal-sino { animation: natal-sino .6s ease-in-out infinite alternate; }
 @keyframes natal-sino { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
 @media (prefers-reduced-motion: reduce) { .natal-sino { animation: none; } }

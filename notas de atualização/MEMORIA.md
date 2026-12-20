@@ -650,3 +650,15 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 5.2.2 (sem SQL novo)
 
 - Som na cinemática da Suprema (src/assets/suprema.mp3), para a mesa toda, junto com a animação. Segue o volume e o mudo da trilha de cada aparelho. Para trocar o som, substitua o arquivo. Código: src/lib/somSuprema.ts.
+
+## Beta 5.3.0 (sem SQL novo)
+
+- Declínio do Natal, abertura de 13 s para todos no lugar da contagem: a mansão surge, as luzes piscam, tudo apaga e entram três falas. Quem roda a partida pode pular.
+- Grinch agarrado se solta com 18 apertos de F (ou do botão) antes dos 3 s. Preso, vai para a prisão do Porão: foge em 30 s, cada F tira 0,2 s, ou o colega solta pela grade em 2,5 s.
+- Cada Grinch tem 2 armadilhas por partida (tecla Q). Prendem o ajudante por 4 s; ele só as nota de perto.
+- São 2 renas. Com feno na mão elas vêm até o ajudante, e o E entrega o feno. Seguem pelo caminho livre, sem atravessar parede.
+- O saco agora é rasgado e os presentes ficam na sala; a dupla costura.
+- Cada conserto exige material, que só aparece depois do estrago: ingredientes no freezer, chave de fenda na Oficina, estrela na gaveta do Quarto do Noel, feno no Estábulo, agulha e laço na Sala dos Presentes. Quem cai perde o que levava.
+- Tempos: quebrar 3,5 s, consertar 4 s, religar a luz 1,8 s, acordar 2 s, desmaio 5 s.
+- Som da Suprema com volume próprio: não segue mais o volume nem o mudo da trilha.
+- O tsconfig.json da raiz só aponta para os outros: `npx tsc --noEmit -p .` não confere nada. Usar `npx tsc --noEmit -p tsconfig.app.json` (o build também confere).

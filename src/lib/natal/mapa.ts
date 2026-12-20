@@ -9,7 +9,7 @@ export interface Sala { nome: string; ala: Ala; x: number; y: number; w: number;
 export type TipoMovel = 'bancada' | 'mesa' | 'jantar' | 'estante' | 'escrivaninha' | 'cama' | 'oficina' | 'sofa' | 'arvore'
   | 'fonte' | 'baia' | 'feno' | 'caldeira' | 'painel' | 'piano' | 'aquecedor' | 'saco' | 'pilha' | 'armario'
   | 'geladeira' | 'biscoitos' | 'pinheiro' | 'aparador' | 'poltrona' | 'globo' | 'bau' | 'cartas' | 'criado' | 'brinquedos' | 'mesinha'
-  | 'banco' | 'canteiro' | 'mesaEstabulo' | 'bebedouro' | 'barris' | 'violao' | 'embrulho'
+  | 'banco' | 'canteiro' | 'mesaEstabulo' | 'bebedouro' | 'barris' | 'violao' | 'embrulho' | 'prisao'
 export interface Movel { tipo: TipoMovel; x: number; y: number; w: number; h: number }
 /** x1, y1, x2, y2 */
 export type Parede = readonly [number, number, number, number]
@@ -74,6 +74,11 @@ export const PAREDES: Parede[] = [
   ...vertical(1010, 370, 560, 465), ...vertical(1080, 370, 560, 465), ...vertical(1390, 370, 560),
 ]
 
+/** Cela no Porão. Grinch preso fica dentro; quem sai aparece na frente dela. */
+export const PRISAO = { x: 526, y: 754, w: 92, h: 70 }
+export const CELAS: Ponto[] = [{ x: 572, y: 792 }, { x: 549, y: 792 }, { x: 595, y: 792 }]
+export const SAIDA_PRISAO: Ponto = { x: 572, y: 728 }
+
 export const ARMARIOS: Ponto[] = [
   { x: 430, y: 90 }, { x: 848, y: 90 }, { x: 1170, y: 90 }, { x: 238, y: 541 }, { x: 1362, y: 389 }, { x: 928, y: 649 },
 ]
@@ -107,6 +112,8 @@ export const MOVEIS: Movel[] = [
   { tipo: 'feno', x: 148, y: 640, w: 66, h: 30 },
   { tipo: 'baia', x: 244, y: 752, w: 6, h: 76 }, { tipo: 'baia', x: 350, y: 752, w: 6, h: 76 },
   { tipo: 'painel', x: 478, y: 637, w: 54, h: 14 },
+  { tipo: 'prisao', ...PRISAO },
+  { tipo: 'feno', x: 266, y: 796, w: 66, h: 28 },
   { tipo: 'caldeira', x: 630, y: 730, w: 60, h: 74 },
   { tipo: 'piano', x: 1000, y: 700, w: 92, h: 62 },
   { tipo: 'saco', x: 1291, y: 694, w: 62, h: 56 },
@@ -143,7 +150,22 @@ export const OBJETIVOS: Record<Objetivo, Ponto & { raio: number; ala: Ala; sala:
 }
 export const LISTA_OBJETIVOS = Object.keys(OBJETIVOS) as Objetivo[]
 export const DISJUNTOR = { x: 505, y: 644, raio: 60 }
-export const BAIAS: Ponto[] = [{ x: 194, y: 785 }, { x: 298, y: 785 }, { x: 404, y: 785 }]
+/** Uma rena em cada ponta; o feno fica na baia do meio. */
+export const BAIAS: Ponto[] = [{ x: 194, y: 785 }, { x: 404, y: 785 }]
+
+export type Ferramenta = 'ingredientes' | 'chave' | 'estrela' | 'feno' | 'agulha' | 'laco'
+/** O que cada conserto exige e onde se pega. `falta` completa a frase "falta ...". */
+export const FERRAMENTAS: Record<Ferramenta, Ponto & { raio: number; para: Objetivo; nome: string; pegar: string; falta: string }> = {
+  ingredientes: { x: 165, y: 136, raio: 62, para: 'ceia', nome: 'ingredientes', pegar: 'Pegar os ingredientes no freezer', falta: 'faltam os ingredientes do freezer' },
+  chave: { x: 365, y: 464, raio: 72, para: 'aquecedor', nome: 'chave de fenda', pegar: 'Pegar a chave de fenda', falta: 'falta a chave de fenda da Oficina' },
+  estrela: { x: 1347, y: 92, raio: 58, para: 'estrela', nome: 'estrela reserva', pegar: 'Pegar a estrela na gaveta', falta: 'falta a estrela reserva do Quarto do Noel' },
+  feno: { x: 298, y: 806, raio: 74, para: 'renas', nome: 'feno', pegar: 'Pegar feno', falta: 'falta o feno do Estábulo' },
+  agulha: { x: 1322, y: 808, raio: 54, para: 'presentes', nome: 'agulha', pegar: 'Pegar a agulha', falta: 'falta a agulha' },
+  laco: { x: 1446, y: 702, raio: 54, para: 'presentes', nome: 'laço', pegar: 'Pegar o laço', falta: 'falta o laço' },
+}
+export const LISTA_FERRAMENTAS = Object.keys(FERRAMENTAS) as Ferramenta[]
+/** Presentes caídos na sala quando o saco é rasgado. */
+export const PRESENTES_CAIDOS: Ponto[] = [{ x: 1222, y: 676 }, { x: 1270, y: 758 }, { x: 1384, y: 690 }, { x: 1378, y: 762 }, { x: 1236, y: 744 }, { x: 1404, y: 730 }]
 
 /** Alçapões só dos Grinches: cada par se liga. */
 export const PASSAGENS: [Ponto, Ponto][] = [
@@ -151,10 +173,10 @@ export const PASSAGENS: [Ponto, Ponto][] = [
   [{ x: 1428, y: 268 }, { x: 932, y: 798 }],
 ]
 
-/** Onde renas e presentes soltos vão parar. */
+/** Por onde as renas soltas passeiam. */
 export const ESCONDERIJOS: Ponto[] = [
   { x: 175, y: 335 }, { x: 560, y: 335 }, { x: 1180, y: 335 }, { x: 1425, y: 465 }, { x: 175, y: 560 },
-  { x: 470, y: 595 }, { x: 1120, y: 595 }, { x: 500, y: 110 }, { x: 1105, y: 265 }, { x: 560, y: 790 },
+  { x: 470, y: 595 }, { x: 1120, y: 595 }, { x: 500, y: 110 }, { x: 1105, y: 265 }, { x: 600, y: 700 },
   { x: 750, y: 790 }, { x: 1150, y: 800 }, { x: 490, y: 535 }, { x: 650, y: 465 }, { x: 1110, y: 525 }, { x: 1230, y: 265 },
 ]
 
@@ -202,7 +224,7 @@ function celulaPerto(p: Ponto) {
   return melhor
 }
 
-function retaLivre(a: Ponto, b: Ponto) {
+export function retaLivre(a: Ponto, b: Ponto) {
   const n = Math.ceil(distancia(a, b) / 6)
   for (let i = 1; i <= n; i++) if (!livre(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n)) return false
   return true

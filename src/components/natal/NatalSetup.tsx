@@ -14,8 +14,10 @@ const TIMES: { papel: Papel; titulo: string; dica: string; cor: string; fundo: s
   { papel: 'ajudante', titulo: 'Ajudantes do Noel', dica: 'Consertam em dupla e procuram os Grinches.', cor: 'text-red-400', fundo: 'bg-red-400' },
 ]
 const REGRAS: [string, string][] = [
-  ['Consertar', 'Dois ajudantes juntos por 8 s. Renas e presentes voltam um por vez.'],
-  ['Prender', 'Dois ajudantes por 3 s. O Grinch foge sozinho em 30 s.'],
+  ['Consertar', 'Dois ajudantes juntos por 4 s, com o material certo: ingredientes do freezer, chave de fenda da Oficina, estrela do Quarto do Noel, ou agulha e laço da Sala dos Presentes.'],
+  ['Renas', 'São duas. Pegue feno no Estábulo: elas vêm até quem tem feno.'],
+  ['Prender', 'Dois ajudantes por 3 s. O Grinch aperta F rápido para se soltar. Preso, fica no Porão até o colega soltar ou até 30 s, menos se apertar F.'],
+  ['Armadilhas', 'Duas por Grinch. Quem pisa fica preso por 4 s.'],
   ['Esconder', '12 lugares, por até 20 s, só sem ninguém olhando.'],
   ['Cochilo', 'Vigiar parado um objetivo por 15 s dá sono.'],
 ]

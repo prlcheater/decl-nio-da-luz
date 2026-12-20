@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as Toque } from 'react'
 import { BellRing, Drumstick, Eye, EyeOff, Gift, Heater, LightbulbOff, Power, Star, type LucideIcon } from 'lucide-react'
-import { ALAS, ALTURA, CASA, LARGURA, LISTA_OBJETIVOS, NOME_ALA, type Objetivo } from '@/lib/natal/mapa'
-import { Partida, type Config, type Jogador, type Ordem } from '@/lib/natal/motor'
+import { ALAS, ALTURA, CASA, FERRAMENTAS, LARGURA, LISTA_OBJETIVOS, NOME_ALA, type Objetivo } from '@/lib/natal/mapa'
+import { FORCA, Partida, TEMPOS, type Config, type Jogador, type Ordem } from '@/lib/natal/motor'
 import { ligarJogador, ligarLocal, ligarMestre, type Ligacao, type Salvo } from '@/lib/natal/rede'
 import { COR_ALA, desenharMinimapa, desenharQuadro, pintarCenario, pontoNoMinimapa, type Cena } from '@/lib/natal/desenho'
 
@@ -23,6 +23,8 @@ const OBJETO: Record<Objetivo, { nome: string; icone: LucideIcon | typeof Rena }
 const TECLAS: Record<string, [number, number]> = {
   arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0],
 }
+/** Falas da abertura, com a hora de cada uma (ms desde o começo da cena). */
+const FALAS: [number, string][] = [[6200, 'O Natal estava indo bem…'], [8500, 'Até as luzes acabarem…'], [10800, 'Eles estão aqui!']]
 const PAINEL = 'bg-[#0b1020]/85'
 
 /** local: um aparelho controla todos. mestre: roda a partida e manda para os outros.
@@ -60,11 +62,14 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
   const visto = useRef({ quemId, tudo })
   visto.current = { quemId, tudo }
   const cena = useRef<Cena | null>(null)
+  /** Apertos de F ainda não mandados: vão juntos, para não encher a rede. */
+  const apertos = useRef(0)
+  const debater = () => { const t = partida.token(visto.current.quemId); if (!plateia && t && (t.fora?.tipo === 'preso' || partida.agarrado(t))) apertos.current++ }
 
   useEffect(() => {
     const rede = ligacao.current = modo.tipo === 'local' ? ligarLocal(partida) : modo.tipo === 'mestre' ? ligarMestre(partida, modo.jogoId, modo.estado?.desde) : ligarJogador(partida, modo.jogoId, modo.meus)
     // Direção mandada por último, para só mandar de novo quando muda.
-    let direcao = '', ordenadoEm = 0, travado = false
+    let direcao = '', ordenadoEm = 0, debateuEm = 0, travado = false
     ordenar.current = (o) => {
       if (o.t === 'ir') direcao = ''
       // Ação demorada com a tecla ainda apertada: não deixa o passo cancelar.
@@ -94,7 +99,7 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
       quadro = requestAnimationFrame(rodar)
       const dt = agora - anterior
       anterior = agora
-      const { quemId: id, tudo: geral } = visto.current
+      const { quemId: id } = visto.current, estreia = partida.agora < 0, geral = visto.current.tudo || estreia
       let dx = 0, dy = 0
       for (const k of teclas) { dx += TECLAS[k][0]; dy += TECLAS[k][1] }
       const eu = partida.token(id)
@@ -106,15 +111,19 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
         direcao = nova; ordenadoEm = agora
         rede.ordenar({ q: id, t: 'dir', dir: nova ? [dx, dy] : null })
       }
+      if (apertos.current && agora - debateuEm > 200) {
+        debateuEm = agora
+        rede.ordenar({ q: id, t: 'forca', n: apertos.current }); apertos.current = 0
+      }
       rede.quadro(agora)
 
       const quem = eu ?? null, w = canvas.clientWidth, h = canvas.clientHeight, cam = atual.camera
       atual.quem = geral ? null : quem
       const zoom = geral ? Math.min(w / LARGURA, h / ALTURA) : Math.max(0.9, Math.min(2.2, Math.max(w / 960, h / 600)))
       const limitar = (v: number, meia: number, total: number) => (meia * 2 >= total ? total / 2 : Math.max(meia, Math.min(total - meia, v)))
-      const ax = limitar(geral || !quem ? LARGURA / 2 : quem.x, w / 2 / zoom, LARGURA), ay = limitar(geral || !quem ? ALTURA / 2 : quem.y, h / 2 / zoom, ALTURA)
+      const ax = limitar(geral || !quem ? LARGURA / 2 : quem.x, w / 2 / zoom, LARGURA), ay = limitar(geral || !quem ? ALTURA / 2 : quem.y, h / 2 / zoom, ALTURA + (quem?.fora?.tipo === 'preso' ? 130 : 0)) // a cela fica embaixo: sobe para os botões não a cobrirem
       const f = primeira ? 1 : 1 - Math.exp(-dt / 110)
-      primeira = false
+      primeira = estreia // a câmera só desliza depois da abertura
       cam.x += (ax - cam.x) * f; cam.y += (ay - cam.y) * f; cam.zoom += (zoom - cam.zoom) * f
       if (canvas.width && canvas.height) desenharQuadro(c, canvas.width, canvas.height, dpr, atual, agora / 1000)
       // O resto da tela não precisa de 60 quadros.
@@ -127,7 +136,8 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
       if (plateia) return
       if (TECLAS[k]) { teclas.add(k); e.preventDefault() }
       else if (e.repeat) return
-      else if (k === 'e') { const a = partida.acoes(id).find((x) => !x.motivo); if (a) ordenar.current({ q: id, t: 'fazer', tipo: a.tipo, alvo: a.alvo }) }
+      else if (k === 'f') debater()
+      else if (k === 'e' || k === 'q') { const a = partida.acoes(id).find((x) => !x.motivo && (x.tipo === 'armadilha') === (k === 'q')); if (a) ordenar.current({ q: id, t: 'fazer', tipo: a.tipo, alvo: a.alvo }) }
       else if (/^[1-9]$/.test(k)) { const j = partida.tokens.filter(controlo)[Number(k) - 1]; if (j) trocar.current(j.id) }
     }
     const sobe = (e: KeyboardEvent) => teclas.delete(e.key.toLowerCase())
@@ -145,6 +155,7 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
   const trocar = useRef<(id: string) => void>(() => {})
   trocar.current = (id) => {
     if (partida.token(quemId)?.dir) ordenar.current({ q: quemId, t: 'dir', dir: null })
+    apertos.current = 0
     setQuemId(id); setLuzes(false)
   }
   const ir = (para: { x: number; y: number }) => { if (!plateia) ordenar.current({ q: quemId, t: 'ir', para }) }
@@ -162,8 +173,9 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
   }
 
   const quem = partida.token(quemId)!
-  const agarrado = partida.agarrado(quem)
-  const acoes = plateia ? [] : partida.acoes(quemId).filter((a) => a.tipo !== quem.canal?.tipo || a.alvo !== quem.canal.alvo)
+  const agarrado = partida.agarrado(quem), preso = quem.fora?.tipo === 'preso'
+  const estreia = partida.agora < 0, fala = FALAS.filter(([em]) => partida.agora + TEMPOS.abertura >= em).pop()?.[1]
+  const acoes = plateia ? [] : partida.acoes(quemId).filter((a) => a.tipo !== quem.canal?.tipo || a.alvo !== quem.canal.alvo).filter((a) => !agarrado || !a.motivo)
   const resta = Math.max(0, Math.ceil((partida.fim - partida.agora) / 1000))
   const perigo = tudo ? 0 : partida.perigo(quem)
   const luz = Math.max(0, Math.ceil((partida.luzLivre - partida.agora) / 1000))
@@ -179,19 +191,24 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
   else if (!calado.current) calado.current = performance.now()
   const podeAssumir = !!aoAssumir && esperando && performance.now() - calado.current > ASSUMIR_APOS
   const recado = plateia ? 'Você está assistindo.'
-    : quem.fora?.tipo === 'preso' ? `Preso no embrulho. Foge em ${segundos(quem.fora.ate)} s, ou antes com ajuda.`
+    : quem.fora?.tipo === 'preso' ? `Preso no Porão. Foge em ${segundos(quem.fora.ate)} s: aperte F sem parar ou espere o resgate.`
     : quem.fora?.tipo === 'cochilo' ? `Cochilou de tanto vigiar. Acorda em ${segundos(quem.fora.ate)} s`
+    : quem.fora?.tipo === 'armadilha' ? `Preso na armadilha por ${segundos(quem.fora.ate)} s`
     : quem.fora ? `Dormindo… acorda em ${segundos(quem.fora.ate)} s`
     : quem.toca !== null ? `Escondido por mais ${segundos(quem.tocaAte)} s`
     : partida.disfarcado(quem) ? `Você é uma rena por mais ${segundos(quem.disfarceAte)} s`
-    : quem.leva ? (quem.leva.startsWith('renas') ? 'Leve a rena até o Estábulo.' : 'Leve o presente até o saco do Noel.')
-    : sono ? `Está dando sono… circule! (${sono} s)` : ''
+    : quem.leva ? 'Leve a rena até o Estábulo.'
+    : sono ? `Está dando sono… circule! (${sono} s)`
+    : quem.itens.length ? `Com você: ${quem.itens.map((f) => FERRAMENTAS[f].nome).join(' e ')}`
+    : partida.agora < 7000 ? (quem.papel === 'grinch' ? 'Você é um Grinch. Estrague os cinco objetivos!' : 'Você é ajudante do Noel. Proteja a casa!') : ''
+  // A armadilha tem tecla própria, para o E não gastar uma sem querer.
+  const daTecla = acoes.find((a) => !a.motivo && a.tipo !== 'armadilha')
 
   return (
     <div className="fixed inset-0 z-50 select-none overflow-hidden bg-[#3d5180] font-body text-white">
       <canvas ref={tela} data-testid="natal-mapa" onPointerDown={tocarMapa} className="absolute inset-0 h-full w-full touch-none" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3" style={{ visibility: estreia ? 'hidden' : undefined }}>
         <div className="pointer-events-auto flex max-h-[55vh] flex-col gap-1.5 overflow-y-auto">
           {(manda || meus.length > 1) && partida.tokens.filter(controlo).map((j, i) => (
             <button key={j.id} onClick={() => trocar.current(j.id)} title={`${j.nome} (tecla ${i + 1})`} aria-pressed={j.id === quemId}
@@ -242,15 +259,21 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-3 pb-5">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-3 pb-5" style={{ visibility: estreia ? 'hidden' : undefined }}>
         {recado && <p className={`rounded-lg px-4 py-2 text-center text-sm ${PAINEL}`}>{recado}</p>}
-        {agarrado && <p className="rounded-lg bg-[#a51f35] px-4 py-2 text-sm">Seguraram você! Apague um deles para escapar.</p>}
+        {agarrado && <p className="rounded-lg bg-[#a51f35] px-4 py-2 text-sm">Seguraram você! Solte-se antes que o prendam.</p>}
+        {!plateia && (agarrado || preso) && (
+          <button onPointerDown={debater} className="pointer-events-auto relative min-h-16 min-w-56 touch-manipulation overflow-hidden rounded-lg bg-[#14532f] px-6 font-title text-lg font-bold active:scale-95">
+            <span className="absolute inset-0 origin-left bg-[#1fa35c] transition-transform duration-150" style={{ transform: `scaleX(${Math.min(1, preso ? 1 - segundos(quem.fora!.ate) / (TEMPOS.preso / 1000) : quem.forca / FORCA.soltar)})` }} />
+            <span className="relative">Soltar-se<span className="ml-2 hidden rounded bg-black/30 px-2 py-0.5 md:inline">F</span></span>
+          </button>
+        )}
         <div className="pointer-events-auto flex flex-wrap justify-center gap-2">
-          {acoes.map((a, i) => (
+          {acoes.map((a) => (
             <button key={a.tipo + a.alvo} disabled={!!a.motivo} onClick={() => ordenar.current({ q: quemId, t: 'fazer', tipo: a.tipo, alvo: a.alvo })}
               className="min-h-11 rounded-lg px-4 font-title text-sm font-semibold shadow-lg disabled:opacity-50"
               style={{ background: quem.papel === 'grinch' ? '#1d8a50' : '#c22a40' }}>
-              {a.rotulo}{a.motivo ? ` · ${a.motivo}` : ''}{i === 0 && !a.motivo && <span className="ml-2 hidden font-body text-xs text-white/70 md:inline">E</span>}
+              {a.rotulo}{a.motivo ? ` · ${a.motivo}` : ''}{(a === daTecla || (a.tipo === 'armadilha' && !a.motivo)) && <span className="ml-2 hidden font-body text-xs text-white/70 md:inline">{a === daTecla ? 'E' : 'Q'}</span>}
             </button>
           ))}
         </div>
@@ -274,12 +297,10 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
 
       {miniGrande && <button aria-label="Fechar o minimapa" onClick={() => setMiniGrande(false)} className="absolute inset-0 bg-[#060914]/60" />}
 
-      {partida.agora < 0 && !esperando && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <p className="rounded-lg bg-[#060914]/80 px-8 py-4 text-center font-title text-2xl font-bold">
-            {plateia ? 'Vai começar' : quem.papel === 'grinch' ? 'Você é um Grinch' : 'Você é ajudante do Noel'}
-            <span className="mt-1 block font-body text-5xl [font-variant-numeric:lining-nums]">{Math.ceil(-partida.agora / 1000)}</span>
-          </p>
+      {estreia && !esperando && (
+        <div className="absolute inset-0 grid place-items-center p-6">
+          {fala && <p key={fala} aria-live="polite" className="natal-fala text-center font-title text-3xl font-bold md:text-5xl">{fala}</p>}
+          {manda && <button onClick={() => { partida.agora = 0 }} className="absolute bottom-5 right-5 min-h-11 rounded-lg bg-white/10 px-5 font-title text-sm font-semibold">Pular</button>}
         </div>
       )}
 
