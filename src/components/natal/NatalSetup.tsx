@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Check } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import HudCorners from '@/components/HudCorners'
 import type { Jogador, Papel } from '@/lib/natal/motor'
+import Voltar from '@/components/Voltar'
 
 /** Sem usuário = NPC (Personagens do Mundo). */
 interface Ficha { id: string; name: string; portrait_url: string | null; user_id: string | null }
@@ -66,9 +66,7 @@ export default function NatalSetup({ online, aoComecar, aoTestar }: {
 
   return (
     <div className="vtt-root vtt-setup mx-auto max-w-5xl px-4 py-8">
-      <Link to="/player/mini-jogos" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
-        <ArrowLeft size={14} /> Voltar
-      </Link>
+      <Voltar to="/player/mini-jogos" className="mb-4" />
       <h1 className="font-title text-2xl font-bold">Declínio do Natal</h1>
       <p className="mt-2 font-body text-sm text-neutral-400">Toque em quem participa de cada lado. Os tokens usam a foto atual da ficha.</p>
 

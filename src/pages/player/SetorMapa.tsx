@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, Eye, EyeOff, MapPin, Pencil, X } from 'lucide-react'
+import { Eye, EyeOff, MapPin, Pencil, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import HudCorners from '@/components/HudCorners'
 import type { Setor, Spot } from '@/lib/setores'
 import Bussola from '@/components/mapa/Bussola'
 import FraseForm, { type Frase } from '@/components/mapa/FraseForm'
+import Voltar from '@/components/Voltar'
 
 // 4.3: mapa de dentro de um setor (configurado em src/lib/setores.ts). O lugar fica
 // sob a névoa; o mestre decide, local por local, o que a mesa já sabe:
@@ -296,7 +297,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
 
       {/* HUD */}
       <div className="pointer-events-none absolute inset-3 border border-white/[0.08]" />
-      <div className="setor-titulo pointer-events-none absolute left-0 top-0 w-full pb-10 pl-5 pr-5 pt-6 sm:w-[34rem] sm:pl-7 sm:pr-32">
+      <div className="setor-titulo pointer-events-none absolute left-0 top-0 w-full pb-10 pl-5 pr-5 pt-[5.25rem] sm:w-[34rem] sm:pl-7 sm:pr-32 sm:pt-[5.5rem]">
         <p className="font-mono text-[12px] tracking-[0.3em] text-neutral-300">TERRA /// SETOR</p>
         <h2 className="mt-1 pr-28 font-title text-xl font-bold uppercase tracking-[0.1em] text-white sm:whitespace-nowrap sm:pr-0 sm:text-2xl">{name}</h2>
         {editing ? <div className="pointer-events-auto"><FraseForm frase={frase} color={color} onSave={onSaveFrase} onDone={() => setEditing(false)} /></div> : (
@@ -307,9 +308,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
           </>
         )}
       </div>
-      <button onClick={onBack} className="absolute right-5 top-6 flex items-center gap-1.5 border border-neutral-600 bg-neutral-950/80 px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-200 transition-colors hover:bg-neutral-900 hover:text-white sm:right-7">
-        <ArrowLeft size={14} /> Terra
-      </button>
+      <Voltar sobre onClick={onBack} className="absolute left-5 top-5 z-10 sm:left-7 sm:top-6">Terra</Voltar>
       <div className="pointer-events-none absolute right-5 top-[4.75rem] sm:right-7 sm:top-20"><Bussola color={color} /></div>
 
       {failed && !places && (

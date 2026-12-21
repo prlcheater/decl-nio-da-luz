@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import NatalJogo from '@/components/natal/NatalJogo'
 import NatalSetup from '@/components/natal/NatalSetup'
 import type { Config, Jogador, Papel } from '@/lib/natal/motor'
 import { minhaAba, type Salvo } from '@/lib/natal/rede'
+import Voltar from '@/components/Voltar'
 
 interface Jogo { id: string; status: 'jogando' | 'fim'; jogadores: Jogador[]; config: Config; vencedor: Papel | null }
 /** Partida pronta para abrir: com as fotos e, no mestre, o estado salvo. */
@@ -106,7 +106,7 @@ export default function Natal() {
       <div className="text-center">
         <h1 className="font-title text-2xl font-bold">Declínio do Natal</h1>
         <p className="mt-2 font-body text-sm text-neutral-400">O mestre ainda não abriu a partida. Quando abrir, você entra sozinho.</p>
-        <Link to="/player/mini-jogos" className="mt-6 inline-flex min-h-11 items-center gap-1.5 font-body text-sm text-neutral-300 hover:text-white"><ArrowLeft size={15} /> Voltar</Link>
+        <Voltar to="/player/mini-jogos" className="mt-6" />
       </div>
     </div>
   )

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, TreePine } from 'lucide-react'
+import { TreePine } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import MenuTile, { type MenuItem } from '@/components/MenuTile'
+import Voltar from '@/components/Voltar'
 
 // 5.6: menu dos mini jogos, do mestre e dos jogadores. Jogo novo entra nesta lista.
 const NATAL = '/player/natal'
@@ -13,7 +13,7 @@ const JOGOS: MenuItem[] = [
 ]
 
 export default function MiniJogos() {
-  const { isMestre, loading } = useAuth()
+  const { loading } = useAuth()
   const [aberta, setAberta] = useState(false)
   // Avisa no bloco quando o mestre está com uma partida de Natal aberta.
   useEffect(() => {
@@ -26,9 +26,7 @@ export default function MiniJogos() {
 
   return (
     <div className="character-sheet mx-auto max-w-3xl px-6 py-16">
-      <Link to={isMestre ? '/player/mestre' : '/player/painel'} className="mb-4 inline-flex min-h-11 items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
-        <ArrowLeft size={14} aria-hidden /> Voltar
-      </Link>
+      <Voltar className="mb-4" />
       <Reveal trigger="mount">
         <h1 className="font-title text-3xl font-bold text-white">Mini Jogos</h1>
         <p className="mt-1 font-body text-sm text-neutral-500">Partidas rápidas para jogar com a mesa.</p>

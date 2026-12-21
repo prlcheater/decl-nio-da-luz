@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
+import Voltar from '@/components/Voltar'
 
 type CharacterSummary = {
   id: string
@@ -101,14 +102,12 @@ export default function PainelElementalistas({ npc = false }: { npc?: boolean })
 
   return (
     <div className="character-sheet mx-auto max-w-4xl px-6 py-16">
+      <Voltar className="mb-4" />
       <Reveal trigger="mount" className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-title font-bold text-3xl">{npc ? 'Personagens do Mundo (NPCs)' : 'Elementalistas'}</h1>
           <p className="mt-2 font-body text-neutral-400">{npc ? 'Gerencie personagens sem login, usando todos os recursos da ficha.' : 'Crie, edite ou remova as fichas vinculadas aos jogadores.'}</p>
         </div>
-        <Link to="/player/mestre" className="font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-white">
-          ← Área do Mestre
-        </Link>
       </Reveal>
 
       <Reveal trigger="mount" delay={80}>

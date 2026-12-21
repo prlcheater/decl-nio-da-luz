@@ -1,3 +1,4 @@
+import Voltar from '@/components/Voltar'
 import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
 import { saveAbility, updateAbility } from '@/lib/saveAbility'
 import { GameIcon, abilityElement } from '@/lib/abilityIcons'
@@ -6,7 +7,7 @@ import AbilityCombatStatus from '@/components/AbilityCombatStatus'
 import DadosPanel from '@/components/DadosPanel'
 import { defaultEffect, type AbilityDefinition, type EffectKind } from '@/lib/abilityDefinition'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
   UserRound,
   Camera,
@@ -132,9 +133,7 @@ export default function FichaInimigo() {
           {loadError ? 'Não deu pra carregar esse inimigo.' : 'Inimigo não encontrado.'}
         </p>
         {loadError && <p className="mt-2 font-body text-sm text-red-400">{loadError}</p>}
-        <Link to="/player/mestre/inimigos" className="mt-4 inline-block font-body text-sm text-neutral-400 hover:text-white">
-          ← Inimigos
-        </Link>
+        <Voltar to="/player/mestre/inimigos" className="mt-4">Inimigos</Voltar>
       </div>
     )
   }
@@ -214,9 +213,7 @@ export default function FichaInimigo() {
       </svg>
 
       <Reveal className="flex items-center justify-between gap-4">
-        <Link to="/player/mestre/inimigos" className="font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-white">
-          ← Inimigos
-        </Link>
+        <Voltar to="/player/mestre/inimigos">Inimigos</Voltar>
         {confirmingDelete ? (
           <div className="flex items-center gap-2">
             <span className="font-body text-xs text-neutral-400">Excluir de vez?</span>

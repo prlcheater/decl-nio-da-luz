@@ -1,3 +1,4 @@
+import Voltar, { Sair } from '@/components/Voltar'
 import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
 import { saveAbility, updateAbility } from '@/lib/saveAbility'
 import { GameIcon, abilityElement } from '@/lib/abilityIcons'
@@ -31,7 +32,6 @@ import {
   ChevronDown,
   CreditCard,
   KeyRound,
-  LogOut,
 } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -280,6 +280,7 @@ export default function MinhaFicha() {
   if (!character) {
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">
+        <Voltar className="mb-6" />
         <p className="font-title font-semibold text-xl text-neutral-200">Nenhuma ficha encontrada.</p>
         {isMestre && !id && (
           <Link to="/player/minha-ficha/criar" className="mt-4 inline-block font-body text-sm text-neutral-400 hover:text-white">
@@ -400,7 +401,7 @@ export default function MinhaFicha() {
   }
 
   return (
-    <div className="character-sheet mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="character-sheet mx-auto max-w-5xl px-6 py-16">
       {pendingPortraitFile && (
         <ImageCropModal
           file={pendingPortraitFile}
@@ -423,11 +424,9 @@ export default function MinhaFicha() {
 
       <Reveal trigger="mount" className="flex flex-wrap items-center justify-between gap-2">
         {canEdit ? (
-          <Link to={character.user_id === null ? '/player/mestre/npcs' : '/player/mestre/elementalistas'} className="font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-white">
-            ← {character.user_id === null ? 'Personagens do Mundo' : 'Todas as fichas'}
-          </Link>
+          <Voltar to={character.user_id === null ? '/player/mestre/npcs' : '/player/mestre/elementalistas'} />
         ) : (
-          <span />
+          <Voltar />
         )}
         <div className="flex items-center gap-4">
           <div className="relative">
@@ -457,13 +456,7 @@ export default function MinhaFicha() {
               </div>
             )}
           </div>
-          <button
-            onClick={signOut}
-            className="flex items-center gap-1.5 font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-white"
-          >
-            <LogOut size={14} strokeWidth={1.75} />
-            Sair
-          </button>
+          <Sair onClick={signOut} />
         </div>
       </Reveal>
 

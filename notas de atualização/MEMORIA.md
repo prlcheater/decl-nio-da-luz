@@ -701,3 +701,10 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Destinos: a tela do sistema solar (Destinos.tsx, antes Destinos2.tsx) substituiu o carrossel antigo em /player/mestre/mapa e /player/navegador; "Destinos 2.0" saiu do menu e o endereço antigo leva ao novo. MapaPlanetas.tsx guarda só o mapa da Terra. Para os jogadores continua fechado: NAVEGADOR_ABERTO em src/lib/setores.ts.
 - Menu novo "Mini Jogos" (/player/mini-jogos, MiniJogos.tsx) para mestre e jogadores, com o Declínio do Natal dentro; jogo novo entra na lista JOGOS. O bloco avisa quando há partida de Natal aberta. O Natal saiu dos menus principais e o "Voltar" dele leva aos Mini Jogos.
 - O bloco dos menus virou um componente só: src/components/MenuTile.tsx.
+
+## Beta 5.7.0 (sem SQL novo)
+
+- Voltar e Sair iguais no site inteiro: src/components/Voltar.tsx (`Voltar`, `Voltar sobre` para tela cheia e `Sair`). Regra: Voltar no canto de cima à esquerda, antes do título; Sair da conta à direita dos menus; dentro de partida (mesa de combate, Natal) a saída fica no painel do jogo. Sem destino, o Voltar leva ao menu de quem está logado.
+- Ganharam Voltar: Minha ficha do jogador (não tinha), Criar ficha, "Nenhuma ficha"; Central de Dados (estava no pé), Elementalistas, NPCs e Inimigos (estavam à direita). Os mapas da Terra e do setor passaram o Voltar para a esquerda, como em Destinos. As páginas do painel usam o mesmo espaço no topo (py-16).
+- Formulário de habilidade: sem legendas presas na borda das caixas; cada bloco tem título acima e cada campo, rótulo acima. Danos contínuos numa lista só, sem os subtítulos internos; no celular os nomes não quebram mais no meio.
+- Mais leve: o fundo quadriculado da área do player desenha 30 vezes por segundo quando está parado (metade do trabalho de antes); clique e abertura seguem na taxa cheia.

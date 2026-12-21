@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, Trash2 } from 'lucide-react'
+import { ChevronRight, Trash2 } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { withPortraits, type CombatMetric, type CombatResult } from '@/lib/combatMetrics'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
 import VttSummary from '@/components/vtt/VttSummary'
+import Voltar from '@/components/Voltar'
 
 const RESULT: Record<CombatResult, { label: string; className: string }> = {
   vitoria: { label: 'Vitória', className: 'border-emerald-400/50 text-emerald-300' },
@@ -59,8 +59,8 @@ export default function Metricas() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Link to="/player" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white"><ArrowLeft size={14} /> Voltar</Link>
+    <div className="mx-auto max-w-3xl px-6 py-16">
+      <Voltar className="mb-4" />
       <Reveal trigger="mount">
         <h1 className="font-title text-2xl font-bold">Estatísticas</h1>
         <p className="mt-1 font-body text-sm text-neutral-400">Todos os combates encerrados. Toque em um para ver o resumo.</p>

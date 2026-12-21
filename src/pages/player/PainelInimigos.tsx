@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, type EnemyTier } from '@/lib/diceEngine'
+import Voltar from '@/components/Voltar'
 
 const inputClass =
   'w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 font-body text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none'
@@ -284,15 +285,13 @@ export default function PainelInimigos() {
   }
 
   return (
-    <div className="combat-page mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="combat-page mx-auto max-w-4xl px-6 py-16">
+      <Voltar className="mb-4" />
       <Reveal className="flex items-start justify-between">
         <div>
           <h1 className="font-title font-bold text-3xl">Inimigos</h1>
           <p className="mt-2 font-body text-neutral-400">Fichas de inimigo e instâncias em jogo pra rastrear PV/PE durante o combate.</p>
         </div>
-        <Link to="/player/mestre" className="font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-white">
-          ← Área do Mestre
-        </Link>
       </Reveal>
 
       <Reveal delay={80} className="mt-6">

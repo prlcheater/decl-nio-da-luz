@@ -612,6 +612,13 @@ export default function ShapeGrid({
       state.raf = 0;
       if (!state.alive) return;
       const s = settingsRef.current;
+      // 5.7: a grade parada só desliza (meio pixel por quadro): 30 desenhos por segundo
+      // bastam. Clique, rastro e a abertura seguem na taxa cheia da tela.
+      const calma = state.lit.size === 0 && state.cascades.length === 0 && state.spotPower < 0.005 && state.time - state.startedAt > 3;
+      if (calma && state.last && now - state.last < 29) {
+        if (state.visible) state.raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = state.last ? Math.min(0.05, (now - state.last) / 1000) : 1 / 60;
       state.last = now;
       resize();

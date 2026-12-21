@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, Clapperboard, EyeOff, Play, Radio, Trash2, X } from 'lucide-react'
+import { Clapperboard, EyeOff, Play, Radio, Trash2, X } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { parseYouTubeId, sendCinema, thumbUrl, type Cinematic, type CinemaInvite } from '@/lib/cinema'
@@ -9,6 +8,7 @@ import HudCorners from '@/components/HudCorners'
 import YouTubePlayer from '@/components/cinema/YouTubePlayer'
 import { LiveDirector } from '@/components/cinema/LiveSession'
 import { CINEMA_JOIN_EVENT } from '@/components/cinema/CinemaHost'
+import Voltar from '@/components/Voltar'
 
 const inputClass =
   'w-full rounded-[3px] border border-neutral-700 bg-neutral-900 px-3 py-2.5 font-body text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-violet-300 focus:outline-none'
@@ -193,9 +193,7 @@ export default function Cinematicas() {
   return (
     <div className="character-sheet mx-auto max-w-5xl px-6 py-16">
       <Reveal trigger="mount">
-        <Link to={isMestre ? '/player/mestre' : '/player/painel'} className="inline-flex items-center gap-1.5 font-body text-sm text-neutral-400 hover:text-white">
-          <ArrowLeft size={14} /> Voltar
-        </Link>
+        <Voltar />
         <div className="mt-4 flex items-center gap-3">
           <Clapperboard size={26} strokeWidth={1.5} className="text-violet-300" />
           <h1 className="font-title text-3xl font-bold text-white">Cinemáticas</h1>

@@ -1,9 +1,10 @@
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, BookOpenText, ChevronRight, Clapperboard, Dices, Map as MapIcon, LogOut, Gamepad2, Skull, Sparkles, Swords, UserRound, Users } from 'lucide-react'
+import { BarChart3, BookOpenText, ChevronRight, Clapperboard, Dices, Map as MapIcon, Gamepad2, Skull, Sparkles, Swords, UserRound, Users } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import MenuTile, { type MenuItem } from '@/components/MenuTile'
+import { Sair } from '@/components/Voltar'
 
 // Gestão agrupada: quem está na mesa, quem enfrenta a mesa e o registro.
 const ROSTER: MenuItem[] = [
@@ -32,10 +33,7 @@ export default function PainelMestre() {
           <h1 className="font-title font-bold text-3xl text-white">Área do Mestre</h1>
           <p className="mt-1 font-body text-sm text-neutral-500">Acesso de mestre{profile ? `, ${profile.username}` : ''}.</p>
         </div>
-        <button onClick={signOut} className="flex items-center gap-1.5 font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-neutral-300">
-          <LogOut size={14} strokeWidth={1.75} />
-          Sair
-        </button>
+        <Sair onClick={signOut} />
       </Reveal>
 
       {/* Destaque: a mesa de combate. */}

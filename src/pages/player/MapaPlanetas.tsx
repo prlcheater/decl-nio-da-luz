@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Lock, Pencil, X } from 'lucide-react'
+import { Lock, Pencil, X } from 'lucide-react'
 import HudCorners from '@/components/HudCorners'
 import SignalOrb from '@/components/SignalOrb'
 import { ROADMAP } from '@/lib/gameData'
 import { TERRA_COAST, TERRA_CONTOURS } from '@/lib/terraMap'
 import { supabase } from '@/lib/supabase'
+import Voltar from '@/components/Voltar'
 
 import { SETORES } from '@/lib/setores'
 import FraseForm, { type Frase } from '@/components/mapa/FraseForm'
@@ -210,7 +211,8 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
 
       {/* HUD */}
       <div className="pointer-events-none absolute inset-3 border border-white/[0.06]" />
-      <div className="absolute left-7 top-6">
+      <Voltar sobre onClick={onBack} className="absolute left-5 top-5 z-10 sm:left-7 sm:top-6">Planetas</Voltar>
+      <div className="absolute left-7 top-[5.5rem]">
         <p className="font-title text-lg font-bold tracking-[0.2em] text-white">DECLÍNIO DA LUZ</p>
         <div className="mt-4 flex items-center gap-3">
           <span className="relative flex h-24 w-24 items-center justify-center" aria-hidden>
@@ -224,9 +226,6 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
         </div>
       </div>
       <div className="absolute right-7 top-6 flex flex-col items-end gap-3">
-        <button onClick={onBack} className="flex items-center gap-1.5 border border-neutral-700 px-3 py-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-300 transition-colors hover:bg-white/5 hover:text-white">
-          <ArrowLeft size={14} /> Planetas
-        </button>
         <p className="hidden font-mono text-[12px] tracking-[0.3em] text-neutral-500 sm:block">/// MAPA PLANETÁRIO · SISTEMA SOLAR</p>
       </div>
 

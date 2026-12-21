@@ -1,9 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { ArrowLeft, Lock } from 'lucide-react'
+import { Navigate } from 'react-router-dom'
+import { Lock } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { NAVEGADOR_ABERTO } from '@/lib/setores'
 import { abrirCeu, type Astro, type Ceu, type Lugar } from '@/components/destinos/ceu'
+import Voltar from '@/components/Voltar'
 
 // O mapa da Terra é pesado (contornos dos países): só baixa depois que o céu já está na tela.
 const baixarTerra = () => import('@/pages/player/MapaPlanetas')
@@ -187,7 +188,7 @@ function Ceus({ aoAbrir, sair }: { aoAbrir: () => void; sair: string }) {
       </div>
 
       <div className={'pointer-events-none fixed inset-x-0 top-0 z-10 flex items-start justify-between p-4 transition-opacity duration-300 md:p-7 ' + (entrando ? 'opacity-0' : '')}>
-        <Link to={sair} className="pointer-events-auto flex min-h-11 items-center gap-2 bg-[#05070d]/75 px-4 font-body text-sm text-neutral-200 transition-colors hover:text-white"><ArrowLeft size={16} aria-hidden /> Voltar</Link>
+        <Voltar sobre to={sair} className="pointer-events-auto" />
       </div>
     </div>
   )

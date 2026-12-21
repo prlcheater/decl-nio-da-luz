@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import { elementInfo } from '@/components/vtt/VttFx'
 import { ownColors } from '@/lib/sheetColors'
+import Voltar from '@/components/Voltar'
 
 // 3.3: Lores do Verso. As lores das fichas dos jogadores num carrossel (só
 // transform/opacity animam); tocar no card do centro abre a história inteira.
@@ -156,9 +156,7 @@ export default function LoresDoVerso() {
 
   return (
     <div className="character-sheet mx-auto max-w-5xl overflow-hidden px-6 py-16">
-      <Link to="/player" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
-        <ArrowLeft size={14} /> Voltar
-      </Link>
+      <Voltar className="mb-4" />
       <Reveal trigger="mount">
         <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Arquivo da Última Cidade</p>
         <h1 className="font-title text-3xl font-bold text-white">Lores do Verso</h1>

@@ -27,6 +27,7 @@ import VttMusic from '@/components/vtt/VttMusic'
 import { prepararSomSuprema } from '@/lib/somSuprema'
 import { useVttData, type ActionLogRow } from '@/components/vtt/useVttData'
 import type { AbilityRow, ActionEffect, CharacterData, CooldownRow, Target } from '@/lib/combatTypes'
+import Voltar from '@/components/Voltar'
 
 type TraitKey = 'attack' | 'resistance' | 'agility' | 'intellect' | 'charisma'
 const TRAIT_LABEL: Record<TraitKey, string> = { attack: 'Ataque', resistance: 'Resistência', agility: 'Agilidade', intellect: 'Intelecto', charisma: 'Carisma' }
@@ -135,7 +136,7 @@ function RotateHint() {
       <p className="font-title text-lg font-bold">Gire o celular</p>
       <p className="font-body text-sm text-neutral-400">A mesa de combate foi feita para jogar na horizontal.</p>
       <button onClick={goLandscape} className="rounded-full bg-white px-5 py-2 font-body text-sm font-semibold text-neutral-950">Tela cheia na horizontal</button>
-      <Link to="/player" className="font-body text-xs text-neutral-500">Voltar</Link>
+      <Voltar />
     </div>
   )
 }
@@ -957,7 +958,7 @@ export default function Vtt() {
         {summaryModal}
         <h1 className="font-title font-bold text-3xl">Mesa de combate</h1>
         <p className="mt-3 font-body text-neutral-400">Nenhum combate ativo no momento. O mestre prepara a mesa.</p>
-        <Link to="/player" className="mt-6 inline-flex rounded-md bg-white px-6 py-3 font-body text-sm font-semibold text-neutral-950">Voltar</Link>
+        <Voltar className="mt-6" />
       </div>
     )
   }
@@ -1237,7 +1238,7 @@ export default function Vtt() {
             <button onClick={toggleFullscreen} title="Tela cheia (F11)" aria-label="Tela cheia" className="rounded-full p-2 text-neutral-300 transition-colors hover:text-white short:p-1.5">
               {isFull ? <Minimize size={15} /> : <Maximize size={15} />}
             </button>
-            <Link to="/player" aria-label="Voltar" className="rounded-full p-2 text-neutral-400 transition-colors hover:text-white short:p-1.5"><ArrowLeft size={15} /></Link>
+            <Link to={masterView ? '/player/mestre' : '/player/painel'} aria-label="Sair da mesa" title="Sair da mesa" className="rounded-full p-2 text-neutral-400 transition-colors hover:text-white short:p-1.5"><ArrowLeft size={15} /></Link>
           </div>
           </div>
           {/* Cards dos inimigos: vida, partículas, marcas e (para quem pode ver) efeitos. Rola se forem muitos. */}

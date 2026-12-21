@@ -1,10 +1,11 @@
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, BookOpenText, ChevronRight, Map as MapIcon, LogOut, Gamepad2, Swords, UserRound } from 'lucide-react'
+import { BarChart3, BookOpenText, ChevronRight, Map as MapIcon, Gamepad2, Swords, UserRound } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import MenuTile, { type MenuItem } from '@/components/MenuTile'
 import { NAVEGADOR_ABERTO } from '@/lib/setores'
+import { Sair } from '@/components/Voltar'
 
 const ITEMS: MenuItem[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8' },
@@ -28,10 +29,7 @@ export default function PainelJogador() {
           <h1 className="font-title font-bold text-3xl text-white">Área do Player</h1>
           <p className="mt-1 font-body text-sm text-neutral-500">Bem-vindo{profile ? `, ${profile.username}` : ''}.</p>
         </div>
-        <button onClick={signOut} className="flex items-center gap-1.5 font-body text-xs text-neutral-500 transition-colors duration-300 hover:text-neutral-300">
-          <LogOut size={14} strokeWidth={1.75} />
-          Sair
-        </button>
+        <Sair onClick={signOut} />
       </Reveal>
 
       <Reveal trigger="mount" delay={60} className="mt-8">

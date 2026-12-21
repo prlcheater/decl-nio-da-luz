@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { RefreshCw, Trash2 } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -7,6 +7,7 @@ import { DIFFICULTIES } from '@/lib/diceEngine'
 import { purgeOldRolls, type RollRecord } from '@/lib/diceFeed'
 import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
+import Voltar from '@/components/Voltar'
 
 type CharacterMini = { id: string; name: string; portrait_url: string | null }
 
@@ -78,7 +79,8 @@ export default function CentralDados() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-3xl px-6 py-16">
+      <Voltar className="mb-4" />
       <Reveal trigger="mount" className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-title font-bold text-2xl">Central de Dados</h1>
@@ -120,7 +122,6 @@ export default function CentralDados() {
         })}
       </div>
 
-      <p className="mt-8"><Link to="/player/mestre" className="font-body text-xs text-neutral-500 hover:text-white">Voltar ao painel</Link></p>
     </div>
   )
 }
