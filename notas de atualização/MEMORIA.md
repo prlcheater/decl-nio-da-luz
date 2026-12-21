@@ -680,3 +680,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Todos os planetas e a fenda são desenhados num único canvas WebGL (src/components/destinos/ceu.ts). Só o que está na tela é desenhado, e a nitidez baixa sozinha em aparelho lento.
 - Posição, tamanho, cores e bloqueio de cada mundo: lista MUNDOS em src/pages/player/Destinos2.tsx. Para liberar outro mundo falta criar o mapa dele: hoje o que está aberto leva sempre ao mapa da Terra.
 - O Tailwind ignora src/lib/terraMap.ts (só coordenadas): ele travava o build.
+
+## Beta 5.5.1 (sem SQL novo)
+
+- O bloco "Declínio do Natal" saiu do menu dos jogadores, mesmo com partida aberta; quem tiver o endereço /player/natal ainda entra. Para voltar: NATAL_NO_MENU em src/pages/player/PainelJogador.tsx. No menu do mestre nada mudou, e "Destinos 2.0" continua só para ele.
+- Destinos 2.0: fenda espacial 70% menor e mais perto da Terra (constante FENDA em Destinos2.tsx).

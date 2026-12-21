@@ -29,7 +29,7 @@ const MUNDOS: Mundo[] = [
   { id: 'terra', nome: 'Terra', tipo: 'terra', cores: ['#4ade80', '#0d9aa0', '#06364f'], semente: 2.2, giro: 0.05, inclina: 0.41, bloqueado: false, larga: [760, 470, 138], alta: [140, 705, 88] },
   { id: 'lua', nome: 'Lua', tipo: 'rocha', cores: ['#ffffff', '#b4b7be', '#5a5d66'], semente: 7.4, giro: 0.03, inclina: 0, bloqueado: true, larga: [585, 720, 28], alta: [80, 940, 22] },
 ]
-const FENDA: Record<'larga' | 'alta', [number, number, number]> = { larga: [1010, 470, 215], alta: [300, 705, 135] }
+const FENDA: Record<'larga' | 'alta', [number, number, number]> = { larga: [965, 470, 65], alta: [282, 705, 41] }
 
 /** Lugar de cada coisa no tamanho atual da tela. Em telas baixas ou em pé, o palco rola. */
 function arrumar(w: number, h: number) {
@@ -42,7 +42,7 @@ function arrumar(w: number, h: number) {
   const lugares = Object.fromEntries(MUNDOS.map((m) => [m.id, por(alta ? m.alta : m.larga)]))
   // A fenda fica sempre colada à Terra, mesmo em tela muito larga.
   const fenda = por(FENDA[alta ? 'alta' : 'larga'])
-  fenda.x = lugares.terra.x + (alta ? 160 : 250) * u
+  fenda.x = lugares.terra.x + Math.max((alta ? 142 : 205) * u, lugares.terra.r + 54)
   const rotulo = (m: Mundo) => { const r = m.rotulo?.[alta ? 1 : 0]; return r ? por([r[0], r[1], 0]) : null }
   return { w, altura, u, alta, lugares, fenda, rotulo }
 }
@@ -171,7 +171,7 @@ function Ceus({ aoAbrir }: { aoAbrir: () => void }) {
           )
         })}
         {semGl && <span aria-hidden className="absolute w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_40px_12px_rgba(205,225,255,.7)]" style={{ left: p.fenda.x, top: p.fenda.y, height: p.fenda.r * 1.8 }} />}
-        <p className="d2-rotulo pointer-events-none absolute -translate-x-1/2 whitespace-nowrap font-title text-[13px] font-bold uppercase tracking-[0.16em] text-white md:text-sm" style={{ left: p.fenda.x, top: p.fenda.y + p.fenda.r + 8 }}>Fenda espacial</p>
+        <p className="d2-rotulo pointer-events-none absolute -translate-y-1/2 font-title text-[13px] font-bold uppercase leading-tight tracking-[0.16em] text-white md:text-sm" style={{ left: p.fenda.x + p.fenda.r * 0.3 + 4, top: p.fenda.y + (curto ? 20 : 0) }}>Fenda<br />espacial</p>
         <h1 className="d2-rotulo pointer-events-none absolute right-4 top-6 font-title text-2xl font-bold tracking-tight text-white md:right-7 md:text-4xl">Destinos</h1>
       </div>
 

@@ -16,6 +16,8 @@ const ITEMS: Item[] = [
   ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Destinos', desc: 'Os mundos da jornada do Expresso.', icon: MapIcon, code: '04', color: '#67e8f9' }] : []),
 ]
 
+/** false: o Declínio do Natal não aparece para os jogadores nem com partida aberta. true: aparece enquanto houver uma. */
+const NATAL_NO_MENU: boolean = false
 const NATAL: Item = { to: '/player/natal', label: 'Declínio do Natal', desc: 'A partida está aberta. Entre!', icon: TreePine, code: '25', color: '#f87171' }
 
 function Tile({ item }: { item: Item }) {
@@ -40,7 +42,7 @@ export default function PainelJogador() {
   const [natal, setNatal] = useState(false)
   // Especial de Natal: só aparece enquanto o mestre estiver com uma partida aberta.
   useEffect(() => {
-    if (loading || isMestre) return
+    if (!NATAL_NO_MENU || loading || isMestre) return
     const ver = () => { void supabase.from('natal_jogos').select('id').eq('status', 'jogando').limit(1).then(({ data }) => setNatal(!!data?.length)) }
     ver()
     const canal = supabase.channel('natal-aviso').on('postgres_changes', { event: '*', schema: 'public', table: 'natal_jogos' }, ver).subscribe()
