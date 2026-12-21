@@ -708,3 +708,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Ganharam Voltar: Minha ficha do jogador (não tinha), Criar ficha, "Nenhuma ficha"; Central de Dados (estava no pé), Elementalistas, NPCs e Inimigos (estavam à direita). Os mapas da Terra e do setor passaram o Voltar para a esquerda, como em Destinos. As páginas do painel usam o mesmo espaço no topo (py-16).
 - Formulário de habilidade: sem legendas presas na borda das caixas; cada bloco tem título acima e cada campo, rótulo acima. Danos contínuos numa lista só, sem os subtítulos internos; no celular os nomes não quebram mais no meio.
 - Mais leve: o fundo quadriculado da área do player desenha 30 vezes por segundo quando está parado (metade do trabalho de antes); clique e abertura seguem na taxa cheia.
+
+## Beta 5.7.1 (sem SQL novo)
+
+- Ficha com cor própria (hoje só o Veigas, em src/lib/sheetColors.ts): os ícones das habilidades usam o gradiente dela, e não o do elemento. GameIcon ganhou a opção `cores`.

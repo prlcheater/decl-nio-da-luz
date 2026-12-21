@@ -803,7 +803,7 @@ function AbilityCard({
   return (
     <GlowCard contentClassName="p-5">
       <div className="flex items-start gap-3">
-        <GameIcon icon={row.abilities.icon} element={abilityElement(row.abilities.definition)} kind={kind} />
+        <GameIcon icon={row.abilities.icon} element={abilityElement(row.abilities.definition)} kind={kind} cores={ownColors(character.name)} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <p className="font-title font-semibold leading-tight text-neutral-100">{row.abilities.name}</p>

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { IconType } from 'react-icons'
 import {
   GiAura, GiBackpack, GiBattleAxe, GiBigWave, GiBiceps, GiBleedingWound, GiBloodySword, GiBoltShield, GiBroadsword, GiBrokenShield,
@@ -80,16 +81,19 @@ export function iconFor(id: string | null | undefined, fallback: { kind?: string
 export { gradientColors, gradientId, IconGradientDefs } from '@/lib/iconGradients'
 
 /** Ícone com o gradiente do elemento, num quadrado escuro com a borda na cor do elemento. */
-export function GameIcon({ icon, element, kind, slot, size = 'md', className = '' }: {
+export function GameIcon({ icon, element, kind, slot, size = 'md', className = '', cores }: {
   icon: string | null | undefined
   element?: string | null
   kind?: string | null
   slot?: string | null
   size?: 'sm' | 'md' | 'lg'
   className?: string
+  /** Cor própria da ficha (ex.: Veigas): vale no lugar do gradiente do elemento. */
+  cores?: [string, string] | null
 }) {
   const { Icon, label } = iconFor(icon, { kind, slot })
-  const [a] = gradientColors(element)
+  const proprio = useId()
+  const [a] = cores ?? gradientColors(element)
   const box = size === 'sm' ? 'h-8 w-8 rounded-lg' : size === 'lg' ? 'h-14 w-14 rounded-2xl' : 'h-11 w-11 rounded-xl'
   const px = size === 'sm' ? 18 : size === 'lg' ? 32 : 24
   return (
@@ -98,7 +102,8 @@ export function GameIcon({ icon, element, kind, slot, size = 'md', className = '
       className={'inline-flex shrink-0 items-center justify-center border bg-neutral-950 ' + box + ' ' + className}
       style={{ borderColor: a + '66', boxShadow: `inset 0 0 12px ${a}22` }}
     >
-      <Icon size={px} style={{ fill: `url(#${gradientId(element)})` }} aria-hidden />
+      {cores && <svg width="0" height="0" className="absolute" aria-hidden><defs><linearGradient id={proprio} x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor={cores[0]} /><stop offset="100%" stopColor={cores[1]} /></linearGradient></defs></svg>}
+      <Icon size={px} style={{ fill: `url(#${cores ? proprio : gradientId(element)})` }} aria-hidden />
     </span>
   )
 }
