@@ -672,3 +672,11 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 5.4.1 (sem SQL novo)
 
 - Menus do mestre e dos jogadores: "Navegador" virou "Destinos" e "Métricas" virou "Estatísticas". Os endereços das páginas (/player/navegador, /player/mestre/mapa e /player/metricas) e os nomes no código continuam os mesmos.
+
+## Beta 5.5.0 (sem SQL novo)
+
+- "Destinos 2.0" no menu do mestre (/player/mestre/destinos-2), só para o mestre. A tela Destinos antiga continua igual.
+- O sistema solar numa tela só: Terra no centro, fenda espacial branca ao lado (ela ilumina os outros mundos), Júpiter e Saturno gigantes nos cantos e os demais espalhados, todos animados. Só a Terra abre; os outros mostram "Destino bloqueado".
+- Todos os planetas e a fenda são desenhados num único canvas WebGL (src/components/destinos/ceu.ts). Só o que está na tela é desenhado, e a nitidez baixa sozinha em aparelho lento.
+- Posição, tamanho, cores e bloqueio de cada mundo: lista MUNDOS em src/pages/player/Destinos2.tsx. Para liberar outro mundo falta criar o mapa dele: hoje o que está aberto leva sempre ao mapa da Terra.
+- O Tailwind ignora src/lib/terraMap.ts (só coordenadas): ele travava o build.

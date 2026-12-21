@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // terraMap.ts é só coordenada (386 KB) e trava a busca de classes.
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', '!./src/lib/terraMap.ts'],
   theme: {
     extend: {
       screens: {

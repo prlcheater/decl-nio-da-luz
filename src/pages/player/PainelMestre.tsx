@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, TreePine, BookOpenText, ChevronRight, Clapperboard, Dices, Map as MapIcon, LogOut, Skull, Sparkles, Swords, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { BarChart3, TreePine, BookOpenText, ChevronRight, Clapperboard, Dices, Map as MapIcon, LogOut, Orbit, Skull, Sparkles, Swords, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
@@ -17,8 +17,9 @@ const ROSTER: Item[] = [
   { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas.', icon: BookOpenText, code: '05', color: '#f59e0b' },
   { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'Cadastrar e revelar ao vivo.', icon: Clapperboard, code: '06', color: '#c4b5fd' },
   { to: '/player/mestre/mapa', label: 'Destinos', desc: 'Planetas e setores da jornada.', icon: MapIcon, code: '07', color: '#67e8f9' },
-  { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '08', color: '#86efac' },
-  { to: '/player/natal', label: 'Declínio do Natal', desc: 'Grinches contra ajudantes do Noel.', icon: TreePine, code: '09', color: '#f87171' },
+  { to: '/player/mestre/destinos-2', label: 'Destinos 2.0', desc: 'O sistema solar numa tela só.', icon: Orbit, code: '08', color: '#e0f2fe' },
+  { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '09', color: '#86efac' },
+  { to: '/player/natal', label: 'Declínio do Natal', desc: 'Grinches contra ajudantes do Noel.', icon: TreePine, code: '10', color: '#f87171' },
 ]
 
 function Tile({ item }: { item: Item }) {

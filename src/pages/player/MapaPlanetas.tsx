@@ -110,7 +110,7 @@ function SectorCard({ sel, index, lore, canEdit, onSave, onClose }: { sel: Regio
   )
 }
 
-function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean }) {
+export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: boolean }) {
   const [hover, setHover] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [picks, setPicks] = useState(0)
