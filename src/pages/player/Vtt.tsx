@@ -921,12 +921,12 @@ export default function Vtt() {
     setBusy(true)
     setNotice(null)
     try {
-      // 4.8: guarda o combate nas Métricas antes de desmontar a mesa.
+      // 4.8: guarda o combate nas Estatísticas antes de desmontar a mesa.
       const saveError = await saveCombatMetrics(battle.id, roster.current?.battleId === battle.id ? roster.current.allies : [], enemies.map((p) => {
         const t = targets.get(p.id)
         return { name: p.name, tier: instancesById[p.enemy_instance_id ?? '']?.enemies.tier ?? null, hp: Math.max(0, t?.hpCurrent ?? 0), hpMax: t?.hpMax ?? 0 }
       }))
-      if (saveError && !window.confirm('Este combate não foi salvo nas Métricas (' + saveError + '). Encerrar mesmo assim?')) return
+      if (saveError && !window.confirm('Este combate não foi salvo nas Estatísticas (' + saveError + '). Encerrar mesmo assim?')) return
       const instIds = participants.map((p) => p.enemy_instance_id).filter((v): v is string => !!v)
       const marker = '/battle-maps/'
       const idx = map?.image_url ? map.image_url.indexOf(marker) : -1

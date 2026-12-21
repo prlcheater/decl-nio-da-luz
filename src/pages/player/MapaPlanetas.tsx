@@ -359,7 +359,7 @@ export default function MapaPlanetas() {
           </Link>
           <Reveal trigger="mount">
             <p className="font-mono text-[12px] uppercase tracking-[0.35em] text-neutral-500">Expresso · Temporada 1</p>
-            <h1 className="mt-2 font-title text-4xl font-bold tracking-tight text-white sm:text-5xl">Navegador</h1>
+            <h1 className="mt-2 font-title text-4xl font-bold tracking-tight text-white sm:text-5xl">Destinos</h1>
             <p className="mt-1 font-body text-sm text-neutral-500">Escolha um destino. Os outros se revelam ao longo da jornada.</p>
           </Reveal>
 

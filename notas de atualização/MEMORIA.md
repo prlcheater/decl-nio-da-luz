@@ -668,3 +668,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Declínio do Natal: apagar a luz agora derruba a casa inteira, corredores também, e fica bem mais escuro para os ajudantes. Cada religada no Porão devolve só duas alas sorteadas, com o aviso "Energia parcial"; três religadas trazem tudo. O quadro de energia fica marcado no minimapa. Espera para apagar de novo: 40 s depois da última religada.
 - Avisos saíram de baixo dos ícones e ficam no meio da tela: verde para o que ajuda a casa, vermelho para o que estraga. O alerta de sabotagem continua com 5 s de atraso.
 - Cenário: ferramentas em pé na bancada da Oficina, segunda mesa de café no Salão da Árvore, flores no Jardim de Inverno, tapete verde no Quarto do Noel, tapete mais fino e mais uma estante na Biblioteca, piso de madeira e cenouras com folhas no Estábulo, peru menor com alface e tomate em volta e freezer maior e mais afastado na Cozinha. Retoques em pia, sofás, escrivaninha, feno, baias e bebedouro.
+
+## Beta 5.4.1 (sem SQL novo)
+
+- Menus do mestre e dos jogadores: "Navegador" virou "Destinos" e "Métricas" virou "Estatísticas". Os endereços das páginas (/player/navegador, /player/mestre/mapa e /player/metricas) e os nomes no código continuam os mesmos.

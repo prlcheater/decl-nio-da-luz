@@ -12,8 +12,8 @@ type Item = { to: string; label: string; desc: string; icon: LucideIcon; code: s
 const ITEMS: Item[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8' },
   { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas da mesa.', icon: BookOpenText, code: '02', color: '#fbbf24' },
-  { to: '/player/metricas', label: 'Métricas', desc: 'Histórico dos combates.', icon: BarChart3, code: '03', color: '#86efac' },
-  ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Navegador', desc: 'Os destinos da jornada do Expresso.', icon: MapIcon, code: '04', color: '#67e8f9' }] : []),
+  { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '03', color: '#86efac' },
+  ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Destinos', desc: 'Os mundos da jornada do Expresso.', icon: MapIcon, code: '04', color: '#67e8f9' }] : []),
 ]
 
 const NATAL: Item = { to: '/player/natal', label: 'Declínio do Natal', desc: 'A partida está aberta. Entre!', icon: TreePine, code: '25', color: '#f87171' }

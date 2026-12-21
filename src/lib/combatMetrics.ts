@@ -32,7 +32,7 @@ export async function loadSavedSummary(battleId: string, known: SummaryAlly[] = 
   return data ? withPortraits(battleId, (data as { summary: CombatSummary }).summary, known) : null
 }
 
-/** Grava o combate nas Métricas (só o mestre). Devolve o motivo se falhar. */
+/** Grava o combate nas Estatísticas (só o mestre). Devolve o motivo se falhar. */
 export async function saveCombatMetrics(battleId: string, allies: SummaryAlly[], enemies: MetricEnemy[]): Promise<string | null> {
   const { data, error } = await supabase.from('battle_actions')
     .select('actor_participant_id, kind, round_number, result')

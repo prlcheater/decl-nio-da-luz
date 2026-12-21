@@ -34,7 +34,7 @@ export default function Metricas() {
 
   const load = useCallback(async (from: number) => {
     const { data, error } = await supabase.from('combat_metrics').select('*').order('ended_at', { ascending: false }).range(from, from + PAGE - 1)
-    if (error) { setError('Não foi possível carregar as Métricas: ' + error.message); setItems((prev) => prev ?? []); return }
+    if (error) { setError('Não foi possível carregar as Estatísticas: ' + error.message); setItems((prev) => prev ?? []); return }
     const rows = (data as CombatMetric[] | null) ?? []
     setError(null)
     setMore(rows.length === PAGE)
@@ -62,7 +62,7 @@ export default function Metricas() {
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <Link to="/player" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white"><ArrowLeft size={14} /> Voltar</Link>
       <Reveal trigger="mount">
-        <h1 className="font-title text-2xl font-bold">Métricas</h1>
+        <h1 className="font-title text-2xl font-bold">Estatísticas</h1>
         <p className="mt-1 font-body text-sm text-neutral-400">Todos os combates encerrados. Toque em um para ver o resumo.</p>
       </Reveal>
       {error && <p role="alert" className="mt-4 font-body text-sm text-red-300">{error}</p>}

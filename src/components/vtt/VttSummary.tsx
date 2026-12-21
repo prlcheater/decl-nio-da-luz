@@ -52,7 +52,7 @@ function HighlightCard({ h }: { h: Highlight }) {
   )
 }
 
-export default function VttSummary({ summary, onClose, title = 'Fim do combate', history = false }: { summary: CombatSummary | 'loading'; onClose: () => void; title?: string; /** Aberto pelas Métricas: só fecha. */ history?: boolean }) {
+export default function VttSummary({ summary, onClose, title = 'Fim do combate', history = false }: { summary: CombatSummary | 'loading'; onClose: () => void; title?: string; /** Aberto pelas Estatísticas: só fecha. */ history?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)

@@ -9,4 +9,4 @@ Site de um RPG de mesa (React, Vite, TypeScript, Tailwind, Supabase). Responda e
 - Fontes: Montserrat (`font-title`) e Syne (`font-body`).
 - A cada entrega: subir a versão no `package.json` e no `package-lock.json` e registrar em `notas de atualização/MEMORIA.md`.
 - Conferir antes de entregar: `npx tsc --noEmit -p .`, `npx eslint src`, `npm test`, `npm run build` e a tela no computador e no celular.
-- **Criar ou alterar mapa de setor do Navegador:** siga `notas de atualização/COMO-CRIAR-MAPA.md`.
+- **Criar ou alterar mapa de setor de Destinos (antigo Navegador):** siga `notas de atualização/COMO-CRIAR-MAPA.md`.
