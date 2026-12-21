@@ -24,12 +24,10 @@ uniform vec4 caixa; uniform vec2 ext; out vec2 v;
 void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0; v = q * ext; gl_Position = vec4(caixa.xy + q * caixa.zw, 0.0, 1.0); }`
 
 const RUIDO = `
+uniform highp sampler3D sorteio;
 float acaso(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float ruido(vec3 p){
-  vec3 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
-  return mix(mix(mix(acaso(i), acaso(i+vec3(1,0,0)), f.x), mix(acaso(i+vec3(0,1,0)), acaso(i+vec3(1,1,0)), f.x), f.y),
-             mix(mix(acaso(i+vec3(0,0,1)), acaso(i+vec3(1,0,1)), f.x), mix(acaso(i+vec3(0,1,1)), acaso(i+vec3(1,1,1)), f.x), f.y), f.z) - 0.5;
-}
+// Os sorteios já vêm prontos numa textura 3D: uma leitura no lugar de oito contas.
+float ruido(vec3 p){ vec3 i = floor(p), f = p - i; return texture(sorteio, (i + f*f*(3.0 - 2.0*f) + 8.5) / 64.0).r; }
 float nuvem(vec3 p){ return ruido(p) + 0.5*ruido(p*2.03 + 7.1) + 0.25*ruido(p*4.11 + 3.7) + 0.125*ruido(p*8.3 + 1.9); }`
 
 const PLANETA = `#version 300 es
@@ -88,6 +86,8 @@ void main(){
       aro = vec4(mix(medio, claro, faixa) * (0.35 + 0.65*sombra), 0.82*forca);
     }
   }
+  // Canto vazio do quadro: nada a calcular.
+  if (r > 1.4 && aro.a == 0.0) { cor = vec4(0.0); return; }
   float borda = 1.0 - smoothstep(1.0 - 1.5*px, 1.0, r);
   vec3 c = vec3(0.0); float al = 0.0;
   if (borda > 0.0) {
@@ -152,6 +152,22 @@ void main(){
   cor = vec4(min(luz, 1.0), clamp(miolo + forca*0.35*some, 0.0, 1.0));
 }`
 
+/** Mesma conta de `acaso` nos pontos inteiros de -8 a 55, que cobrem as formas grandes dos mundos. */
+function sortear(gl: WebGL2RenderingContext) {
+  const n = 64, v = new Float32Array(n * n * n), fr = (x: number) => x - Math.floor(x)
+  for (let z = 0, i = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const a = fr((x - 8) * 0.1031), b = fr((y - 8) * 0.103), c = fr((z - 8) * 0.0973)
+    const d = a * (b + 33.33) + b * (a + 33.33) + c * (c + 33.33)
+    v[i++] = fr((a + b + 2 * d) * (c + d)) - 0.5
+  }
+  const tex = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_3D, tex)
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.R16F, n, n, n, 0, gl.RED, gl.FLOAT, v)
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  return tex
+}
+
 const TIPOS: Superficie[] = ['terra', 'gas', 'rocha', 'gelo', 'nuvem']
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]
 
@@ -185,12 +201,13 @@ export function abrirCeu(tela: HTMLCanvasElement, astros: Astro[], rolagem: HTML
   if (!gl) return null
   let planeta = programa(gl, PLANETA), fenda = programa(gl, FENDA)
   if (!planeta || !fenda) return null
+  let sorteio = sortear(gl)
   const calmo = window.matchMedia('(prefers-reduced-motion: reduce)')
   const foco: Record<string, number> = {}
   let focado: string | null = null, larg = 1, alt = 1, lugares: Record<string, Lugar> = {}, fresta: Lugar = { x: 0, y: 0, r: 1 }
-  let quadro = 0, antes = 0, t = 20, nitidez = Math.min(window.devicePixelRatio || 1, 1.5), lentos = 0, contados = 0
+  let quadro = 0, antes = 0, pintou = 0, t = 20, nitidez = Math.min(window.devicePixelRatio || 1, 1.5), lentos = 0, contados = 0
 
-  const medir = () => { tela.width = Math.round(larg * nitidez); tela.height = Math.round(alt * nitidez) }
+  const medir = () => { tela.width = Math.round(larg * nitidez); tela.height = Math.round(alt * nitidez); pintou = 0 }
   const caixa = (u: Record<string, WebGLUniformLocation>, l: Lugar, mx: number, my: number) => {
     gl.uniform4f(u.caixa, (l.x / larg) * 2 - 1, 1 - (l.y / alt) * 2, (mx / larg) * 2, (my / alt) * 2)
   }
@@ -234,13 +251,22 @@ export function abrirCeu(tela: HTMLCanvasElement, astros: Astro[], rolagem: HTML
     antes = agora
     const dt = Math.min(0.05, passou / 1000)
     t += dt
-    for (const a of astros) foco[a.id] = (foco[a.id] ?? 0) + (Number(focado === a.id) - (foco[a.id] ?? 0)) * (1 - Math.exp(-dt * 8))
+    let mudando = false
+    for (const a of astros) {
+      const falta = Number(focado === a.id) - (foco[a.id] ?? 0)
+      foco[a.id] = Math.abs(falta) < 0.01 ? Number(focado === a.id) : (foco[a.id] ?? 0) + falta * (1 - Math.exp(-dt * 8))
+      if (falta) mudando = true
+    }
     // Aparelho lento: baixa a nitidez aos poucos em vez de travar.
     if (passou < 400) { contados++; if (passou > 27) lentos++ }
     if (contados >= 60) {
-      if (lentos > 30 && nitidez > 0.6) { nitidez = Math.max(0.6, nitidez * 0.78); medir() }
+      if (lentos > 20 && nitidez > 0.6) { nitidez = Math.max(0.6, nitidez * 0.78); medir() }
       contados = lentos = 0
     }
+    // Os mundos giram menos de meio pixel por quadro: 30 desenhos por segundo bastam. Só o
+    // realce do mouse usa a taxa cheia da tela.
+    if (!mudando && pintou && agora - pintou < 29) return
+    pintou = agora
     pintar()
   }
   const ligar = () => {
@@ -249,7 +275,7 @@ export function abrirCeu(tela: HTMLCanvasElement, astros: Astro[], rolagem: HTML
   }
   const parado = () => { if (calmo.matches) pintar() }
   const perdeu = (e: Event) => { e.preventDefault(); cancelAnimationFrame(quadro); planeta = fenda = null }
-  const voltou = () => { planeta = programa(gl, PLANETA); fenda = programa(gl, FENDA); ligar() }
+  const voltou = () => { planeta = programa(gl, PLANETA); fenda = programa(gl, FENDA); sorteio = sortear(gl); ligar() }
   calmo.addEventListener('change', ligar)
   rolagem.addEventListener('scroll', parado, { passive: true })
   tela.addEventListener('webglcontextlost', perdeu); tela.addEventListener('webglcontextrestored', voltou)
@@ -260,6 +286,7 @@ export function abrirCeu(tela: HTMLCanvasElement, astros: Astro[], rolagem: HTML
       cancelAnimationFrame(quadro)
       calmo.removeEventListener('change', ligar); rolagem.removeEventListener('scroll', parado)
       tela.removeEventListener('webglcontextlost', perdeu); tela.removeEventListener('webglcontextrestored', voltou)
+      gl.deleteTexture(sorteio)
       if (planeta) gl.deleteProgram(planeta.p)
       if (fenda) gl.deleteProgram(fenda.p)
     },

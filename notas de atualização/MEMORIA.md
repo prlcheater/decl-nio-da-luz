@@ -685,3 +685,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 - O bloco "Declínio do Natal" saiu do menu dos jogadores, mesmo com partida aberta; quem tiver o endereço /player/natal ainda entra. Para voltar: NATAL_NO_MENU em src/pages/player/PainelJogador.tsx. No menu do mestre nada mudou, e "Destinos 2.0" continua só para ele.
 - Destinos 2.0: fenda espacial 70% menor e mais perto da Terra (constante FENDA em Destinos2.tsx).
+
+## Beta 5.5.2 (sem SQL novo)
+
+- Destinos 2.0 mais leve, com o mesmo desenho. Em ceu.ts os sorteios do ruído saem prontos de uma textura 3D (antes eram recalculados em cada pixel) e os mundos são desenhados 30 vezes por segundo; só o realce do mouse usa a taxa cheia.
+- Destinos2.tsx: os anéis tracejados giram como camada pronta, e o mapa da Terra só baixa 2,5 s depois de a tela abrir ou no clique.
+- App.tsx: em /player/mestre/destinos-2 o menu e o fundo animado do site não são montados (rodavam escondidos atrás dos planetas).

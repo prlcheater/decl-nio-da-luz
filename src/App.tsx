@@ -75,7 +75,7 @@ function RoutePrefetch() {
 export default function App() {
   const { pathname } = useLocation()
   // Telas cheias: sem menu nem fundo do site.
-  const inVtt = pathname.startsWith('/player/vtt') || pathname.startsWith('/player/natal')
+  const inVtt = pathname.startsWith('/player/vtt') || pathname.startsWith('/player/natal') || pathname.startsWith('/player/mestre/destinos-2')
   return (
     <AuthProvider>
       <RoutePrefetch />

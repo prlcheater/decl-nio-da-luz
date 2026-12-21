@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowLeft, Lock } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import { abrirCeu, type Astro, type Ceu, type Lugar } from '@/components/destinos/ceu'
-import { TerraMap } from '@/pages/player/MapaPlanetas'
+
+// O mapa da Terra é pesado (contornos dos países): só baixa depois que o céu já está na tela.
+const baixarTerra = () => import('@/pages/player/MapaPlanetas')
+const TerraMap = lazy(() => baixarTerra().then((m) => ({ default: m.TerraMap })))
 
 // 5.5: Destinos 2.0. O sistema solar numa tela só: a Terra no centro, a fenda ao lado e os
 // outros mundos em volta, bloqueados. A tela antiga (MapaPlanetas) continua no menu.
@@ -70,14 +73,17 @@ function Estrelas({ w, h, camada }: { w: number; h: number; camada: number }) {
 /** Anéis finos em volta do mundo; o tracejado gira devagar. */
 function Orbita({ r, forte, inverso }: { r: number; forte: boolean; inverso: boolean }) {
   const d = r * 2 + (forte ? 74 : 40)
+  // O giro fica num <svg> próprio: a placa de vídeo só roda a camada pronta, sem redesenhar.
   return (
-    <svg viewBox="0 0 200 200" width={d} height={d} aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 text-white" fill="none" stroke="currentColor">
+    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white" style={{ width: d, height: d }}>
+    <svg viewBox="0 0 200 200" width={d} height={d} className="absolute inset-0 max-w-none" fill="none" stroke="currentColor">
       <circle cx="100" cy="100" r="98" strokeOpacity={forte ? 0.3 : 0.13} vectorEffect="non-scaling-stroke" />
-      <g className="mapa-orrery-spin" style={{ transformOrigin: '100px 100px', animationDirection: inverso ? 'reverse' : undefined }}>
+    </svg>
+    <svg viewBox="0 0 200 200" width={d} height={d} className="mapa-orrery-spin absolute inset-0 max-w-none" style={{ willChange: 'transform', animationDirection: inverso ? 'reverse' : undefined }} fill="none" stroke="currentColor">
         <circle cx="100" cy="100" r="92" strokeOpacity={forte ? 0.55 : 0.26} strokeDasharray="1 6" vectorEffect="non-scaling-stroke" />
         <path d="M100 2l2.6 2.6-2.6 2.6-2.6-2.6zM198 100l-2.6 2.6-2.6-2.6 2.6-2.6z" fill="currentColor" fillOpacity={forte ? 0.8 : 0.35} stroke="none" />
-      </g>
     </svg>
+    </span>
   )
 }
 
@@ -114,6 +120,10 @@ function Ceus({ aoAbrir }: { aoAbrir: () => void }) {
     return () => { ceu.current?.fechar(); ceu.current = null }
   }, [])
   useEffect(() => { ceu.current?.posicionar(p.w, p.altura, p.lugares, p.fenda) }, [p])
+  useEffect(() => {
+    const espera = window.setTimeout(() => void baixarTerra().catch(() => {}), 2500)
+    return () => window.clearTimeout(espera)
+  }, [])
   // Em pé, a tela já abre com a Terra no meio.
   useEffect(() => {
     if (p.alta) caixa.current!.scrollTop = terra.y - tam.h / 2
@@ -189,5 +199,5 @@ export default function Destinos2() {
   const voltar = useCallback(() => setTerra(false), [])
   if (loading) return null
   if (!isMestre) return <Navigate to="/player" replace />
-  return terra ? <TerraMap onBack={voltar} isMestre={isMestre} /> : <Ceus aoAbrir={abrir} />
+  return terra ? <Suspense fallback={<div className="d2-fundo fixed inset-0 z-[90]" />}><TerraMap onBack={voltar} isMestre={isMestre} /></Suspense> : <Ceus aoAbrir={abrir} />
 }
