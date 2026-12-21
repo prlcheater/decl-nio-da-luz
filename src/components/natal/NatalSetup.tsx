@@ -66,7 +66,7 @@ export default function NatalSetup({ online, aoComecar, aoTestar }: {
 
   return (
     <div className="vtt-root vtt-setup mx-auto max-w-5xl px-4 py-8">
-      <Link to="/player/mestre" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
+      <Link to="/player/mini-jogos" className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
         <ArrowLeft size={14} /> Voltar
       </Link>
       <h1 className="font-title text-2xl font-bold">Declínio do Natal</h1>

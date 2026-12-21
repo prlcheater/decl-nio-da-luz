@@ -2,14 +2,15 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowLeft, Lock } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
+import { NAVEGADOR_ABERTO } from '@/lib/setores'
 import { abrirCeu, type Astro, type Ceu, type Lugar } from '@/components/destinos/ceu'
 
 // O mapa da Terra é pesado (contornos dos países): só baixa depois que o céu já está na tela.
 const baixarTerra = () => import('@/pages/player/MapaPlanetas')
 const TerraMap = lazy(() => baixarTerra().then((m) => ({ default: m.TerraMap })))
 
-// 5.5: Destinos 2.0. O sistema solar numa tela só: a Terra no centro, a fenda ao lado e os
-// outros mundos em volta, bloqueados. A tela antiga (MapaPlanetas) continua no menu.
+// 5.6: Destinos (substituiu o carrossel). O sistema solar numa tela só: a Terra no centro, a
+// fenda ao lado e os outros mundos em volta, bloqueados.
 
 interface Mundo extends Astro {
   nome: string
@@ -24,13 +25,13 @@ const MUNDOS: Mundo[] = [
   { id: 'jupiter', nome: 'Júpiter', tipo: 'gas', cores: ['#f6d9ad', '#c77f4c', '#5b2a1c'], semente: 4.2, giro: 0.045, inclina: 0.22, bloqueado: true, larga: [20, 190, 330], alta: [-6, 190, 160], rotulo: [[150, 262], [76, 226]] },
   { id: 'saturno', nome: 'Saturno', tipo: 'gas', cores: ['#fdeec2', '#cdb07a', '#6d5533'], semente: 9.1, giro: 0.05, inclina: -0.3, anel: [1.32, 2.25, 0.3, 0.42], bloqueado: true, larga: [1500, 790, 210], alta: [322, 1280, 96], rotulo: [[1470, 800], [308, 1283]] },
   { id: 'urano', nome: 'Urano', tipo: 'gas', cores: ['#e0f7fe', '#7dd3fc', '#2b7fa6'], semente: 2.7, giro: 0.05, inclina: 1.35, anel: [1.5, 1.66, 0.22, 1.25], bloqueado: true, larga: [1375, 215, 84], alta: [302, 935, 50] },
-  { id: 'netuno', nome: 'Netuno', tipo: 'gas', cores: ['#93c5fd', '#3563e9', '#141f6b'], semente: 6.3, giro: 0.06, inclina: 0.45, bloqueado: true, larga: [185, 710, 80], alta: [92, 1100, 48] },
+  { id: 'netuno', nome: 'Netuno', tipo: 'gas', cores: ['#93c5fd', '#3563e9', '#141f6b'], semente: 6.3, giro: 0.06, inclina: 0.45, bloqueado: true, larga: [185, 710, 80], alta: [92, 985, 48] },
   { id: 'venus', nome: 'Vênus', tipo: 'nuvem', cores: ['#fde68a', '#d99a2b', '#7a3d12'], semente: 1.4, giro: 0.04, inclina: 0.1, bloqueado: true, larga: [430, 590, 68], alta: [88, 455, 46] },
   { id: 'marte', nome: 'Marte', tipo: 'rocha', cores: ['#fba968', '#d8452f', '#5a1712'], semente: 3.6, giro: 0.06, inclina: 0.4, bloqueado: true, larga: [1150, 290, 54], alta: [308, 412, 38] },
   { id: 'europa', nome: 'Europa', tipo: 'gelo', cores: ['#eef6ff', '#a9c1dc', '#8a5340'], semente: 5.5, giro: 0.05, inclina: 0.1, bloqueado: true, larga: [455, 300, 36], alta: [196, 296, 26] },
-  { id: 'mercurio', nome: 'Mercúrio', tipo: 'rocha', cores: ['#d9c7b4', '#8f7a68', '#3a2d27'], semente: 8.8, giro: 0.04, inclina: 0, bloqueado: true, larga: [640, 190, 30], alta: [308, 190, 22] },
+  { id: 'mercurio', nome: 'Mercúrio', tipo: 'rocha', cores: ['#d9c7b4', '#8f7a68', '#3a2d27'], semente: 8.8, giro: 0.04, inclina: 0, bloqueado: true, larga: [640, 115, 30], alta: [308, 138, 22] },
   { id: 'terra', nome: 'Terra', tipo: 'terra', cores: ['#4ade80', '#0d9aa0', '#06364f'], semente: 2.2, giro: 0.05, inclina: 0.41, bloqueado: false, larga: [760, 470, 138], alta: [140, 705, 88] },
-  { id: 'lua', nome: 'Lua', tipo: 'rocha', cores: ['#ffffff', '#b4b7be', '#5a5d66'], semente: 7.4, giro: 0.03, inclina: 0, bloqueado: true, larga: [585, 720, 28], alta: [80, 940, 22] },
+  { id: 'tita', nome: 'Titã', tipo: 'nuvem', cores: ['#ffd591', '#d98a2e', '#6e3a10'], semente: 7.4, giro: 0.04, inclina: 0.3, bloqueado: true, larga: [1205, 615, 34], alta: [112, 1185, 24] },
 ]
 const FENDA: Record<'larga' | 'alta', [number, number, number]> = { larga: [965, 470, 65], alta: [282, 705, 41] }
 
@@ -87,7 +88,7 @@ function Orbita({ r, forte, inverso }: { r: number; forte: boolean; inverso: boo
   )
 }
 
-function Ceus({ aoAbrir }: { aoAbrir: () => void }) {
+function Ceus({ aoAbrir, sair }: { aoAbrir: () => void; sair: string }) {
   const caixa = useRef<HTMLDivElement>(null)
   const tela = useRef<HTMLCanvasElement>(null)
   const ceu = useRef<Ceu | null>(null)
@@ -186,18 +187,18 @@ function Ceus({ aoAbrir }: { aoAbrir: () => void }) {
       </div>
 
       <div className={'pointer-events-none fixed inset-x-0 top-0 z-10 flex items-start justify-between p-4 transition-opacity duration-300 md:p-7 ' + (entrando ? 'opacity-0' : '')}>
-        <Link to="/player/mestre" className="pointer-events-auto flex min-h-11 items-center gap-2 bg-[#05070d]/75 px-4 font-body text-sm text-neutral-200 transition-colors hover:text-white"><ArrowLeft size={16} aria-hidden /> Voltar</Link>
+        <Link to={sair} className="pointer-events-auto flex min-h-11 items-center gap-2 bg-[#05070d]/75 px-4 font-body text-sm text-neutral-200 transition-colors hover:text-white"><ArrowLeft size={16} aria-hidden /> Voltar</Link>
       </div>
     </div>
   )
 }
 
-export default function Destinos2() {
+export default function Destinos() {
   const { isMestre, loading } = useAuth()
   const [terra, setTerra] = useState(false)
   const abrir = useCallback(() => setTerra(true), [])
   const voltar = useCallback(() => setTerra(false), [])
   if (loading) return null
-  if (!isMestre) return <Navigate to="/player" replace />
-  return terra ? <Suspense fallback={<div className="d2-fundo fixed inset-0 z-[90]" />}><TerraMap onBack={voltar} isMestre={isMestre} /></Suspense> : <Ceus aoAbrir={abrir} />
+  if (!isMestre && !NAVEGADOR_ABERTO) return <Navigate to="/player/painel" replace />
+  return terra ? <Suspense fallback={<div className="d2-fundo fixed inset-0 z-[90]" />}><TerraMap onBack={voltar} isMestre={isMestre} /></Suspense> : <Ceus aoAbrir={abrir} sair={isMestre ? '/player/mestre' : '/player/painel'} />
 }

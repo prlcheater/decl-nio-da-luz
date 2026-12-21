@@ -96,7 +96,7 @@ export default function Natal() {
       setMandoEm(aberta.id)
     }
     return <NatalJogo key={aberta.id} jogadores={aberta.jogadores} config={aberta.config} modo={{ tipo: 'jogador', jogoId: aberta.id, meus }}
-      aoSair={() => navegar(isMestre ? '/player/mestre' : '/player')} aoAssumir={isMestre ? () => { void assumir() } : undefined} />
+      aoSair={() => navegar('/player/mini-jogos')} aoAssumir={isMestre ? () => { void assumir() } : undefined} />
   }
 
   if (isMestre) return <NatalSetup online={online} aoComecar={abrir} aoTestar={(jogadores, minutos) => setTeste({ n: 1, jogadores, config: { minutos } })} />
@@ -106,7 +106,7 @@ export default function Natal() {
       <div className="text-center">
         <h1 className="font-title text-2xl font-bold">Declínio do Natal</h1>
         <p className="mt-2 font-body text-sm text-neutral-400">O mestre ainda não abriu a partida. Quando abrir, você entra sozinho.</p>
-        <Link to="/player" className="mt-6 inline-flex min-h-11 items-center gap-1.5 font-body text-sm text-neutral-300 hover:text-white"><ArrowLeft size={15} /> Voltar</Link>
+        <Link to="/player/mini-jogos" className="mt-6 inline-flex min-h-11 items-center gap-1.5 font-body text-sm text-neutral-300 hover:text-white"><ArrowLeft size={15} /> Voltar</Link>
       </div>
     </div>
   )

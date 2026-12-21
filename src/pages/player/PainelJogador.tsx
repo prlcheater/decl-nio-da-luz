@@ -1,53 +1,22 @@
-import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, BookOpenText, ChevronRight, Map as MapIcon, LogOut, Swords, TreePine, UserRound, type LucideIcon } from 'lucide-react'
+import { BarChart3, BookOpenText, ChevronRight, Map as MapIcon, LogOut, Gamepad2, Swords, UserRound } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
-import { supabase } from '@/lib/supabase'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
+import MenuTile, { type MenuItem } from '@/components/MenuTile'
 import { NAVEGADOR_ABERTO } from '@/lib/setores'
 
-type Item = { to: string; label: string; desc: string; icon: LucideIcon; code: string; color: string }
-
-const ITEMS: Item[] = [
+const ITEMS: MenuItem[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8' },
   { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas da mesa.', icon: BookOpenText, code: '02', color: '#fbbf24' },
   { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '03', color: '#86efac' },
-  ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Destinos', desc: 'Os mundos da jornada do Expresso.', icon: MapIcon, code: '04', color: '#67e8f9' }] : []),
+  { to: '/player/mini-jogos', label: 'Mini Jogos', desc: 'Partidas rápidas com a mesa.', icon: Gamepad2, code: '04', color: '#f87171' },
+  ...(NAVEGADOR_ABERTO ? [{ to: '/player/navegador', label: 'Destinos', desc: 'Os mundos da jornada do Expresso.', icon: MapIcon, code: '05', color: '#67e8f9' }] : []),
 ]
-
-/** false: o Declínio do Natal não aparece para os jogadores nem com partida aberta. true: aparece enquanto houver uma. */
-const NATAL_NO_MENU: boolean = false
-const NATAL: Item = { to: '/player/natal', label: 'Declínio do Natal', desc: 'A partida está aberta. Entre!', icon: TreePine, code: '25', color: '#f87171' }
-
-function Tile({ item }: { item: Item }) {
-  return (
-    <Link to={item.to} className="hud-tile group relative flex items-center gap-4 border border-neutral-800 bg-neutral-900/90 px-4 py-4 transition-colors duration-300"
-      style={{ '--glow': item.color } as CSSProperties}>
-      <HudCorners color={item.color} />
-      <span className="font-mono text-[12px] tracking-widest text-neutral-400">{item.code}</span>
-      <item.icon size={22} strokeWidth={1.5} style={{ color: item.color }} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-title font-semibold text-neutral-100">{item.label}</span>
-        <span className="block truncate font-body text-xs text-neutral-500">{item.desc}</span>
-      </span>
-      <ChevronRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" style={{ color: item.color }} />
-    </Link>
-  )
-}
 
 // 3.3: menu do jogador (no estilo do console do mestre).
 export default function PainelJogador() {
   const { isMestre, profile, signOut, loading } = useAuth()
-  const [natal, setNatal] = useState(false)
-  // Especial de Natal: só aparece enquanto o mestre estiver com uma partida aberta.
-  useEffect(() => {
-    if (!NATAL_NO_MENU || loading || isMestre) return
-    const ver = () => { void supabase.from('natal_jogos').select('id').eq('status', 'jogando').limit(1).then(({ data }) => setNatal(!!data?.length)) }
-    ver()
-    const canal = supabase.channel('natal-aviso').on('postgres_changes', { event: '*', schema: 'public', table: 'natal_jogos' }, ver).subscribe()
-    return () => { void supabase.removeChannel(canal) }
-  }, [loading, isMestre])
   if (loading) return null
   if (isMestre) return <Navigate to="/player/mestre" replace />
 
@@ -86,8 +55,7 @@ export default function PainelJogador() {
       </Reveal>
 
       <Reveal trigger="mount" delay={120} className="mt-6 grid gap-3 sm:grid-cols-2">
-        {natal && <Tile item={NATAL} />}
-        {ITEMS.map((item) => <Tile key={item.to} item={item} />)}
+        {ITEMS.map((item) => <MenuTile key={item.to} item={item} />)}
       </Reveal>
     </div>
   )

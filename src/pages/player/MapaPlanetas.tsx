@@ -1,27 +1,19 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Pencil, X } from 'lucide-react'
-import { useAuth } from '@/lib/AuthContext'
-import Reveal from '@/components/Reveal'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, Lock, Pencil, X } from 'lucide-react'
 import HudCorners from '@/components/HudCorners'
 import SignalOrb from '@/components/SignalOrb'
 import { ROADMAP } from '@/lib/gameData'
 import { TERRA_COAST, TERRA_CONTOURS } from '@/lib/terraMap'
 import { supabase } from '@/lib/supabase'
 
-import { NAVEGADOR_ABERTO, SETORES } from '@/lib/setores'
+import { SETORES } from '@/lib/setores'
 import FraseForm, { type Frase } from '@/components/mapa/FraseForm'
 
 // Mapa de dentro do setor, baixado só quando alguém abre a Terra.
 const loadSetor = () => import('@/pages/player/SetorMapa')
 const SetorMapa = lazy(loadSetor)
 
-// 3.7: Mapa. Carrossel dos planetas (mesma mecânica das Lores) e, ao abrir a
-// Terra, o mapa planetário interativo. Por enquanto só o mestre vê; os outros
-// destinos aparecem escurecidos com "?" até ganharem mapa.
-
-type Planet = { order: number; place: string; gradient: [string, string]; unlocked: boolean }
-const PLANETS: Planet[] = ROADMAP.map((r) => ({ order: r.order, place: r.place, gradient: r.gradient, unlocked: r.place === 'Terra' }))
+// O mapa da Terra, aberto pela tela Destinos (Destinos.tsx).
 
 // ---------- Mapa da Terra ----------
 
@@ -137,7 +129,7 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
     setLore((prev) => ({ ...prev, [id]: { description: l.description.trim(), author: l.author.trim() } }))
     return null
   }
-  const terra = PLANETS.find((p) => p.place === 'Terra')!
+  const terra = ROADMAP.find((p) => p.place === 'Terra')!
   const sel = selected ? byId(selected) : null
   const focus = hover ?? selected
 
@@ -296,120 +288,5 @@ function Orrery({ color, active }: { color: string; active: boolean }) {
         {pts.filter((_, i) => i % 2 === 0).map(([x, y], i) => <rect key={i} x={x - 2} y={y - 2} width="4" height="4" transform={`rotate(45 ${x} ${y})`} opacity="0.7" />)}
       </g>
     </svg>
-  )
-}
-
-// 3.9: sem card — planeta + órrery soltos sobre o fundo da página. O planeta é o
-// SignalOrb (React Bits); só o destino em foco anima, os outros ficam pausados.
-function PlanetCard({ p, active, onClick }: { p: Planet; active: boolean; onClick: () => void }) {
-  const a = p.unlocked ? p.gradient[0] : '#52525b'
-  return (
-    <button type="button" onClick={onClick} aria-label={p.unlocked ? (active ? 'Abrir o mapa de ' + p.place : 'Ver ' + p.place) : 'Destino não determinado'}
-      className="relative flex h-full w-full flex-col items-center justify-center text-center outline-none">
-      <span className="font-mono text-[12px] tracking-[0.3em] text-neutral-500">DESTINO {String(p.order).padStart(2, '0')}</span>
-      <span className="relative mt-4 flex h-60 w-60 items-center justify-center">
-        <Orrery color={a} active={active} />
-        <span className={p.unlocked ? '' : 'opacity-40 grayscale'}>
-          <SignalOrb state="listening" size={120} color={p.unlocked ? p.gradient[1] : '#27272a'} highlight={p.unlocked ? p.gradient[0] : '#52525b'}
-            speed={1} intensity={1} sensitivity={2.5} followPointer={active} paused={!active || !p.unlocked} ariaLabel={p.unlocked ? p.place : 'Destino não determinado'} />
-        </span>
-      </span>
-      {p.unlocked ? (
-        <>
-          <p className="mt-5 font-title text-2xl font-bold tracking-[0.15em] text-white">{p.place.toUpperCase()}</p>
-          <p className="font-mono text-[12px] tracking-[0.3em]" style={{ color: a }}>/// PLANETA NATAL</p>
-          {active && <span className="mt-4 font-mono text-[12px] uppercase tracking-widest" style={{ color: a }}>Toque para abrir o mapa</span>}
-        </>
-      ) : (
-        <p className="mt-5 font-mono text-[12px] uppercase tracking-[0.25em] text-neutral-500">Destino não determinado</p>
-      )}
-    </button>
-  )
-}
-
-export default function MapaPlanetas() {
-  const { isMestre, loading } = useAuth()
-  const [index, setIndex] = useState(0)
-  const [open, setOpen] = useState<string | null>(null)
-  const drag = useRef<number | null>(null)
-  const swiped = useRef(false)
-  const n = PLANETS.length
-  const go = useCallback((d: number) => setIndex((i) => (i + d + n) % n), [n])
-  const closeMap = useCallback(() => setOpen(null), [])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (open) return
-      if (e.key === 'ArrowRight') go(1)
-      else if (e.key === 'ArrowLeft') go(-1)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [go, open])
-
-  if (loading) return null
-  if (!isMestre && !NAVEGADOR_ABERTO) return <Navigate to="/player/painel" replace />
-
-  return (
-    <div className="character-sheet flex min-h-[calc(100svh-4.5rem)] flex-col px-4 py-8 sm:px-10">
-      {open === 'Terra' ? <TerraMap onBack={closeMap} isMestre={isMestre} /> : (
-        <>
-          <Link to={isMestre ? "/player/mestre" : "/player"} className="mb-4 inline-flex items-center gap-1.5 font-body text-xs text-neutral-400 transition-colors hover:text-white">
-            <ArrowLeft size={14} /> Voltar
-          </Link>
-          <Reveal trigger="mount">
-            <p className="font-mono text-[12px] uppercase tracking-[0.35em] text-neutral-500">Expresso · Temporada 1</p>
-            <h1 className="mt-2 font-title text-4xl font-bold tracking-tight text-white sm:text-5xl">Destinos</h1>
-            <p className="mt-1 font-body text-sm text-neutral-500">Escolha um destino. Os outros se revelam ao longo da jornada.</p>
-          </Reveal>
-
-          <div className="relative flex flex-1 flex-col justify-center py-6"
-            onPointerDown={(e) => { drag.current = e.clientX }}
-            onPointerUp={(e) => {
-              if (drag.current === null) return
-              const dx = e.clientX - drag.current
-              drag.current = null
-              if (Math.abs(dx) > 40) { swiped.current = true; go(dx < 0 ? 1 : -1) }
-            }}>
-            <div className="carousel-fade relative mx-auto h-[27rem] w-full" style={{ perspective: '1200px' }}>
-              {PLANETS.map((p, i) => {
-                let off = i - index
-                if (off > n / 2) off -= n
-                if (off < -n / 2) off += n
-                const abs = Math.abs(off)
-                const style: CSSProperties = {
-                  transform: `translateX(-50%) translateX(${off * 150}%) scale(${1 - Math.min(abs, 3) * 0.14}) rotateY(${off * -16}deg)`,
-                  opacity: abs > 2 ? 0 : 1 - abs * 0.3,
-                  zIndex: 10 - abs,
-                  pointerEvents: abs > 2 ? 'none' : 'auto',
-                  filter: abs ? 'saturate(0.6) brightness(0.8)' : undefined,
-                }
-                return (
-                  <div key={p.place} className="lore-slot absolute left-1/2 top-0 h-full w-[16.5rem]" style={style} aria-hidden={abs > 2}>
-                    <PlanetCard p={p} active={abs === 0} onClick={() => {
-                      if (swiped.current) { swiped.current = false; return }
-                      if (abs !== 0) go(off)
-                      else if (p.unlocked) setOpen(p.place)
-                    }} />
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="mt-6 flex items-center justify-center gap-4">
-              <button onClick={() => go(-1)} aria-label="Anterior" className="rounded-full border border-neutral-700 p-2 text-neutral-400 transition-colors hover:text-white"><ChevronLeft size={16} /></button>
-              <div className="flex">
-                {PLANETS.map((p, i) => (
-                  <button key={p.place} onClick={() => setIndex(i)} aria-label={'Ir para o destino ' + p.order} className="group flex items-center justify-center">
-                    <span className={'block h-1.5 rounded-full transition-all duration-300 ' + (i === index ? 'w-6 bg-white' : 'w-1.5 bg-neutral-600 group-hover:bg-neutral-400')} />
-                  </button>
-                ))}
-              </div>
-              <button onClick={() => go(1)} aria-label="Próximo" className="rounded-full border border-neutral-700 p-2 text-neutral-400 transition-colors hover:text-white"><ChevronRight size={16} /></button>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
   )
 }

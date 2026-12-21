@@ -21,7 +21,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
   '/player/lores': { title: 'Lores do Verso', description: BASE_DESC },
   '/player/metricas': { title: 'Estatísticas', description: BASE_DESC },
   '/player/natal': { title: 'Declínio do Natal', description: BASE_DESC },
-  '/player/mestre/destinos-2': { title: 'Destinos 2.0', description: BASE_DESC },
+  '/player/mini-jogos': { title: 'Mini Jogos', description: BASE_DESC },
   '/player/mestre/mapa': { title: 'Destinos', description: BASE_DESC },
   '/player/navegador': { title: 'Destinos', description: BASE_DESC },
 }

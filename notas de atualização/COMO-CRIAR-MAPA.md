@@ -1,4 +1,4 @@
-# Como criar o mapa de um setor (Navegador)
+# Como criar o mapa de um setor (Destinos)
 
 Modelo pronto: Zona Morta Americana (`zona`). Os mapas novos seguem o mesmo visual e as mesmas regras.
 

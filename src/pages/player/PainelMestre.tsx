@@ -1,14 +1,12 @@
-import type { CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, TreePine, BookOpenText, ChevronRight, Clapperboard, Dices, Map as MapIcon, LogOut, Orbit, Skull, Sparkles, Swords, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { BarChart3, BookOpenText, ChevronRight, Clapperboard, Dices, Map as MapIcon, LogOut, Gamepad2, Skull, Sparkles, Swords, UserRound, Users } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
-
-type Item = { to: string; label: string; desc: string; icon: LucideIcon; code: string; color: string }
+import MenuTile, { type MenuItem } from '@/components/MenuTile'
 
 // Gestão agrupada: quem está na mesa, quem enfrenta a mesa e o registro.
-const ROSTER: Item[] = [
+const ROSTER: MenuItem[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Vinculada ao acesso de mestre.', icon: UserRound, code: '00', color: '#d4d4d8' },
   { to: '/player/mestre/elementalistas', label: 'Elementalistas', desc: 'Fichas dos jogadores.', icon: Sparkles, code: '01', color: '#a78bfa' },
   { to: '/player/mestre/npcs', label: 'Personagens do Mundo', desc: 'NPCs com ficha completa.', icon: Users, code: '02', color: '#7dd3fc' },
@@ -17,26 +15,9 @@ const ROSTER: Item[] = [
   { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas.', icon: BookOpenText, code: '05', color: '#f59e0b' },
   { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'Cadastrar e revelar ao vivo.', icon: Clapperboard, code: '06', color: '#c4b5fd' },
   { to: '/player/mestre/mapa', label: 'Destinos', desc: 'Planetas e setores da jornada.', icon: MapIcon, code: '07', color: '#67e8f9' },
-  { to: '/player/mestre/destinos-2', label: 'Destinos 2.0', desc: 'O sistema solar numa tela só.', icon: Orbit, code: '08', color: '#e0f2fe' },
-  { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '09', color: '#86efac' },
-  { to: '/player/natal', label: 'Declínio do Natal', desc: 'Grinches contra ajudantes do Noel.', icon: TreePine, code: '10', color: '#f87171' },
+  { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '08', color: '#86efac' },
+  { to: '/player/mini-jogos', label: 'Mini Jogos', desc: 'Partidas rápidas com a mesa.', icon: Gamepad2, code: '09', color: '#f87171' },
 ]
-
-function Tile({ item }: { item: Item }) {
-  return (
-    <Link to={item.to} className="hud-tile group relative flex items-center gap-4 border border-neutral-800 bg-neutral-900/90 px-4 py-4 transition-colors duration-300"
-      style={{ '--glow': item.color } as CSSProperties}>
-      <HudCorners color={item.color} />
-      <span className="font-mono text-[12px] tracking-widest text-neutral-400">{item.code}</span>
-      <item.icon size={22} strokeWidth={1.5} style={{ color: item.color }} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-title font-semibold text-neutral-100">{item.label}</span>
-        <span className="block truncate font-body text-xs text-neutral-500">{item.desc}</span>
-      </span>
-      <ChevronRight size={16} className="text-neutral-500 transition-transform duration-300 group-hover:translate-x-0.5" style={{ color: item.color }} />
-    </Link>
-  )
-}
 
 export default function PainelMestre() {
   const { isMestre, profile, signOut } = useAuth()
@@ -81,7 +62,7 @@ export default function PainelMestre() {
       <Reveal trigger="mount" delay={140} className="mt-8">
         <p className="mb-3 font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Gestão</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          {ROSTER.map((item) => <Tile key={item.to} item={item} />)}
+          {ROSTER.map((item) => <MenuTile key={item.to} item={item} />)}
         </div>
       </Reveal>
     </div>

@@ -38,8 +38,8 @@ const Vtt = lazy(loadVtt)
 const Metricas = lazy(() => import('@/pages/player/Metricas'))
 const CentralDados = lazy(() => import('@/pages/player/CentralDados'))
 const Cinematicas = lazy(() => import('@/pages/player/Cinematicas'))
-const MapaPlanetas = lazy(() => import('@/pages/player/MapaPlanetas'))
-const Destinos2 = lazy(() => import('@/pages/player/Destinos2'))
+const MiniJogos = lazy(() => import('@/pages/player/MiniJogos'))
+const Destinos = lazy(() => import('@/pages/player/Destinos'))
 const Natal = lazy(() => import('@/pages/player/Natal'))
 const CinemaHost = lazy(() => import('@/components/cinema/CinemaHost'))
 const CombatEndHost = lazy(() => import('@/components/vtt/CombatEndHost'))
@@ -75,7 +75,7 @@ function RoutePrefetch() {
 export default function App() {
   const { pathname } = useLocation()
   // Telas cheias: sem menu nem fundo do site.
-  const inVtt = pathname.startsWith('/player/vtt') || pathname.startsWith('/player/natal') || pathname.startsWith('/player/mestre/destinos-2')
+  const inVtt = ['/player/vtt', '/player/natal', '/player/mestre/mapa', '/player/navegador'].some((r) => pathname.startsWith(r))
   return (
     <AuthProvider>
       <RoutePrefetch />
@@ -115,9 +115,10 @@ export default function App() {
             <Route path="/player/mestre/inimigos" element={guard(<PainelInimigos />)} />
             <Route path="/player/mestre/inimigos/:id" element={guard(<FichaInimigo />)} />
             <Route path="/player/mestre/dados" element={guard(<CentralDados />)} />
-            <Route path="/player/mestre/mapa" element={guard(<MapaPlanetas />)} />
-            <Route path="/player/mestre/destinos-2" element={guard(<Destinos2 />)} />
-            <Route path="/player/navegador" element={guard(<MapaPlanetas />)} />
+            <Route path="/player/mestre/mapa" element={guard(<Destinos />)} />
+            <Route path="/player/mestre/destinos-2" element={<Navigate to="/player/mestre/mapa" replace />} />
+            <Route path="/player/navegador" element={guard(<Destinos />)} />
+            <Route path="/player/mini-jogos" element={guard(<MiniJogos />)} />
             <Route path="/player/metricas" element={guard(<Metricas />)} />
             <Route path="/player/natal" element={guard(<Natal />)} />
             <Route path="/player/vtt" element={guard(<Vtt />)} />

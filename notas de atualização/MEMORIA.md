@@ -691,3 +691,13 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Destinos 2.0 mais leve, com o mesmo desenho. Em ceu.ts os sorteios do ruído saem prontos de uma textura 3D (antes eram recalculados em cada pixel) e os mundos são desenhados 30 vezes por segundo; só o realce do mouse usa a taxa cheia.
 - Destinos2.tsx: os anéis tracejados giram como camada pronta, e o mapa da Terra só baixa 2,5 s depois de a tela abrir ou no clique.
 - App.tsx: em /player/mestre/destinos-2 o menu e o fundo animado do site não são montados (rodavam escondidos atrás dos planetas).
+
+## Beta 5.5.3 (sem SQL novo)
+
+- Destinos 2.0: a Lua saiu dos destinos (no futuro ela estará dentro da fenda espacial), Mercúrio subiu e Titã entrou perto de Saturno, bloqueado. No celular em pé, Netuno subiu para o lugar da Lua.
+
+## Beta 5.6.0 (sem SQL novo)
+
+- Destinos: a tela do sistema solar (Destinos.tsx, antes Destinos2.tsx) substituiu o carrossel antigo em /player/mestre/mapa e /player/navegador; "Destinos 2.0" saiu do menu e o endereço antigo leva ao novo. MapaPlanetas.tsx guarda só o mapa da Terra. Para os jogadores continua fechado: NAVEGADOR_ABERTO em src/lib/setores.ts.
+- Menu novo "Mini Jogos" (/player/mini-jogos, MiniJogos.tsx) para mestre e jogadores, com o Declínio do Natal dentro; jogo novo entra na lista JOGOS. O bloco avisa quando há partida de Natal aberta. O Natal saiu dos menus principais e o "Voltar" dele leva aos Mini Jogos.
+- O bloco dos menus virou um componente só: src/components/MenuTile.tsx.
