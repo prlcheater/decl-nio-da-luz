@@ -779,3 +779,10 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 - Declínio do Natal: o peru vai num prato com folhas de alface, rodelas de tomate e azeitonas em proporção, com garfo e faca ao lado. Saíram as flores do chão do Jardim de Inverno (ficaram as dos vasos). As ferramentas da bancada da Oficina ficaram na metade do tamanho, perto do tamanho real.
 - Coerência: a bancada desenhava uma chave de fenda fixa mesmo depois de alguém pegá-la (ela é o item do conserto). No lugar ficou uma caixa de parafusos, e a chave de fenda só aparece como o item que se pega.
+
+## Beta 6.0.4 (sem patch novo)
+
+- Declínio do Natal, abertura: "O Natal estava indo muito bem…", "Mas a luz parece ter sido cortada…", "Eles estão aqui!". Depois dela, o papel ("Você é ajudante do Noel…" / "Você é um Grinch…") aparece grande no meio da tela.
+- Nomes dos cômodos saíram do desenho do mapa: agora flutuam por cima de tudo, no meio de cada cômodo (mesma posição do minimapa), em caixa alta e 25% de opacidade. Não aparecem na abertura.
+- Saiu a lista de quem está na partida do canto superior esquerdo (o mestre troca de personagem pelas teclas 1 a 9).
+- Minimapa sem as cores das alas: mesmo desenho, fundo preto mais transparente; ala sem luz fica só mais escura.

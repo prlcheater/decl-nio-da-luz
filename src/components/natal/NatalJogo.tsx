@@ -24,7 +24,7 @@ const TECLAS: Record<string, [number, number]> = {
   arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0],
 }
 /** Falas da abertura, com a hora de cada uma (ms desde o começo da cena). */
-const FALAS: [number, string][] = [[6200, 'O Natal estava indo bem…'], [8500, 'Até as luzes acabarem…'], [10800, 'Eles estão aqui!']]
+const FALAS: [number, string][] = [[6200, 'O Natal estava indo muito bem…'], [8500, 'Mas a luz parece ter sido cortada…'], [10800, 'Eles estão aqui!']]
 const PAINEL = 'bg-[#0b1020]/85'
 
 /** local: um aparelho controla todos. mestre: roda a partida e manda para os outros.
@@ -181,7 +181,6 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
   const segundos = (ate: number) => Math.max(0, Math.ceil((ate - partida.agora) / 1000))
   const sono = plateia ? 0 : partida.sono(quem)
   const esperando = !!ligacao.current?.esperando(), substituida = !!ligacao.current?.substituida()
-  const online = ligacao.current?.conectados()
   // Outro mestre assumiu: este aparelho volta para a partida como jogador.
   useEffect(() => { if (substituida) aoPerder?.() }, [substituida, aoPerder])
   // Conta o silêncio aqui, para a primeira conexão não parecer abandono.
@@ -201,7 +200,9 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
     : quem.itens.length ? `Com você: ${quem.itens.map((f) => FERRAMENTAS[f].nome).join(' e ')}`
     : quem.papel === 'ajudante' && partida.tudoApagado() ? 'Casa sem luz. Religue a energia no Porão!'
     : quem.papel === 'ajudante' && partida.apagao.length ? `Energia parcial. Ainda sem luz: ${partida.apagao.map((a) => NOME_ALA[a]).join('; ')}`
-    : partida.agora < 7000 ? (quem.papel === 'grinch' ? 'Você é um Grinch. Estrague os cinco objetivos!' : 'Você é ajudante do Noel. Proteja a casa!') : ''
+    : ''
+  // Logo depois da abertura, o papel aparece grande no meio da tela.
+  const papel = !plateia && !estreia && partida.agora < 7000 ? (quem.papel === 'grinch' ? 'Você é um Grinch. Estrague os cinco objetivos!' : 'Você é ajudante do Noel. Proteja a casa!') : ''
   // A armadilha tem tecla própria, para o E não gastar uma sem querer.
   const daTecla = acoes.find((a) => !a.motivo && a.tipo !== 'armadilha')
 
@@ -210,18 +211,7 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
       <canvas ref={tela} data-testid="natal-mapa" onPointerDown={tocarMapa} className="absolute inset-0 h-full w-full touch-none" />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3" style={{ visibility: estreia ? 'hidden' : undefined }}>
-        <div className="pointer-events-auto flex max-h-[55vh] flex-col gap-1.5 overflow-y-auto">
-          {(manda || meus.length > 1) && partida.tokens.filter(controlo).map((j, i) => (
-            <button key={j.id} onClick={() => trocar.current(j.id)} title={`${j.nome} (tecla ${i + 1})`} aria-pressed={j.id === quemId}
-              className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-1 transition-opacity md:pr-3 ${PAINEL} ${j.id === quemId ? '' : 'opacity-55 hover:opacity-100'}`}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full" style={{ background: j.papel === 'grinch' ? '#1f5a3a' : '#7c2433' }}>
-                {j.foto ? <img src={j.foto} alt="" className="h-full w-full object-cover object-[50%_12%]" /> : <span className="font-title text-xs font-bold">{j.nome.slice(0, 2).toUpperCase()}</span>}
-              </span>
-              <span className="hidden max-w-28 truncate text-xs md:block" style={{ color: j.papel === 'grinch' ? '#8ff0b4' : undefined }}>{j.nome}</span>
-              {online?.has(j.id) && <span title="Conectado" className="mr-1 hidden h-2 w-2 rounded-full bg-[#57e08a] md:block" />}
-            </button>
-          ))}
-        </div>
+        <div />
 
         <div className="flex flex-col items-center gap-2 md:absolute md:left-1/2 md:top-3 md:-translate-x-1/2">
           <p className={`min-w-28 rounded-lg px-4 py-1 text-center font-body text-3xl [font-variant-numeric:lining-nums_tabular-nums] ${PAINEL}`} style={{ color: resta <= 60 ? '#ff7f93' : undefined }}>
@@ -290,6 +280,12 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
       </div>
 
       {miniGrande && <button aria-label="Fechar o minimapa" onClick={() => setMiniGrande(false)} className="absolute inset-0 bg-[#060914]/60" />}
+
+      {papel && (
+        <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center p-6">
+          <p key={papel} aria-live="polite" className="natal-fala max-w-3xl text-center font-title text-2xl font-bold md:text-4xl" style={{ color: quem.papel === 'grinch' ? '#8ff0b4' : undefined }}>{papel}</p>
+        </div>
+      )}
 
       {estreia && !esperando && (
         <div className="absolute inset-0 grid place-items-center p-6">

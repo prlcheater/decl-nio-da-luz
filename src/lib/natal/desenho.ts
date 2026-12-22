@@ -263,10 +263,6 @@ export function pintarCenario(escala: number) {
   for (let i = 0; i < 46; i++) { const x = (i % 2 ? 364 : 152) + acaso(i + 1) * 78, y = 756 + acaso(i + 60) * 64, a = acaso(i + 130) * 3; linha(c, i % 3 ? '#d3a94f' : '#8c6a2b', 1.6, x, y, x + Math.cos(a) * 9, y + Math.sin(a) * 5) }
   for (const m of MOVEIS) movel(c, m)
 
-  // Nome no alto de cada cômodo, centralizado e discreto.
-  c.font = '600 13px Montserrat, sans-serif'; c.textAlign = 'center'; c.letterSpacing = '1px'
-  c.fillStyle = 'rgba(255,255,255,.5)'
-  for (const s of SALAS) c.fillText(s.nome, s.x + s.w / 2, s.y + (s.y === CASA.y ? 57 : 28))
 
   // Paredes retas: corpo escuro e um fio de luz no meio.
   c.lineCap = 'square'
@@ -577,6 +573,19 @@ export function desenharQuadro(c: C, larg: number, alt: number, dpr: number, cen
   if (p.frio()) geada(c, larg, alt, dpr, t)
   const breu = escuridao(p.agora)
   if (breu > 0) abertura(c, larg, alt, breu)
+  else nomesDosComodos(c, z, ox, oy)
+}
+
+/** Nomes dos cômodos flutuando por cima de tudo, no meio de cada um (como no minimapa). Só no jogo, não na abertura. */
+function nomesDosComodos(c: C, z: number, ox: number, oy: number) {
+  c.setTransform(z, 0, 0, z, ox, oy)
+  c.font = '700 22px Montserrat, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '3px'
+  c.fillStyle = 'rgba(255,255,255,.25)'
+  for (const s of SALAS) {
+    const nome = s.nome.toUpperCase(), corte = nome.lastIndexOf(' '), linhas = corte < 0 || c.measureText(nome).width < s.w - 24 ? [nome] : [nome.slice(0, corte), nome.slice(corte + 1)]
+    linhas.forEach((l, i) => c.fillText(l, s.x + s.w / 2, s.y + s.h / 2 + (i - (linhas.length - 1) / 2) * 26))
+  }
+  c.letterSpacing = '0px'; c.textBaseline = 'alphabetic'
 }
 
 /** Fora do campo de visão fica escuro: dá para ver a planta, não quem está lá. */
@@ -614,11 +623,9 @@ export function desenharMinimapa(c: C, w: number, h: number, p: Partida, quem: T
   const k = w / CASA.w
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h)
   c.setTransform(k, 0, 0, k, -CASA.x * k, -CASA.y * k)
-  c.fillStyle = 'rgba(12,16,32,.92)'; c.fillRect(CASA.x, CASA.y, CASA.w, CASA.h)
-  for (const s of SALAS) {
-    c.globalAlpha = p.apagao.includes(s.ala) ? 0.06 : 0.3
-    c.fillStyle = COR_ALA[s.ala]; c.fillRect(s.x, s.y, s.w, s.h)
-  }
+  c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(CASA.x, CASA.y, CASA.w, CASA.h)
+  c.fillStyle = 'rgba(0,0,0,.35)' // ala sem luz: só mais escura, sem cor
+  for (const s of SALAS) if (p.apagao.includes(s.ala)) c.fillRect(s.x, s.y, s.w, s.h)
   c.globalAlpha = 0.8
   for (const q of PAREDES) linha(c, '#dfe9ff', 7, ...q)
   c.globalAlpha = 1
