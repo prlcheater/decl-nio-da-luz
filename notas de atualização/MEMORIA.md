@@ -790,3 +790,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 6.0.5 (sem patch novo)
 
 - Declínio do Natal: saíram os nomes flutuando sobre o mapa (mapa limpo). Minimapa foi para o canto superior esquerdo e ficou 10% maior. Pinheiros da floresta em volta da casa não ficam mais cortados pela borda do quadro.
+
+## Beta 6.0.6 (sem patch novo)
+
+- Declínio do Natal: saíram os tomates e repolhos soltos da mesa da cozinha; a comida fica só no prato do peru.

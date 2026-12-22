@@ -116,14 +116,6 @@ function flor(c: C, x: number, y: number, r: number, cor: string) {
   bola(c, x, y, r * 0.36, OURO)
 }
 const PETALAS = ['#ff7f93', '#f4f7fc', '#b48cff', '#ff9d5c']
-function alface(c: C, x: number, y: number, r: number) {
-  for (let i = 0; i < 6; i++) { const a = i * 1.05; bola(c, x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.55, i % 2 ? '#3f9a50' : '#57b463') }
-  bola(c, x, y, r * 0.5, '#a5dc8c')
-}
-function tomate(c: C, x: number, y: number, r: number) {
-  bola(c, x, y, r, '#e0402f'); bola(c, x - r * 0.35, y - r * 0.35, r * 0.25, '#ff9a86')
-  for (let i = 0; i < 3; i++) { const a = -1.57 + (i - 1) * 1.1; linha(c, '#3f9a50', 1.4, x, y - r * 0.4, x + Math.cos(a) * r * 0.7, y - r * 0.4 + Math.sin(a) * r * 0.6) }
-}
 /** Cenoura em pé: folhas em cima, ponta para baixo. */
 function cenoura(c: C, x: number, y: number) {
   for (const s of [-1, 0, 1]) linha(c, s ? '#3f9a50' : '#5cc06a', 2, x, y + 1, x + s * 4, y - 7 + Math.abs(s) * 2)
@@ -191,8 +183,6 @@ function movel(c: C, m: Movel) {
       caixa(c, x + 16, y + 5, 30, 16, clara, 2); caixa(c, x + 21, y + 11, 20, 3, '#eef2f8', 1) // tábua e faca
       break
     case 'mesa': caixa(c, x, y, w, h, madeira, 5); c.shadowColor = 'transparent'; caixa(c, x + 5, y + 5, w - 10, h - 10, clara)
-      alface(c, x + 20, y + 19, 10); tomate(c, x + 15, y + 41, 5.5); tomate(c, x + 28, y + 43, 5)
-      alface(c, x + 112, y + 40, 10); tomate(c, x + 106, y + 16, 5.5); tomate(c, x + 118, y + 19, 5)
       break
     case 'jantar':
       for (let i = 0; i < 5; i++) for (const s of [y - 14, y + h + 2]) caixa(c, x + 16 + i * 35, s, 18, 12, VERMELHO)
