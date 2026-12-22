@@ -774,3 +774,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 6.0.2 (rodar supabase/50_beta-6.0.2-objetivos-todos-os-personagens.sql)
 
 - Objetivos: a lista para atribuir responsáveis só trazia fichas de contas de jogador; as fichas ativas na conta do mestre ou sem dono ficavam de fora. A função objetivos_elenco agora traz todas as fichas ativas (como as outras telas). Nenhum objetivo existente muda.
+
+## Beta 6.0.3 (sem patch novo)
+
+- Declínio do Natal: o peru vai num prato com folhas de alface, rodelas de tomate e azeitonas em proporção, com garfo e faca ao lado. Saíram as flores do chão do Jardim de Inverno (ficaram as dos vasos). As ferramentas da bancada da Oficina ficaram na metade do tamanho, perto do tamanho real.
+- Coerência: a bancada desenhava uma chave de fenda fixa mesmo depois de alguém pegá-la (ela é o item do conserto). No lugar ficou uma caixa de parafusos, e a chave de fenda só aparece como o item que se pega.

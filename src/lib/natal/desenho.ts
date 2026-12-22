@@ -131,17 +131,20 @@ function cenoura(c: C, x: number, y: number) {
   linha(c, '#c9651f', 1, x - 3, y + 4, x, y + 4); linha(c, '#c9651f', 1, x, y + 8, x + 2, y + 8)
 }
 /** Ferramentas da bancada, em pé, com o meio em (x, y). */
-function bancadaDeFerramentas(c: C, x: number, y: number) {
+function bancadaDeFerramentas(c: C, x0: number, y0: number) {
   const aco = '#dbe4f0', cabo = '#5b3324'
+  c.save(); c.translate(x0, y0); c.scale(0.5, 0.5)
+  const x = 0, y = 0
   c.lineCap = 'round'; c.lineJoin = 'round'
   caixa(c, x - 54, y - 8, 5, 26, cabo, 2); caixa(c, x - 61, y - 18, 19, 11, '#4f5b78', 2) // marreta
   poligono(c, [x - 35, y - 5, x - 25, y - 5, x - 27, y + 18, x - 32, y + 18], aco) // serra
   for (let i = 0; i < 5; i++) poligono(c, [x - 35 + i * 0.6, y - 4 + i * 4.4, x - 38 + i * 0.6, y - 2 + i * 4.4, x - 34.6 + i * 0.6, y + i * 4.4], aco)
   caixa(c, x - 36, y - 18, 12, 13, VERMELHO, 4); caixa(c, x - 32, y - 14, 4, 5, '#95603f', 2)
-  caixa(c, x - 4, y - 18, 8, 15, VERMELHO, 3); caixa(c, x - 1.5, y - 3, 3, 16, aco, 0); caixa(c, x - 3, y + 12, 6, 5, aco, 1) // chave de fenda
+  caixa(c, x - 9, y - 6, 18, 14, '#8a96b0', 3); caixa(c, x - 6, y - 3, 12, 8, '#4f5b78', 2) // caixa de parafusos
   linha(c, '#3d83c4', 4, x + 24, y + 17, x + 25, y + 5, x + 29, y - 3); linha(c, '#3d83c4', 4, x + 36, y + 17, x + 35, y + 5, x + 31, y - 3) // alicate
   linha(c, aco, 4, x + 29, y - 3, x + 27, y - 10, x + 29, y - 16); linha(c, aco, 4, x + 31, y - 3, x + 33, y - 10, x + 31, y - 16); bola(c, x + 30, y - 3, 2.6, '#4f5b78')
   caixa(c, x + 51, y - 10, 4, 28, cabo, 2); caixa(c, x + 48, y - 18, 14, 8, aco, 2); poligono(c, [x + 48, y - 18, x + 48, y - 11, x + 41, y - 10], aco) // martelo
+  c.restore()
 }
 
 function movel(c: C, m: Movel) {
@@ -256,7 +259,6 @@ export function pintarCenario(escala: number) {
   tapete(c, 770, 638, 60, 184, '#8f1d31'); tapete(c, 980, 682, 132, 100, '#2a4480'); tapete(c, 1262, 672, 120, 100, '#1c5240')
   for (const [x, y] of [[1100, 392], [1372, 440], [1100, 540], [1372, 490], [476, 90], [804, 90], [718, 814]]) { c.save(); c.translate(x, y); c.scale(0.4, 0.4); pinheiro(c, 0, 0, 30, 0); c.restore() }
   presente(c, 745, 520, 18, VERDE, OURO); presente(c, 856, 518, 20, '#5d6fe0', OURO); presente(c, 852, 420, 15, '#f4f1ea', VERMELHO)
-  for (const [i, [x, y]] of ([[1192, 424], [1278, 424], [1192, 506], [1278, 506], [1106, 420], [1122, 432], [1106, 508], [1324, 418], [1340, 430], [1282, 546], [1300, 540], [1318, 548], [1372, 466], [1156, 470]] as const).entries()) flor(c, x, y, 6 + (i % 3), PETALAS[i % 4])
   // Palha solta nas baias das renas.
   for (let i = 0; i < 46; i++) { const x = (i % 2 ? 364 : 152) + acaso(i + 1) * 78, y = 756 + acaso(i + 60) * 64, a = acaso(i + 130) * 3; linha(c, i % 3 ? '#d3a94f' : '#8c6a2b', 1.6, x, y, x + Math.cos(a) * 9, y + Math.sin(a) * 5) }
   for (const m of MOVEIS) movel(c, m)
@@ -291,8 +293,16 @@ function peru(c: C, t: number, queimado: boolean) {
   c.save(); c.translate(OBJETIVOS.ceia.x, OBJETIVOS.ceia.y); c.scale(0.68, 0.68)
   const corpo = queimado ? '#1d1716' : '#c9762f', claro = queimado ? '#362a27' : '#eda654'
   c.fillStyle = '#eef2f8'; c.beginPath(); c.ellipse(x, y, 42, 24, 0, 0, 7); c.fill()
-  c.fillStyle = queimado ? '#3c3638' : '#5aa05c'; c.beginPath(); c.ellipse(x, y, 35, 18, 0, 0, 7); c.fill()
+  c.fillStyle = '#d5dce8'; c.beginPath(); c.ellipse(x, y, 36, 19, 0, 0, 7); c.fill()
+  // talheres ao lado do prato: garfo à esquerda, faca à direita
   c.lineCap = 'round'
+  linha(c, '#c9d2e0', 2.4, x - 50, y + 16, x - 50, y - 6); for (const d of [-2.5, 0, 2.5]) linha(c, '#c9d2e0', 1.1, x - 50 + d, y - 6, x - 50 + d, y - 15)
+  linha(c, '#c9d2e0', 2.4, x + 50, y + 16, x + 50, y + 2); poligono(c, [x + 48.6, y + 2, x + 52.6, y + 2, x + 51, y - 16, x + 48.6, y - 14], '#c9d2e0')
+  // folhas de alface por baixo da ave
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; c.fillStyle = queimado ? '#3c3638' : i % 2 ? '#4f9e4f' : '#6dbb5c'; c.beginPath(); c.ellipse(x + Math.cos(a) * 25, y + Math.sin(a) * 12, 9, 5, a, 0, 7); c.fill() }
+  // rodelas de tomate e azeitonas na borda
+  for (const [a, b] of [[-28, -6], [27, -8], [-6, 14]]) { bola(c, x + a, y + b, 4.2, queimado ? '#4a2a26' : '#d9372a'); if (!queimado) bola(c, x + a, y + b, 2.4, '#f07a5e') }
+  for (const [a, b] of [[-30, 5], [30, 4], [8, 15], [-16, -13], [15, -14]]) { bola(c, x + a, y + b, 2.2, '#22251c'); bola(c, x + a - 0.6, y + b - 0.6, 0.7, '#6a6f5c') }
   for (const s of [-1, 1]) {
     linha(c, queimado ? '#57504c' : '#f4e6cf', 5, x + s * 22, y + 8, x + s * 34, y + 13)
     c.fillStyle = corpo; c.beginPath(); c.ellipse(x + s * 17, y + 5, 11, 7.5, s * 0.5, 0, 7); c.fill()
