@@ -211,7 +211,9 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
       <canvas ref={tela} data-testid="natal-mapa" onPointerDown={tocarMapa} className="absolute inset-0 h-full w-full touch-none" />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3" style={{ visibility: estreia ? 'hidden' : undefined }}>
-        <div />
+        <div className="pointer-events-auto">
+          <canvas ref={mini} onPointerDown={tocarMini} aria-label="Minimapa" className={`cursor-pointer touch-none rounded-md ${miniGrande ? 'fixed left-1/2 top-1/2 z-20 w-[min(94vw,150vh)] -translate-x-1/2 -translate-y-1/2 shadow-2xl' : 'w-[7.7rem] [@media(min-width:768px)_and_(min-height:560px)]:w-[22rem]'} ${tudo ? 'hidden' : ''}`} style={{ aspectRatio: `${CASA.w} / ${CASA.h}` }} />
+        </div>
 
         <div className="flex flex-col items-center gap-2 md:absolute md:left-1/2 md:top-3 md:-translate-x-1/2">
           <p className={`min-w-28 rounded-lg px-4 py-1 text-center font-body text-3xl [font-variant-numeric:lining-nums_tabular-nums] ${PAINEL}`} style={{ color: resta <= 60 ? '#ff7f93' : undefined }}>
@@ -236,7 +238,6 @@ export default function NatalJogo({ jogadores, config, modo, aoSair, aoRepetir, 
               className={`grid h-10 w-10 place-items-center rounded-lg ${PAINEL}`}>{tudo ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
             <button onClick={() => setSaindo(true)} aria-label={manda ? 'Encerrar' : 'Sair'} className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-lg bg-[#a51f35] font-title text-sm font-semibold md:px-4"><Power size={17} /><span className="hidden md:inline">{manda ? 'Encerrar' : 'Sair'}</span></button>
           </div>
-          <canvas ref={mini} onPointerDown={tocarMini} aria-label="Minimapa" className={`cursor-pointer touch-none rounded-md ${miniGrande ? 'fixed left-1/2 top-1/2 z-20 w-[min(94vw,150vh)] -translate-x-1/2 -translate-y-1/2 shadow-2xl' : 'w-28 [@media(min-width:768px)_and_(min-height:560px)]:w-80'} ${tudo ? 'hidden' : ''}`} style={{ aspectRatio: `${CASA.w} / ${CASA.h}` }} />
           {perigo > 0 && (
             <p className="flex items-center gap-1.5 rounded-lg bg-[#1d6b40] px-2.5 py-1 text-xs" style={{ opacity: 0.45 + perigo * 0.55 }}>
               <BellRing size={15} className="natal-sino" style={{ animationDuration: `${0.9 - perigo * 0.6}s` }} /> Grinch perto

@@ -786,3 +786,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Nomes dos cômodos saíram do desenho do mapa: agora flutuam por cima de tudo, no meio de cada cômodo (mesma posição do minimapa), em caixa alta e 25% de opacidade. Não aparecem na abertura.
 - Saiu a lista de quem está na partida do canto superior esquerdo (o mestre troca de personagem pelas teclas 1 a 9).
 - Minimapa sem as cores das alas: mesmo desenho, fundo preto mais transparente; ala sem luz fica só mais escura.
+
+## Beta 6.0.5 (sem patch novo)
+
+- Declínio do Natal: saíram os nomes flutuando sobre o mapa (mapa limpo). Minimapa foi para o canto superior esquerdo e ficou 10% maior. Pinheiros da floresta em volta da casa não ficam mais cortados pela borda do quadro.
