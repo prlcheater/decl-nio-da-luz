@@ -770,3 +770,7 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Revertidas as animações da 6.0.0 (o mestre não curtiu): mergulho de Destinos, chegada do mapa da Terra e entrada do setor voltaram a ser como na 5.12. O pré-carregamento e a correção dos blocos no celular ficaram.
 - O endereço /player/mestre/mapa passou a respeitar a chave do menu Destinos (jogador entrava digitando o endereço).
 - Inimigos sumidos da página Fichas: o patch 48 (colunas de escudo) não estava rodado no Supabase, e o banco recusava a lista inteira. A mesa de combate tem o mesmo pedido, então sem o 48 os inimigos também não aparecem lá. A lista agora mostra o erro (e avisa do patch 48) em vez de ficar vazia.
+
+## Beta 6.0.2 (rodar supabase/50_beta-6.0.2-objetivos-todos-os-personagens.sql)
+
+- Objetivos: a lista para atribuir responsáveis só trazia fichas de contas de jogador; as fichas ativas na conta do mestre ou sem dono ficavam de fora. A função objetivos_elenco agora traz todas as fichas ativas (como as outras telas). Nenhum objetivo existente muda.
