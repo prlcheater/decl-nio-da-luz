@@ -9,6 +9,8 @@ import type { KonvaEventObject } from 'konva/lib/Node'
 import { loadSavedSummary, saveCombatMetrics } from '@/lib/combatMetrics'
 import { summarizeCombat, type CombatSummary, type SummaryAction, type SummaryAlly } from '@/lib/combatSummary'
 import { VttTurnQueue, type QueueEntry } from '@/components/vtt/VttTurnQueue'
+import { ShieldBar } from '@/components/vtt/ShieldBar'
+import { shieldGradient } from '@/lib/shield'
 import VttSummary from '@/components/vtt/VttSummary'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -231,6 +233,16 @@ export default function Vtt() {
         } else if ((e.healed ?? 0) > 0) {
           heal.set(e.target, (heal.get(e.target) ?? 0) + (e.healed ?? 0))
         }
+        // 5.11: escudo do inimigo: quebra em destaque, imune e o quanto o escudo perdeu.
+        if (e.shield_tipo) {
+          const sg = shieldGradient(e.shield_tipo, e.shield_elemento)
+          const who = targetsRef.current.get(e.target)?.label ?? e.target_name ?? 'alvo'
+          if (e.shield_broke) {
+            labels.push({ id: crypto.randomUUID(), targetId: e.target, text: 'Quebra!', color: sg[0], gradient: sg })
+            reactionNoticeRef.current('Escudo de ' + who + ' quebrado')
+          } else if (e.shield_immune) label(e.target, 'Imune', sg[0], sg)
+          else if ((e.shield_hit ?? 0) > 0) label(e.target, 'Escudo −' + e.shield_hit, sg[0], sg)
+        }
         // Reação: nome no gradiente do primeiro elemento (a marca que já estava no alvo).
         if (e.reaction) {
           const colors = elementInfo(e.reaction.consumed).colors
@@ -371,7 +383,8 @@ export default function Vtt() {
       } else if (p.enemy_instance_id) {
         const i = instancesById[p.enemy_instance_id]
         if (!i) continue
-        out.set(p.id, { participantId: p.id, label: p.name, side: p.side, kind: 'enemy', refId: i.id, portraitUrl: i.enemies.portrait_url, hpCurrent: i.hp_current, hpMax: Math.round(calculateHpMax(i.enemies) * vidaMult(i.enemies.tier)), resistance: i.enemies.resistance })
+        out.set(p.id, { participantId: p.id, label: p.name, side: p.side, kind: 'enemy', refId: i.id, portraitUrl: i.enemies.portrait_url, hpCurrent: i.hp_current, hpMax: Math.round(calculateHpMax(i.enemies) * vidaMult(i.enemies.tier)), resistance: i.enemies.resistance,
+          shield: i.enemies.shield_tipo && i.enemies.shield_tipo !== 'nenhum' && (i.enemies.shield_max ?? 0) > 0 ? { current: Math.max(0, i.shield_current ?? 0), max: i.enemies.shield_max ?? 0, tipo: i.enemies.shield_tipo, elemento: i.enemies.shield_elemento ?? null, fraqueza: i.enemies.shield_fraqueza ?? null } : undefined })
       }
     }
     return out
@@ -470,9 +483,21 @@ export default function Vtt() {
   const isLocked = (id: string | null) => !!id && effects.some((e) => e.kind === 'condicao' && e.target_participant_id === id && BLOCKS_ACTION.has(e.condition_id ?? ''))
   const reactions = useReactions(battle?.id ?? null, battle?.round_number ?? 0, battle?.current_turn_index ?? 0,
     (id) => participantsById.get(id)?.name ?? 'Alguém', (id) => id === currentId || !alive(id), isLocked,
-    (id) => BASE_REACTIONS[instancesById[participantsById.get(id)?.enemy_instance_id ?? '']?.enemies.tier ?? ''] ?? 1)
+    (id) => BASE_REACTIONS[instancesById[participantsById.get(id)?.enemy_instance_id ?? '']?.enemies.tier ?? ''] ?? 1,
+    { sideOf: (id) => participantsById.get(id)?.side, teamSize: (side) => participants.filter((p) => p.side === side && !p.summoner_participant_id).length,
+      onEnded: (name) => reactionNoticeRef.current('Reação de ' + name + ' encerrada') })
   const myLocked = isLocked(myParticipant?.id ?? null)
-  const canStartReaction = (id: string) => reactions.left(id) > 0 && !reactions.open(id) && !isLocked(id)
+  // 5.11: reagir custa 5% da energia máxima (o servidor confere de novo).
+  const reactEnergy = (id: string) => {
+    const p = participantsById.get(id)
+    const c = charactersById[p?.character_id ?? '']
+    if (c) return { ep: c.ep_current, cost: Math.ceil(charEpMax(c) * 0.05) }
+    const i = instancesById[p?.enemy_instance_id ?? '']
+    if (i) return { ep: i.ep_current, cost: Math.ceil(Math.round(calculateEpMax(i.enemies) * vidaMult(i.enemies.tier)) * 0.05) }
+    return { ep: 0, cost: 0 }
+  }
+  const hasReactEnergy = (id: string) => { const e = reactEnergy(id); return e.ep >= e.cost }
+  const canStartReaction = (id: string) => reactions.left(id) > 0 && !reactions.open(id) && !isLocked(id) && hasReactEnergy(id)
   const canReactMine = !!myParticipant && !masterView && alive(myParticipant.id) && !myTurn && canStartReaction(myParticipant.id)
   // 5.0.1: reagir vale uma ação (básico ou habilidade, sem Suprema) e termina sozinho, na ordem da fila:
   // quem clicou primeiro age primeiro. O mestre age pelos inimigos e personagens sem jogador; com o dele, joga em "Jogar como".
@@ -493,6 +518,12 @@ export default function Vtt() {
   const reactorId = masterView ? (pickedId === masterHead || !ownsTurn ? masterHead : null) : mySharing ? myParticipant.id : null
   const myQueuePos = mySharing ? reactions.queue.indexOf(myParticipant.id) : -1
   const pickActor = (id: string) => { setPicked({ turn: turnKey, id }); setSelectedId(null); setInfoId(null); setAreaPick(null) }
+  // 5.11: quem reagiu aparece ao lado de quem está na vez, na ordem do clique. O mestre toca para alternar quem age.
+  const queueReactors = reactions.sharing.map((id) => ({ id, name: nameOfP(id), portraitUrl: targets.get(id)?.portraitUrl ?? null, head: id === headId, acting: id === reactorId }))
+  const pickInQueue = (id: string) => {
+    if (masterView && (id === masterHead || (id === currentId && ownsTurn && !!masterHead))) pickActor(id)
+    else pingParticipant(id)
+  }
   const actingParticipant = reactorId ? participantsById.get(reactorId) ?? null : currentParticipant
   const actingId = actingParticipant?.id ?? null
   const canAct = reactorId ? reactorId === headId : ownsTurn
@@ -1152,6 +1183,7 @@ export default function Vtt() {
                 <div className="flex justify-between font-body text-sm text-neutral-400"><span>Vida</span><span className="tabular-nums font-semibold text-white">{Math.max(0, t.hpCurrent)}/{t.hpMax}</span></div>
                 <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-neutral-800"><div className={'h-full ' + (p.side === 'inimigo' ? 'bg-red-500' : 'bg-emerald-400')} style={{ width: pct(t.hpCurrent, t.hpMax) }} /></div>
               </div>
+              {t.shield && <ShieldBar shield={t.shield} detailed />}
               {c && (
                 <div className="mt-1.5">
                   <div className="flex justify-between font-body text-sm text-neutral-400"><span>Energia</span><span className="tabular-nums font-semibold text-white">{c.ep_current}/{charEpMax(c)}</span></div>
@@ -1194,30 +1226,13 @@ export default function Vtt() {
 
         {/* Esquerda: fila de turnos. */}
         <div data-hud className="pointer-events-none absolute left-3 top-3 z-20 short:left-1.5 short:top-1.5">
-          <VttTurnQueue order={queue} turnIndex={turnIndex} round={battle.round_number} onPick={pingParticipant} />
+          <VttTurnQueue order={queue} turnIndex={turnIndex} round={battle.round_number} onPick={pickInQueue} reactors={queueReactors}
+            onEndReactor={masterView ? (id) => void endReaction(id) : undefined} />
         </div>
 
-        {/* Centro do topo: dono da vez + fila de reação (ordem de clique) e avisos. */}
-        {reactions.queue.length > 0 && currentId && (
-          <ol aria-label="Fila de reação" className="pointer-events-none absolute left-1/2 top-14 z-20 flex w-max max-w-[60%] -translate-x-1/2 flex-wrap justify-center gap-1 short:top-11">
-            {[currentId, ...reactions.queue].map((id, i) => {
-              const turnOwner = id === currentId
-              const mine = turnOwner ? ownsTurn : id === headId && (masterView ? id === masterHead : mySharing && id === myParticipant?.id)
-              const on = mine && id === actingId
-              return (
-                <li key={id} className={'flex min-w-0 items-center rounded-[3px] border font-body text-sm short:text-xs ' + (on ? 'border-amber-300 bg-amber-300 text-neutral-950' : (turnOwner ? 'border-violet-400/60 text-violet-100 ' : 'border-amber-400/40 text-amber-100 ') + hud)}>
-                  <button onClick={() => pickActor(id)} disabled={!masterView || !mine} aria-pressed={on} title={turnOwner ? 'Dono da vez' : id === headId ? 'Reagindo agora' : 'Na fila de reação'}
-                    className={'flex min-h-9 min-w-0 items-center gap-1.5 px-2.5 short:min-h-7 short:px-2 ' + (masterView && mine ? 'pointer-events-auto' : '')}>
-                    {!turnOwner && (id === headId ? <BoltIcon size={13} className="shrink-0" /> : <span className="tabular-nums">{i}º</span>)}
-                    <span className="max-w-32 truncate">{nameOfP(id)}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
-        )}
+        {/* Centro do topo: avisos (a fila de reação fica ao lado de quem está na vez, na fila de turnos). */}
         {notice && (
-          <p role="status" className={'pointer-events-none absolute left-1/2 z-30 max-w-[60%] -translate-x-1/2 rounded-full px-4 py-1.5 text-center font-body text-sm text-amber-200 short:px-3 short:py-1 short:text-xs ' + (reactions.queue.length ? 'top-24 short:top-20 ' : 'top-14 short:top-11 ') + hud}>{notice}</p>
+          <p role="status" className={'pointer-events-none absolute left-1/2 z-30 max-w-[60%] -translate-x-1/2 rounded-full px-4 py-1.5 text-center font-body text-sm text-amber-200 short:px-3 short:py-1 short:text-xs ' + 'top-14 short:top-11 ' + hud}>{notice}</p>
         )}
 
         {/* Direita do topo: controles e inimigos. */}
@@ -1252,6 +1267,7 @@ export default function Vtt() {
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
                       <div className="h-full bg-red-500 transition-[width] duration-500" style={{ width: t ? pct(t.hpCurrent, t.hpMax) : '0%' }} />
                     </div>
+                    {t?.shield && <ShieldBar shield={t.shield} />}
                     {/* 3.5: vida em números para todos (3.1: inimigo não gasta energia). */}
                     {t && <p className="mt-0.5 font-body text-[11px] tabular-nums text-neutral-400">{t.hpCurrent}/{t.hpMax} PV</p>}
                     <FxRow fx={cardFx(p.id)} showEffects />
@@ -1386,10 +1402,10 @@ export default function Vtt() {
               {(masterView || myParticipant) && (
                 <button onClick={() => { if (masterView) { setReactOpen((v) => !v); setTraitsOpen(false) } else if (myParticipant) void doReact(myParticipant.id) }}
                   disabled={!masterView && !canReactMine}
-                  title={masterView ? 'Escolher quem reage' : myLocked ? 'Incapacitado: tente se soltar' : canReactMine ? 'Reagir (' + reactions.left(myParticipant!.id) + ' nesta rodada)' : 'Sem reação nesta rodada'} aria-label="Reagir"
+                  title={masterView ? 'Escolher quem reage' : myLocked ? 'Incapacitado: tente se soltar' : canReactMine ? 'Reagir (custa ' + reactEnergy(myParticipant!.id).cost + ' PE · ' + reactions.teamLeft(myParticipant!.id) + '/' + reactions.teamTotal(myParticipant!.id) + ' da equipe nesta rodada)' : myParticipant && !hasReactEnergy(myParticipant.id) ? 'Energia insuficiente para reagir (' + reactEnergy(myParticipant.id).cost + ' PE)' : (myParticipant && reactions.why(myParticipant.id)) || 'Sem reação agora'} aria-label="Reagir"
                   className={'flex h-11 items-center gap-2 rounded-full border px-3.5 font-body text-sm transition-colors disabled:opacity-40 short:h-9 ' + hud + ' ' + (reactOpen ? 'border-amber-400 text-amber-200' : 'border-amber-500/50 text-amber-300 hover:text-amber-100')}>
                   {!masterView && myLocked ? <Lock size={16} className="text-red-500" /> : <BoltIcon size={16} />} Reagir
-                  {!masterView && myParticipant && reactions.total(myParticipant.id) > 1 && <span className="tabular-nums">{reactions.left(myParticipant.id)}/{reactions.total(myParticipant.id)}</span>}
+                  {!masterView && myParticipant && <span className="tabular-nums text-amber-200/80" aria-label="Reações da equipe nesta rodada">{reactions.teamLeft(myParticipant.id)}/{reactions.teamTotal(myParticipant.id)}</span>}
                 </button>
               )}
               {emotePid && (

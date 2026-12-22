@@ -9,7 +9,8 @@ Atualizado em 08/12/2026, com a 2.4.0. A referência de combate é **Honkai: Sta
 | Resumo de fim de combate com MVP | ✅ Feito na 2.4 |
 | Fila de turnos na tela (estilo Star Rail) | ✅ Feito na 2.4 (coluna à esquerda) |
 | Mover token só na própria vez | ✅ Feito na 2.4 (patch 19) |
-| **Quebra por fraqueza + escudos elementais** | 📌 Anotado (seção 1). Muda regra: precisa do aval do Paulo |
+| **Quebra por fraqueza + escudos elementais** | ✅ Escudo feito na 5.11 (elemental com fraqueza ou de energia; sem volta automática, o mestre recarrega). Falta: efeito da quebra (atraso, dano extra) e escudo em camadas (seção 1) |
+| **Reação com limite (nerf para os dois lados)** | ✅ Feito na 5.11: metade do lado por rodada, descanso de uma rodada, 5% da energia. Socorro com meio dano ficou de fora (seção 4) |
 | Instalar o app no celular (PWA) | ❌ Descartado |
 | Peso visual/sonoro em cada ação | ⏸️ Em dúvida: pode incomodar e não serve igual para todos. Se voltar, só como opção por jogador, desligada por padrão |
 
@@ -58,3 +59,39 @@ Ainda vale:
 - Revisar espaçamentos, raios e tamanhos de fonte do VTT e da ficha com uma escala só.
 - Estados de carregamento com esqueleto em vez de tela vazia.
 - Ficha: etiquetas curtas por habilidade ("Dano", "Aplica partícula", "Recarga 2", "Custo 68 PE") e barra de XP mais visível.
+
+---
+
+## 4. Reação: como está e o nerf para os dois lados (anotado em 22/12/2026)
+
+**Como funciona hoje (5.10, patches 38, 39, 42 e 47):**
+- Qualquer personagem fora da vez aperta **Reagir**, em qualquer turno (de aliado ou de inimigo). Invocação não reage; quem caiu ou está incapacitado também não.
+- **Quantas:** 1 por rodada (inimigo Elite 2, Chefe 3). Habilidade do tipo "reações" dá extras por algumas rodadas.
+- **Fila por ordem de clique.** Só a ponta da fila age; o dono da vez age livre, sem esperar a fila (turno compartilhado).
+- **Uma ação por reação:** ataque básico **ou** habilidade (Comum ou Especial, nunca Suprema). Usou, a reação fecha sozinha e a fila anda. Antes da ação dá para mover o próprio token. Só mover: aperta "Desistir" para fechar.
+- A fila aparece para todos no topo da mesa; o mestre pode agir pela ponta da fila.
+
+**O que a ideia do Paulo já tem pronto:** fila por clique, uma vez por rodada, mover ou atacar ou habilidade sem Suprema, funcionar também na vez do inimigo.
+
+**Pontos em aberto (gaps):**
+1. **Salvar o aliado antes do golpe:** hoje o ataque do inimigo acontece na hora em que o mestre clica. Não existe "ataque anunciado" esperando a reação. Para B e C salvarem A, o mestre precisa anunciar o alvo e esperar a fila antes de confirmar. Opções: (a) regra de mesa: o mestre anuncia, conta até 5 e só então ataca; (b) botão "Anunciar ataque" que mostra o alvo marcado e abre uma janela curta de reação antes do golpe.
+2. **Fila só para o mestre?** Se os jogadores não veem a fila, não sabem se já é a vez deles. Sugestão: o mestre vê a fila completa com um × para tirar alguém; o jogador vê só "você é o 2º".
+3. **× do mestre:** hoje a reação fecha sozinha depois da ação. O × serve para quem travou a fila (só moveu, saiu da mesa) e mostra o aviso "Reação de Fulano encerrada".
+4. **Mesa grande:** com 6 jogadores reagindo toda rodada, são até 6 ações extras por rodada, e o combate se arrasta.
+
+**Como os jogos limitam ação fora da vez:**
+- **Honkai: Star Rail:** não há reação livre. Agir fora da vez custa recurso: a Suprema entra a qualquer momento, mas só com a energia cheia. Os contra-ataques e ataques extras vêm de passivas com gatilho ("quando um aliado é atingido").
+- **D&D 5e:** 1 reação por rodada, mas só com gatilho (ataque de oportunidade, magia Escudo). A reação é pequena: protege, não troca o rumo da luta.
+- **Pathfinder 2e:** 3 ações e 1 reação, e a reação só existe para quem tem um talento com gatilho.
+- **XCOM (Vigília):** para agir fora da vez, você gasta a ação do seu próprio turno.
+
+**Sugestões de nerf, valendo para os dois lados:**
+- **A. Reações da equipe (recomendada):** cada lado tem poucas reações por rodada, divididas entre todos. Jogadores: 2 por rodada para o grupo inteiro (3 com 5 ou mais jogadores). Inimigos: 1, mais 1 por Elite e 2 por Chefe. Quem clica primeiro usa. Isso corta o problema da mesa grande sem proibir ninguém.
+- **B. Reação adianta o próximo turno:** quem reage perde 1 das 5 ações da próxima vez (como a Vigília). Reagir passa a ser uma escolha.
+- **C. Custo de energia:** reagir custa 10% do PE (inimigo usa a recarga). Junto com a A, segura quem reage toda rodada.
+- **D. Reação mais fraca:** na reação, o dano sai pela metade e cura, escudo, buff e purificação saem cheios. A reação vira socorro, não segundo turno.
+- **E. Recarga:** quem reagiu só reage de novo depois de uma rodada inteira.
+
+**Recomendação:** A com D, e o × do mestre com aviso. São regras simples de explicar, valem igual para jogadores e inimigos e cortam o combate longo. A B e a C ficam de reserva se ainda sobrar reação.
+
+**Onde mexer quando decidir:** `combat_reaction_total` e `combat_open_reaction` (pool por lado), `combat_act_gate` (metade do dano na reação, via `is_reaction`), `combat_reaction_end` (× do mestre), Vtt.tsx (fila só do mestre, contador "Reações da equipe: 1/2", aviso de reação encerrada).

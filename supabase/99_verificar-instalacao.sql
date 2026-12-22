@@ -198,6 +198,12 @@ with checks (ord, item, ok) as (
          to_regprocedure('public.combat_reaction_head(uuid)') is not null
          and exists (select 1 from pg_proc where proname = 'combat_use_ability' and prosrc like '%combat_cura_valor(%')
          and to_regclass('public.objetivos') is not null and exists (select 1 from pg_proc where proname = 'objetivos_lista')
+  union all
+  select 48, '5.11 · Escudo de inimigo e reação por equipe',
+         exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'enemy_instances' and column_name = 'shield_current')
+         and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'battle_reactions' and column_name = 'bonus')
+         and exists (select 1 from pg_proc where proname = 'combat_use_ability' and prosrc like '%combat.elemento%')
+         and exists (select 1 from pg_proc where proname = 'combat_damage_core' and prosrc like '%shield_current%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

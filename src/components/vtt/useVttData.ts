@@ -103,7 +103,7 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
       const ownerInsts = owners.map((p) => p.enemy_instance_id).filter((v): v is string => !!v)
       const [charRes, instRes, charElRes, instElRes] = await Promise.all([
         chars.length ? supabase.from('characters').select('id, user_id, name, portrait_url, level, hp_current, ep_current, attack, resistance, agility, intellect, charisma, skill_bonuses').in('id', chars) : null,
-        insts.length ? supabase.from('enemy_instances').select('id, enemy_id, status, hp_current, ep_current, enemies(name, portrait_url, tier, level, attack, resistance, agility, intellect, charisma)').in('id', insts) : null,
+        insts.length ? supabase.from('enemy_instances').select('id, enemy_id, status, hp_current, ep_current, shield_current, enemies(name, portrait_url, tier, level, attack, resistance, agility, intellect, charisma, shield_tipo, shield_elemento, shield_fraqueza, shield_max)').in('id', insts) : null,
         ownerChars.length ? supabase.from('characters').select('id, elements(name)').in('id', ownerChars) : null,
         ownerInsts.length ? supabase.from('enemy_instances').select('id, enemies(elements(name))').in('id', ownerInsts) : null,
       ])
@@ -131,10 +131,10 @@ export function useVttData(enabled: boolean, onAction: (row: ActionLogRow) => vo
     const { chars, insts } = idsRef.current
     const [charRes, instRes] = await Promise.all([
       chars.length ? supabase.from('characters').select('id, hp_current, ep_current').in('id', chars) : null,
-      insts.length ? supabase.from('enemy_instances').select('id, status, hp_current, ep_current').in('id', insts) : null,
+      insts.length ? supabase.from('enemy_instances').select('id, status, hp_current, ep_current, shield_current').in('id', insts) : null,
     ])
     const charRows = (charRes?.data as Pick<CharacterData, 'id' | 'hp_current' | 'ep_current'>[] | null) ?? []
-    const instRows = (instRes?.data as Pick<EnemyInstanceData, 'id' | 'status' | 'hp_current' | 'ep_current'>[] | null) ?? []
+    const instRows = (instRes?.data as Pick<EnemyInstanceData, 'id' | 'status' | 'hp_current' | 'ep_current' | 'shield_current'>[] | null) ?? []
     if (charRows.length) setCharactersById((prev) => {
       const next = { ...prev }
       for (const r of charRows) if (next[r.id]) next[r.id] = { ...next[r.id], ...r }

@@ -28,6 +28,8 @@ import GlowCard from '@/components/GlowCard'
 import ImageCropModal from '@/components/ImageCropModal'
 import CutinEditor from '@/components/CutinEditor'
 import { ELEMENTS, GRADIENT_COLORS } from '@/lib/gameData'
+import ShieldEditor from '@/components/ShieldEditor'
+import type { ShieldTipo } from '@/lib/shield'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, type AbilityTier, type EnemyTier, type TipoEfeito } from '@/lib/diceEngine'
 
 const inputClass =
@@ -63,6 +65,11 @@ type EnemyRow = {
   charisma: number
   element_id: string | null
   elements: { name: string } | null
+  // 5.11: escudo (patch 48).
+  shield_tipo?: ShieldTipo
+  shield_elemento?: string | null
+  shield_fraqueza?: string | null
+  shield_max?: number
 }
 
 type AbilityRow = {
@@ -359,6 +366,13 @@ export default function FichaInimigo() {
 
       {/* 3.6: Skill Cut-in do inimigo (sobe no VTT quando ele usa uma Suprema). */}
       <CutinEditor who="o inimigo" images={enemy.cutin_images ?? []} selected={enemy.ult_image_url ?? null} onSave={(patch) => persist(patch)} />
+
+      {/* 5.11: escudo (elemental ou de energia). */}
+      <Reveal delay={90} className="mt-10">
+        <ShieldEditor hpMax={Math.round(calculateHpMax({ resistance: enemy.resistance, level: enemy.level }) * ENEMY_TIER_CONFIG[enemy.tier].vidaMult)}
+          value={{ shield_tipo: enemy.shield_tipo ?? 'nenhum', shield_elemento: enemy.shield_elemento ?? null, shield_fraqueza: enemy.shield_fraqueza ?? null, shield_max: enemy.shield_max ?? 0 }}
+          onSave={(c) => void persist(c)} />
+      </Reveal>
 
       <Reveal delay={110} className="mt-10">
         <h2 className="font-title font-semibold text-xl text-neutral-100">Traços</h2>

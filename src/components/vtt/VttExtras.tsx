@@ -137,14 +137,18 @@ export function BoltIcon({ size = 16, className }: { size?: number; className?: 
 }
 
 /** `seq` e `closed` vêm do patch 38. */
-type ReactionRow = { participant_id: string; round_number: number; slot: number; turn_index: number | null; basic_used: boolean; ability_used: boolean; seq?: number; closed?: boolean }
+type ReactionRow = { participant_id: string; round_number: number; slot: number; turn_index: number | null; basic_used: boolean; ability_used: boolean; seq?: number; closed?: boolean; bonus?: boolean }
 const reactionKey = (r: ReactionRow) => `${r.participant_id}:${r.round_number}:${r.slot}`
 type ReactionBonus = { participant_id: string; extra: number; until_round: number }
+
+/** 5.11 (patch 48): cada lado tem, por rodada, metade dos membros em reações; quem reagiu descansa na rodada seguinte.
+ *  Reações extras de habilidade (`bonus`) não gastam a cota nem o descanso. */
+export type ReactionTeam = { sideOf: (id: string) => string | undefined; teamSize: (side: string) => number; onEnded?: (name: string) => void }
 
 /** 4.9: reagir divide o turno: quem reagiu se move quando quiser e age na ordem da fila (quem clicou primeiro).
  *  `skip` tira quem não pode (caído, na própria vez); `locked` (sem ação) não segura a fila.
  *  `baseOf`: reações por rodada (Elite 2, Boss 3, demais 1); 4.6: habilidades dão extras. */
-export function useReactions(battleId: string | null, round: number, turnIndex: number, nameOf: (id: string) => string, skip: (id: string) => boolean, locked: (id: string) => boolean, baseOf: (id: string) => number) {
+export function useReactions(battleId: string | null, round: number, turnIndex: number, nameOf: (id: string) => string, skip: (id: string) => boolean, locked: (id: string) => boolean, baseOf: (id: string) => number, team: ReactionTeam) {
   const [rows, setRows] = useState<Record<string, ReactionRow>>({})
   const [bonus, setBonus] = useState<Record<string, ReactionBonus>>({})
   const [flash, setFlash] = useState<{ id: string; name: string } | null>(null)
@@ -153,6 +157,10 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
   const roundRef = useRef(round)
   roundRef.current = round
   const seen = useRef(new Set<string>())
+  const endedRef = useRef(team.onEnded)
+  endedRef.current = team.onEnded
+  const rowsRef = useRef(rows)
+  rowsRef.current = rows
 
   const loaded = useRef(false)
 
@@ -163,7 +171,7 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
   useEffect(() => {
     if (!battleId) return
     let alive = true
-    supabase.from('battle_reactions').select('*').eq('battle_session_id', battleId).eq('round_number', round)
+    supabase.from('battle_reactions').select('*').eq('battle_session_id', battleId).gte('round_number', round - 1)
       .then(({ data }) => {
         if (!alive) return
         const list = (data as ReactionRow[] | null) ?? []
@@ -181,7 +189,13 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
     const ch = supabase.channel('vtt-react:' + battleId)
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'battle_reactions', filter: 'battle_session_id=eq.' + battleId }, (p) => {
       if (p.eventType === 'INSERT') add(p.new as ReactionRow)
-      else if (p.eventType === 'UPDATE') store(p.new as ReactionRow)
+      else if (p.eventType === 'UPDATE') {
+        const row = p.new as ReactionRow
+        const before = rowsRef.current[reactionKey(row)]
+        // Encerrada sem agir (o mestre tocou no × ou a pessoa desistiu): avisa a mesa.
+        if (row.closed && !row.basic_used && !row.ability_used && before && !before.closed) endedRef.current?.(nameRef.current(row.participant_id))
+        store(row)
+      }
     }).subscribe()
     return () => { void supabase.removeChannel(ch) }
   }, [battleId, add, store])
@@ -207,13 +221,34 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
     const { data, error } = await supabase.rpc('combat_react', { p_participant: participantId })
     if (error) return error.message
     const r = data as { round?: number; used?: number; turn?: number; seq?: number } | null
-    add({ participant_id: participantId, round_number: r?.round ?? roundRef.current, slot: r?.used ?? 1, turn_index: r?.turn ?? null, basic_used: false, ability_used: false, seq: r?.seq, closed: false })
+    const rb = data as { bonus?: boolean } | null
+    add({ participant_id: participantId, round_number: r?.round ?? roundRef.current, slot: r?.used ?? 1, turn_index: r?.turn ?? null, basic_used: false, ability_used: false, seq: r?.seq, closed: false, bonus: !!rb?.bonus })
     return null
   }, [add])
 
-  const total = (id: string) => baseOf(id) + (bonus[id] && bonus[id].until_round >= round ? bonus[id].extra : 0)
+  const extra = (id: string) => (bonus[id] && bonus[id].until_round >= round ? bonus[id].extra : 0)
+  const total = (id: string) => baseOf(id) + extra(id)
   const mine = (id: string) => Object.values(rows).filter((r) => r.participant_id === id && r.round_number === round)
-  const left = (id: string) => Math.max(0, total(id) - mine(id).length)
+  // Mesma regra do servidor (combat_open_reaction).
+  const teamTotal = (side: string | undefined) => Math.max(1, Math.ceil(team.teamSize(side ?? '') / 2))
+  const teamUsed = (side: string | undefined) => Object.values(rows).filter((r) => r.round_number === round && !r.bonus && team.sideOf(r.participant_id) === side).length
+  const rested = (id: string) => !Object.values(rows).some((r) => r.participant_id === id && r.round_number === round - 1 && !r.bonus)
+  const normalLeft = (id: string) => {
+    const side = team.sideOf(id)
+    if (!rested(id)) return 0
+    return Math.max(0, Math.min(baseOf(id) - mine(id).filter((r) => !r.bonus).length, teamTotal(side) - teamUsed(side)))
+  }
+  const extraLeft = (id: string) => Math.max(0, extra(id) - mine(id).filter((r) => r.bonus).length)
+  const left = (id: string) => normalLeft(id) + extraLeft(id)
+  /** Por que não pode reagir agora (null = pode). */
+  const why = (id: string): string | null => {
+    if (left(id) > 0) return null
+    const side = team.sideOf(id)
+    if (!rested(id)) return 'Reagiu na rodada passada: descansa nesta'
+    if (mine(id).filter((r) => !r.bonus).length >= baseOf(id)) return 'Reação já usada nesta rodada'
+    return `A equipe já usou as ${teamTotal(side)} reações desta rodada`
+  }
+  const teamLeft = (id: string) => { const side = team.sideOf(id); return Math.max(0, teamTotal(side) - teamUsed(side)) }
   // 5.0.1: cada reação vale uma ação (básico ou habilidade). Está aberta enquanto não for usada.
   const open = (id: string) => mine(id).some((r) => r.turn_index === turnIndex && !r.closed)
   // Marca na hora o que acabou de ser usado; o Realtime confirma depois.
@@ -242,11 +277,13 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
   const end = async (id: string): Promise<string | null> => {
     const { error } = await supabase.rpc('combat_reaction_end', { p_participant: id })
     if (error) return error.message
+    const wasOpen = mine(id).some((r) => r.turn_index === turnIndex && !r.closed)
     setRows((prev) => Object.fromEntries(Object.entries(prev).map(([k, r]) => [k, r.participant_id === id && r.round_number === round && r.turn_index === turnIndex ? { ...r, closed: true } : r])))
+    if (wasOpen) endedRef.current?.(nameRef.current(id))
     return null
   }
 
-  return { total, left, open, spend, flash, react, end, sharing, queue: waiting.map((r) => r.participant_id), headId }
+  return { total, left, why, teamLeft, teamTotal: (id: string) => teamTotal(team.sideOf(id)), open, spend, flash, react, end, sharing, queue: waiting.map((r) => r.participant_id), headId }
 }
 
 export function ReactionFlash({ name }: { name: string }) {

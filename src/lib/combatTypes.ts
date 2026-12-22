@@ -2,6 +2,7 @@
 // (combat_use_ability / combat_basic_attack / combat_next_turn).
 import type { Attribute, AbilityDefinition } from './abilityDefinition'
 import type { AbilityTier, EnemyTier, TipoEfeito } from './diceEngine'
+import type { ShieldTipo } from './shield'
 
 /** Reações elementais resolvidas no servidor (combat_reaction, patch 06). */
 export type ReactionId = 'vaporizacao' | 'derretimento' | 'congelamento' | 'conducao' | 'alastramento' | 'germinacao'
@@ -50,6 +51,14 @@ export type ActionEffect = {
   raw?: number
   mitigation?: number
   absorbed?: number
+  /** 5.11: escudo do inimigo (patch 48). */
+  shield_hit?: number
+  shield_after?: number
+  shield_max?: number
+  shield_broke?: boolean
+  shield_immune?: boolean
+  shield_tipo?: ShieldTipo
+  shield_elemento?: string | null
   hp_loss?: number
   /** 5.0.2: vida do alvo antes do golpe, de quem era o escudo e quem aplicou o efeito por turno. */
   hp_before?: number
@@ -122,6 +131,11 @@ export type EnemyDef = {
   agility: number
   intellect: number
   charisma: number
+  // 5.11: escudo (patch 48).
+  shield_tipo?: ShieldTipo
+  shield_elemento?: string | null
+  shield_fraqueza?: string | null
+  shield_max?: number
 }
 
 export type EnemyInstanceData = {
@@ -130,6 +144,7 @@ export type EnemyInstanceData = {
   status: 'active' | 'defeated'
   hp_current: number
   ep_current: number
+  shield_current?: number | null
   enemies: EnemyDef
 }
 
@@ -151,4 +166,8 @@ export type Target = {
   hpCurrent: number
   hpMax: number
   resistance: number
+  /** 5.11: escudo do inimigo, se tiver. */
+  shield?: TargetShield
 }
+
+export type TargetShield = { current: number; max: number; tipo: ShieldTipo; elemento: string | null; fraqueza: string | null }

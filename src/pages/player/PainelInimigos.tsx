@@ -4,6 +4,7 @@ import { Plus, Trash2, Skull, UserRound } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import GlowCard from '@/components/GlowCard'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, type EnemyTier } from '@/lib/diceEngine'
+import { shieldGradient, type ShieldTipo } from '@/lib/shield'
 import { BOTAO_CRIAR, FichasCarregando, SecaoCabeca } from '@/components/fichas/Secao'
 
 const inputClass =
@@ -21,6 +22,11 @@ type EnemyRow = {
   agility: number
   intellect: number
   charisma: number
+  // 5.11: escudo (patch 48).
+  shield_tipo?: ShieldTipo
+  shield_elemento?: string | null
+  shield_fraqueza?: string | null
+  shield_max?: number
 }
 
 type InstanceRow = {
@@ -29,6 +35,7 @@ type InstanceRow = {
   label: string | null
   hp_current: number
   ep_current: number
+  shield_current?: number | null
   status: 'active' | 'defeated'
 }
 
@@ -146,9 +153,11 @@ function InstanceCard({
   onApplyDamage,
   onToggleDefeated,
   onRemove,
+  onRefillShield,
 }: {
   instance: InstanceRow
   enemy: EnemyRow
+  onRefillShield: () => void
   onApplyDamage: (danoRecebido: number) => void
   onToggleDefeated: () => void
   onRemove: () => void
@@ -183,6 +192,17 @@ function InstanceCard({
         <span className="mx-2 text-neutral-500">·</span>
         PE {instance.ep_current} <span className="text-neutral-400">/ {epMax}</span>
       </p>
+      {enemy.shield_tipo && enemy.shield_tipo !== 'nenhum' && (enemy.shield_max ?? 0) > 0 && (
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 font-body text-sm text-neutral-300">
+          <span style={{ color: shieldGradient(enemy.shield_tipo, enemy.shield_elemento)[0] }}>
+            {enemy.shield_tipo === 'elemental' ? 'Escudo de ' + enemy.shield_elemento : 'Escudo de energia'}
+          </span>
+          <span className="tabular-nums">{instance.shield_current ?? 0} <span className="text-neutral-400">/ {enemy.shield_max}</span></span>
+          {(instance.shield_current ?? 0) < (enemy.shield_max ?? 0) && (
+            <button onClick={onRefillShield} className="font-body text-[12px] text-neutral-500 underline-offset-2 hover:text-white hover:underline">Recarregar</button>
+          )}
+        </p>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input
@@ -220,7 +240,7 @@ export function SecaoInimigos() {
 
   async function load() {
     const [{ data: enemyRows }, { data: instanceRows }] = await Promise.all([
-      supabase.from('enemies').select('id, name, portrait_url, tier, level, attack, resistance, agility, intellect, charisma').order('name'),
+      supabase.from('enemies').select('id, name, portrait_url, tier, level, attack, resistance, agility, intellect, charisma, shield_tipo, shield_elemento, shield_fraqueza, shield_max').order('name'),
       supabase.from('enemy_instances').select('*').order('created_at', { ascending: false }),
     ])
     setEnemies((enemyRows as EnemyRow[]) ?? [])
@@ -313,6 +333,11 @@ export function SecaoInimigos() {
                 onApplyDamage={(dano) => applyDamage(instance, dano)}
                 onToggleDefeated={() => toggleDefeated(instance)}
                 onRemove={() => removeInstance(instance.id)}
+                onRefillShield={() => {
+                  const cheio = enemy.shield_max ?? 0
+                  setInstances((prev) => prev.map((i) => (i.id === instance.id ? { ...i, shield_current: cheio } : i)))
+                  void supabase.from('enemy_instances').update({ shield_current: cheio }).eq('id', instance.id)
+                }}
               />
             )
           })}

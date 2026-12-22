@@ -730,6 +730,19 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Destinos baixa junto com as telas prováveis (ocioso, depois do login) e abre direto quando já está baixado. Com a rede lenta, entra "Carregando destinos" (planeta e órbita em CSS, aparece só depois de 250 ms).
 - Menu do mestre não vaza mais em celular de 320 px (bloco com chave não encolhia).
 
+## Beta 5.11.0 (rodar supabase/48_beta-5.11-escudos-e-reacao-da-equipe.sql; antes o 47, se ainda não rodou)
+
+- Escudo de inimigo (como a Resistência do Star Rail), definido na ficha do inimigo: Nenhum, Elemental ou Energia, com o valor (sugestão: 30% da vida; de 1 a 3x a vida).
+  - Elemental: elemento do escudo e "quebra mais rápido com" (sugestão automática; nunca o próprio elemento). Fraqueza tira o dobro; o mesmo elemento não faz nada; ataque básico e outros elementos fazem o normal.
+  - Energia (cinza): todo golpe faz 75% no escudo, de qualquer elemento.
+  - Enquanto há escudo a vida fica protegida; o que sobra do golpe que quebra passa para a vida. A conta está no servidor (combat_damage_core); a habilidade passa o elemento do golpe.
+  - A ficha nunca grava combinação incoerente: a tela monta a combinação inteira e o banco recusa o resto (regra enemies_shield_coerente).
+  - Inimigo posto em combate nasce com o escudo cheio; mudar o escudo na ficha recarrega os ativos; o painel de Inimigos tem "Recarregar".
+  - VTT: barra do escudo abaixo da vida no card do inimigo e no resumo (com a fraqueza), avisos "Quebra!", "Imune" e "Escudo −N", e aviso na mesa quando quebra.
+- Reação por equipe (vale para os dois lados): por rodada, metade dos membros do lado (6 jogadores: 3). Quem reagiu numa rodada descansa na seguinte. Reagir custa 5% da energia máxima. Elite e Chefe continuam podendo reagir 2 e 3 vezes, dentro da cota. Reações extras de habilidade não gastam a cota nem o descanso.
+- Fila de reação: os retratos de quem reagiu aparecem ao lado de quem está na vez, na fila de turnos, com anel amarelo, na ordem do clique (o da esquerda age primeiro). O mestre toca no retrato para alternar quem age e no × para encerrar; a mesa vê "Reação de X encerrada". A faixa do topo saiu.
+- Teste: tests/combat-sql-5.11.mjs simula 400 tentativas de reação e 600 golpes no escudo e compara com a regra.
+
 ## Beta 5.10.0 (rodar supabase/47_beta-5.10-reacoes-curas-e-objetivos.sql)
 
 - Reação no combate: "function public.combat_reaction_head(uuid) does not exist" ao agir na reação. A função da fila de reação faltava no banco do site (os patches 38 e 39 a criam; nenhum a apaga, então algum passo antigo não ficou). O patch 47 recria a função e a 99 passa a conferir.
