@@ -1063,14 +1063,13 @@ export default function Vtt() {
           // começam 5 px abaixo da borda do token e empilham para baixo.
           const stack = toasts.filter((o) => o.targetId === t.targetId && !!o.below === !!t.below)
           const cy = mapRect.y + tk.y * mapRect.h
-          let top = cy - 24 - (stack.length - 1 - stack.indexOf(t)) * 26
-          if (t.below) {
-            const p = participantsById.get(t.targetId)
-            const r = tokenRadius(mapRect.w, p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null)
-            top = cy + r + 5 + stack.indexOf(t) * 24
-          }
+          const p = participantsById.get(t.targetId)
+          const r = tokenRadius(mapRect.w, p?.enemy_instance_id ? instancesById[p.enemy_instance_id]?.enemies.tier ?? null : null)
+          // 5.10: em cima (dano, reação, debuff) nasce acima da cabeça, livre da seta da vez,
+          // e empilha para cima. Embaixo (cura, escudo, buff): 5 px abaixo da borda, empilha para baixo.
+          const top = t.below ? cy + r + 5 + stack.indexOf(t) * 24 : cy - r - 16 - (stack.length - 1 - stack.indexOf(t)) * 28
           return (
-            <div key={t.id} className={(t.below ? 'vtt-toast-below' : 'vtt-toast') + ' pointer-events-none absolute z-40 whitespace-nowrap font-body font-semibold tracking-wide ' + (t.small ? 'text-lg short:text-base' : 'text-3xl short:text-2xl')}
+            <div key={t.id} className={(t.below ? 'vtt-toast-below' : 'vtt-toast') + ' vtt-toast-halo pointer-events-none absolute z-40 whitespace-nowrap font-body font-semibold tracking-wide ' + (t.small ? 'text-lg short:text-base' : 'text-[29px] leading-none short:text-[23px]')}
               style={{ left: mapRect.x + tk.x * mapRect.w, top, color: t.color }}>
               {t.gradient
                 ? <span style={{ backgroundImage: `linear-gradient(90deg, ${t.gradient[0]}, ${t.gradient[1]})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{t.text}</span>

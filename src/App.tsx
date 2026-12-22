@@ -42,6 +42,7 @@ const FichaInimigo = lazy(() => import('@/pages/player/FichaInimigo'))
 const Vtt = lazy(loadVtt)
 const Metricas = lazy(() => import('@/pages/player/Metricas'))
 const Cinematicas = lazy(() => import('@/pages/player/Cinematicas'))
+const Objetivos = lazy(() => import('@/pages/player/Objetivos'))
 const MiniJogos = lazy(() => import('@/pages/player/MiniJogos'))
 const DestinosLazy = lazy(loadDestinos)
 /** Já baixada: abre na hora. Ainda a caminho: a entrada "Carregando destinos". */
@@ -131,6 +132,7 @@ export default function App() {
             <Route path="/player/mestre/mapa" element={guard(<Destinos />)} />
             <Route path="/player/mestre/destinos-2" element={<Navigate to="/player/mestre/mapa" replace />} />
             <Route path="/player/navegador" element={menu('destinos', <Destinos />)} />
+            <Route path="/player/objetivos" element={menu('objetivos', <Objetivos />)} />
             <Route path="/player/mini-jogos" element={menu('mini-jogos', <MiniJogos />)} />
             <Route path="/player/metricas" element={menu('metricas', <Metricas />)} />
             <Route path="/player/natal" element={menu('natal', <Natal />)} />

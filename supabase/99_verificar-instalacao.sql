@@ -193,6 +193,11 @@ with checks (ord, item, ok) as (
   select 46, '5.8 · Menus visíveis e música iniciada pelo mestre',
          to_regclass('public.menus_visiveis') is not null
          and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'battle_sessions' and column_name = 'music_started_at')
+  union all
+  select 47, '5.10 · Fila de reação, curas, buffs que somam e Objetivos',
+         to_regprocedure('public.combat_reaction_head(uuid)') is not null
+         and exists (select 1 from pg_proc where proname = 'combat_use_ability' and prosrc like '%combat_cura_valor(%')
+         and to_regclass('public.objetivos') is not null and exists (select 1 from pg_proc where proname = 'objetivos_lista')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

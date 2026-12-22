@@ -729,3 +729,11 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Central de Dados removida (página, rota e menu). As rolagens da ficha seguem aparecendo na tela de todos os logados, mas nada é gravado: publishRoll só transmite. A tabela dice_rolls ficou no banco com as rolagens antigas (o site não lê nem grava mais nela).
 - Destinos baixa junto com as telas prováveis (ocioso, depois do login) e abre direto quando já está baixado. Com a rede lenta, entra "Carregando destinos" (planeta e órbita em CSS, aparece só depois de 250 ms).
 - Menu do mestre não vaza mais em celular de 320 px (bloco com chave não encolhia).
+
+## Beta 5.10.0 (rodar supabase/47_beta-5.10-reacoes-curas-e-objetivos.sql)
+
+- Reação no combate: "function public.combat_reaction_head(uuid) does not exist" ao agir na reação. A função da fila de reação faltava no banco do site (os patches 38 e 39 a criam; nenhum a apaga, então algum passo antigo não ficou). O patch 47 recria a função e a 99 passa a conferir.
+- Cura de habilidade rebalanceada. Antes: a mesma conta do dano, até 200 dados pelo atributo e sem redução, então a cura simples curava centenas. Agora: base do tier (Comum 60, Especial 130, Suprema 300) x (1 + 20% por nível acima do 1) + atributo x 6 + até 6d10 pelo atributo; x2 no crítico. Inimigo Elite x1,25, Chefe x2. Germinação +50% e as condições que cortam cura continuam. Dano, escudo e energia não mudaram.
+- Buff e debuff de habilidade no mesmo atributo somam (−1 e −1 = −2), até 3x o valor da habilidade; a duração fica a maior. Debuffs das reações (Congelado, Supercondução, Nevasca) e os buffs de Lexus continuam pelo maior.
+- Número de dano no mapa: nasce acima da cabeça do token (não cobre mais o token nem a seta da vez), 1 px menor (29 px) e com um halo escuro, largo e esmaecido atrás para ler em qualquer mapa.
+- Objetivos (menu novo, começa desligado): principal (dourado), secundário (roxo) e particular (azul), com responsáveis ou "Atribuir a todos" e os retratos. Mestre cria, edita, revela/esconde, conclui, marca falhou e exclui. Jogador só recebe o revelado; particular só chega a quem é responsável (função objetivos_lista no banco). A página atualiza para todos quando o mestre salva.

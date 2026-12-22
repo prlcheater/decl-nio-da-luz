@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, BookOpenText, ChevronRight, Clapperboard, Map as MapIcon, Gamepad2, Swords, UserRound } from 'lucide-react'
+import { BarChart3, BookOpenText, ChevronRight, Clapperboard, Map as MapIcon, Gamepad2, Swords, Target, UserRound } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
@@ -15,7 +15,8 @@ const ROSTER: MenuItem[] = [
   { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas.', icon: BookOpenText, code: '03', color: '#f59e0b', chave: 'lores' },
   { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '04', color: '#86efac', chave: 'metricas' },
   { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'Cadastrar e revelar ao vivo.', icon: Clapperboard, code: '05', color: '#c4b5fd', chave: 'cinematicas' },
-  { to: '/player/mini-jogos', label: 'Mini Jogos', desc: 'Partidas rápidas com a mesa.', icon: Gamepad2, code: '06', color: '#f87171', chave: 'mini-jogos' },
+  { to: '/player/objetivos', label: 'Objetivos', desc: 'Missão principal, secundárias e particulares.', icon: Target, code: '06', color: '#fbbf24', chave: 'objetivos' },
+  { to: '/player/mini-jogos', label: 'Mini Jogos', desc: 'Partidas rápidas com a mesa.', icon: Gamepad2, code: '07', color: '#f87171', chave: 'mini-jogos' },
 ]
 
 export default function PainelMestre() {

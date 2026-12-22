@@ -158,13 +158,18 @@ h6 {
 .vtt-ping { transform: translate(-50%, -50%); animation: vtt-ping 650ms ease-out 2; }
 
 /* Números de dano/cura: sobem e somem (só transform/opacity). */
+/* 5.10: ancorados pela base, acima da cabeça do token; sobem sem cobrir o token. */
 @keyframes vtt-toast-rise {
-  0% { transform: translate(-50%, -30%) scale(0.85); opacity: 0; }
-  12% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+  0% { transform: translate(-50%, -80%) scale(0.85); opacity: 0; }
+  12% { transform: translate(-50%, -100%) scale(1.08); opacity: 1; }
   75% { opacity: 1; }
-  100% { transform: translate(-50%, -150%) scale(1); opacity: 0; }
+  100% { transform: translate(-50%, -190%) scale(1); opacity: 0; }
 }
-.vtt-toast { transform: translate(-50%, -50%); animation: vtt-toast-rise 4.2s ease-out forwards; }
+.vtt-toast { transform: translate(-50%, -100%); transform-origin: 50% 100%; animation: vtt-toast-rise 4.2s ease-out forwards; }
+/* Halo escuro, largo e bem esmaecido atrás do número: dá contraste sem desenhar a sombra dos dígitos. */
+.vtt-toast-halo { isolation: isolate; }
+.vtt-toast-halo::before { content: ''; position: absolute; inset: -0.55em -0.9em; z-index: -1; border-radius: 9999px; background: radial-gradient(closest-side, rgba(3, 4, 10, 0.62), rgba(3, 4, 10, 0.3) 55%, transparent); }
+@media (prefers-reduced-motion: reduce) { .vtt-toast { animation: none; } }
 
 /* Resumo do fim do combate. */
 @keyframes vtt-summary-in { from { transform: translateY(12px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
