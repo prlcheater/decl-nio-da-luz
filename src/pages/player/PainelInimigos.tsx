@@ -232,6 +232,7 @@ export function SecaoInimigos() {
   const navigate = useNavigate()
   const [criando, setCriando] = useState(false)
   const [carregado, setCarregado] = useState(false)
+  const [erroLista, setErroLista] = useState<string | null>(null)
   const [enemies, setEnemies] = useState<EnemyRow[]>([])
   const [instances, setInstances] = useState<InstanceRow[]>([])
   const [instanceError, setInstanceError] = useState<string | null>(null)
@@ -239,10 +240,12 @@ export function SecaoInimigos() {
   const [elements, setElements] = useState<{ id: string; name: string }[]>([])
 
   async function load() {
-    const [{ data: enemyRows }, { data: instanceRows }] = await Promise.all([
+    const [{ data: enemyRows, error: erroInimigos }, { data: instanceRows }] = await Promise.all([
       supabase.from('enemies').select('id, name, portrait_url, tier, level, attack, resistance, agility, intellect, charisma, shield_tipo, shield_elemento, shield_fraqueza, shield_max').order('name'),
       supabase.from('enemy_instances').select('*').order('created_at', { ascending: false }),
     ])
+    // Sem o patch 48 (colunas de escudo) o banco recusa a lista: avisa em vez de mostrar vazia.
+    setErroLista(erroInimigos ? (erroInimigos.code === '42703' ? 'Falta rodar o patch 48 no Supabase (escudos). ' : '') + erroInimigos.message : null)
     setEnemies((enemyRows as EnemyRow[]) ?? [])
     setInstances((instanceRows as InstanceRow[]) ?? [])
     setCarregado(true)
@@ -294,7 +297,9 @@ export function SecaoInimigos() {
     <SecaoCabeca id="inimigos" total={carregado ? enemies.length : undefined} desc="Fichas de inimigo e instâncias em jogo para rastrear PV e PE."
       acao={!criando && <button type="button" onClick={() => setCriando(true)} className={BOTAO_CRIAR}><Plus size={15} strokeWidth={2} /> Criar inimigo</button>}>
       {criando && <div className="mb-4 max-w-md"><AddEnemyCard elements={elements} onAdd={addEnemy} onClose={() => setCriando(false)} /></div>}
-      {!carregado ? <FichasCarregando altura="h-[82px]" /> : enemies.length === 0 ? (
+      {!carregado ? <FichasCarregando altura="h-[82px]" /> : erroLista ? (
+        <p role="alert" className="font-body text-sm text-red-300">Não deu para carregar os inimigos. {erroLista}</p>
+      ) : enemies.length === 0 ? (
         <p className="font-body text-sm text-neutral-500">Nenhum inimigo cadastrado ainda.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

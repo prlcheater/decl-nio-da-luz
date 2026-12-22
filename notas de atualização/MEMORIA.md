@@ -764,3 +764,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Buff e debuff de habilidade no mesmo atributo somam (−1 e −1 = −2), até 3x o valor da habilidade; a duração fica a maior. Debuffs das reações (Congelado, Supercondução, Nevasca) e os buffs de Lexus continuam pelo maior.
 - Número de dano no mapa: nasce acima da cabeça do token (não cobre mais o token nem a seta da vez), 1 px menor (29 px) e com um halo escuro, largo e esmaecido atrás para ler em qualquer mapa.
 - Objetivos (menu novo, começa desligado): principal (dourado), secundário (roxo) e particular (azul), com responsáveis ou "Atribuir a todos" e os retratos. Mestre cria, edita, revela/esconde, conclui, marca falhou e exclui. Jogador só recebe o revelado; particular só chega a quem é responsável (função objetivos_lista no banco). A página atualiza para todos quando o mestre salva.
+
+## Beta 6.0.1 (sem patch novo; precisa do 48 rodado)
+
+- Revertidas as animações da 6.0.0 (o mestre não curtiu): mergulho de Destinos, chegada do mapa da Terra e entrada do setor voltaram a ser como na 5.12. O pré-carregamento e a correção dos blocos no celular ficaram.
+- O endereço /player/mestre/mapa passou a respeitar a chave do menu Destinos (jogador entrava digitando o endereço).
+- Inimigos sumidos da página Fichas: o patch 48 (colunas de escudo) não estava rodado no Supabase, e o banco recusava a lista inteira. A mesa de combate tem o mesmo pedido, então sem o 48 os inimigos também não aparecem lá. A lista agora mostra o erro (e avisa do patch 48) em vez de ficar vazia.

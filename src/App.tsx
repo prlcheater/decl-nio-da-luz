@@ -151,7 +151,7 @@ export default function App() {
             <Route path="/player/mestre/inimigos" element={<Navigate to="/player/mestre/fichas#inimigos" replace />} />
             <Route path="/player/mestre/inimigos/:id" element={guard(<FichaInimigo />)} />
             <Route path="/player/mestre/dados" element={<Navigate to="/player/mestre" replace />} />
-            <Route path="/player/mestre/mapa" element={guard(<Destinos />)} />
+            <Route path="/player/mestre/mapa" element={menu('destinos', <Destinos />)} />
             <Route path="/player/mestre/destinos-2" element={<Navigate to="/player/mestre/mapa" replace />} />
             <Route path="/player/navegador" element={menu('destinos', <Destinos />)} />
             <Route path="/player/objetivos" element={menu('objetivos', <Objetivos />)} />

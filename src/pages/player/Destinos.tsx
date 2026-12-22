@@ -139,8 +139,7 @@ function Ceus({ aoAbrir, sair }: { aoAbrir: () => void; sair: string }) {
     if (m.bloqueado) { setNegado((a) => ({ id: m.id, n: a.n + 1 })); return }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { aoAbrir(); return }
     setEntrando(true)
-    // Troca quando o mergulho acaba e o mapa já está baixado: sem quadro preto no meio.
-    void Promise.all([new Promise((r) => window.setTimeout(r, 600)), baixarTerra().catch(() => {})]).then(aoAbrir)
+    window.setTimeout(aoAbrir, 620)
   }
 
   return (
