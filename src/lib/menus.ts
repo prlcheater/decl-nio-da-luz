@@ -4,11 +4,12 @@ import { supabase } from '@/lib/supabase'
 // 5.8: o que os jogadores veem nos menus. O mestre liga e desliga no próprio menu,
 // e fica gravado em `menus_visiveis` (patch 46). Menu novo: entre em PADRAO.
 
-export type ChaveMenu = 'vtt' | 'ficha' | 'lores' | 'metricas' | 'mini-jogos' | 'natal' | 'destinos'
+// 5.9: a mesa de combate não tem mais chave (sempre à mostra); Cinemáticas ganhou.
+export type ChaveMenu = 'ficha' | 'lores' | 'metricas' | 'mini-jogos' | 'natal' | 'destinos' | 'cinematicas'
 
 /** Sem o patch 46, ou sem linha no banco, vale isto (o site até a 5.7). */
 export const PADRAO: Record<ChaveMenu, boolean> = {
-  vtt: true, ficha: true, lores: true, metricas: true, 'mini-jogos': true, natal: true, destinos: false,
+  ficha: true, lores: true, metricas: true, 'mini-jogos': true, natal: true, destinos: false, cinematicas: true,
 }
 /** Submenu só aparece se o menu de cima também estiver à mostra. */
 const PAI: Partial<Record<ChaveMenu, ChaveMenu>> = { natal: 'mini-jogos' }

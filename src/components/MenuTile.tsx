@@ -9,7 +9,7 @@ export type MenuItem = { to: string; label: string; desc: string; icon: LucideIc
 
 /** Bloco dos menus do mestre, do jogador e dos Mini Jogos. `mestre`: com a chave de mostrar aos jogadores. */
 export default function MenuTile({ item, mestre, semSeta }: { item: MenuItem; mestre?: boolean; /** A chave ocupa o lugar da seta. */ semSeta?: boolean }) {
-  if (mestre && item.chave) return <div className="relative"><MenuTile item={item} semSeta /><Interruptor chave={item.chave} nome={item.label} /></div>
+  if (mestre && item.chave) return <div className="relative min-w-0"><MenuTile item={item} semSeta /><Interruptor chave={item.chave} nome={item.label} /></div>
   return (
     <Link to={item.to} className="hud-tile group relative flex items-center gap-4 border border-neutral-800 bg-neutral-900/90 px-4 py-4 transition-colors duration-300"
       style={{ '--glow': item.color } as CSSProperties}>

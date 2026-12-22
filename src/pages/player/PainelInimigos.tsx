@@ -1,12 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Trash2, Skull, UserRound } from 'lucide-react'
-import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
-import Reveal from '@/components/Reveal'
 import GlowCard from '@/components/GlowCard'
 import { ENEMY_TIER_CONFIG, calculateEpMax, calculateHpMax, type EnemyTier } from '@/lib/diceEngine'
-import Voltar from '@/components/Voltar'
+import { BOTAO_CRIAR, FichasCarregando, SecaoCabeca } from '@/components/fichas/Secao'
 
 const inputClass =
   'w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 font-body text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none'
@@ -69,29 +67,18 @@ function EnemyCard({ enemy }: { enemy: EnemyRow }) {
 function AddEnemyCard({
   elements,
   onAdd,
+  onClose,
 }: {
   elements: { id: string; name: string }[]
   onAdd: (enemy: { name: string; tier: EnemyTier; level: number; element_id: string | null }) => Promise<string | null>
+  onClose: () => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [tier, setTier] = useState<EnemyTier>('comum')
   const [level, setLevel] = useState(1)
   const [elementId, setElementId] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  if (!open) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        className="flex w-fit items-center gap-2 rounded-md bg-white px-4 py-2.5 font-body text-sm font-semibold text-neutral-950 transition-all duration-300 ease-out hover:bg-neutral-200 hover:scale-[1.03]"
-      >
-        <Plus size={16} strokeWidth={2} />
-        Criar inimigo
-      </button>
-    )
-  }
 
   async function submit() {
     if (!name.trim()) return
@@ -107,7 +94,7 @@ function AddEnemyCard({
     setTier('comum')
     setLevel(1)
     setElementId('')
-    setOpen(false)
+    onClose()
   }
 
   return (
@@ -146,7 +133,7 @@ function AddEnemyCard({
           <button onClick={submit} disabled={submitting} className="flex-1 rounded bg-white py-2 font-body text-sm font-semibold text-neutral-950 disabled:opacity-50">
             {submitting ? 'Salvando...' : 'Salvar'}
           </button>
-          <button onClick={() => setOpen(false)} className="rounded border border-neutral-700 px-3 py-2 font-body text-sm text-neutral-400">Cancelar</button>
+          <button onClick={onClose} className="rounded border border-neutral-700 px-3 py-2 font-body text-sm text-neutral-400">Cancelar</button>
         </div>
       </div>
     </GlowCard>
@@ -220,9 +207,11 @@ function InstanceCard({
   )
 }
 
-export default function PainelInimigos() {
-  const { isMestre, loading: authLoading } = useAuth()
+/** 5.9: a seção de inimigos da página Fichas (cadastro e instâncias em jogo). */
+export function SecaoInimigos() {
   const navigate = useNavigate()
+  const [criando, setCriando] = useState(false)
+  const [carregado, setCarregado] = useState(false)
   const [enemies, setEnemies] = useState<EnemyRow[]>([])
   const [instances, setInstances] = useState<InstanceRow[]>([])
   const [instanceError, setInstanceError] = useState<string | null>(null)
@@ -236,16 +225,13 @@ export default function PainelInimigos() {
     ])
     setEnemies((enemyRows as EnemyRow[]) ?? [])
     setInstances((instanceRows as InstanceRow[]) ?? [])
+    setCarregado(true)
   }
 
   useEffect(() => {
-    if (!isMestre) return
-    load()
+    void load()
     supabase.from('elements').select('id, name').order('name').then(({ data }) => setElements(data ?? []))
-  }, [isMestre])
-
-  if (authLoading) return null
-  if (!isMestre) return <Navigate to="/player" replace />
+  }, [])
 
   async function addEnemy(enemy: { name: string; tier: EnemyTier; level: number; element_id: string | null }): Promise<string | null> {
     const { data, error } = await supabase.from('enemies').insert(enemy).select('id').single()
@@ -285,33 +271,19 @@ export default function PainelInimigos() {
   }
 
   return (
-    <div className="combat-page mx-auto max-w-4xl px-6 py-16">
-      <Voltar className="mb-4" />
-      <Reveal className="flex items-start justify-between">
-        <div>
-          <h1 className="font-title font-bold text-3xl">Inimigos</h1>
-          <p className="mt-2 font-body text-neutral-400">Fichas de inimigo e instâncias em jogo pra rastrear PV/PE durante o combate.</p>
+    <SecaoCabeca id="inimigos" total={carregado ? enemies.length : undefined} desc="Fichas de inimigo e instâncias em jogo para rastrear PV e PE."
+      acao={!criando && <button type="button" onClick={() => setCriando(true)} className={BOTAO_CRIAR}><Plus size={15} strokeWidth={2} /> Criar inimigo</button>}>
+      {criando && <div className="mb-4 max-w-md"><AddEnemyCard elements={elements} onAdd={addEnemy} onClose={() => setCriando(false)} /></div>}
+      {!carregado ? <FichasCarregando altura="h-[82px]" /> : enemies.length === 0 ? (
+        <p className="font-body text-sm text-neutral-500">Nenhum inimigo cadastrado ainda.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {enemies.map((enemy) => <EnemyCard key={enemy.id} enemy={enemy} />)}
         </div>
-      </Reveal>
+      )}
 
-      <Reveal delay={80} className="mt-6">
-        <AddEnemyCard elements={elements} onAdd={addEnemy} />
-      </Reveal>
-
-      <Reveal delay={100} className="mt-8">
-        <h2 className="font-title font-semibold text-xl text-neutral-100">Fichas</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {enemies.map((enemy) => (
-            <EnemyCard key={enemy.id} enemy={enemy} />
-          ))}
-
-        </div>
-      </Reveal>
-
-      <Reveal delay={160} className="mt-10">
-        <div className="flex items-center justify-between">
-          <h2 className="font-title font-semibold text-xl text-neutral-100">Instâncias em jogo</h2>
-        </div>
+      <div className="mt-8">
+        <h3 className="font-title text-lg font-semibold text-neutral-100">Instâncias em jogo</h3>
         {instanceError && <p role="alert" className="mt-3 text-red-300">{instanceError}</p>}
         {enemies.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -345,7 +317,7 @@ export default function PainelInimigos() {
             )
           })}
         </div>
-      </Reveal>
-    </div>
+      </div>
+    </SecaoCabeca>
   )
 }

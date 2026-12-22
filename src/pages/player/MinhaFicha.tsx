@@ -340,7 +340,7 @@ export default function MinhaFicha() {
   async function handleDeleteFicha() {
     const { error } = await supabase.rpc('delete_character_with_login', { p_character_id: character!.id })
     if (error) { setSaveError('Não foi possível excluir a ficha.'); return }
-    navigate(character!.user_id === null ? '/player/mestre/npcs' : '/player/mestre')
+    navigate(character!.user_id === null ? '/player/mestre/fichas#npcs' : '/player/mestre/fichas#elementalistas')
   }
 
   async function addAbility(value: AbilityInput) {
@@ -424,7 +424,7 @@ export default function MinhaFicha() {
 
       <Reveal trigger="mount" className="flex flex-wrap items-center justify-between gap-2">
         {canEdit ? (
-          <Voltar to={character.user_id === null ? '/player/mestre/npcs' : '/player/mestre/elementalistas'} />
+          <Voltar to={'/player/mestre/fichas#' + (character.user_id === null ? 'npcs' : character.user_id === session?.user.id ? 'minha-ficha' : 'elementalistas')} />
         ) : (
           <Voltar />
         )}

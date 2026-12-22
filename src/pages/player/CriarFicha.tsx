@@ -128,7 +128,7 @@ export default function CriarFicha({ mode = 'player' }: { mode?: 'player' | 'sel
 
   return (
     <div className="character-sheet mx-auto max-w-lg px-6 py-16">
-      <Voltar className="mb-4" to={mode === 'self' ? undefined : mode === 'npc' ? '/player/mestre/npcs' : '/player/mestre/elementalistas'} />
+      <Voltar className="mb-4" to={mode === 'self' ? undefined : mode === 'npc' ? '/player/mestre/fichas#npcs' : '/player/mestre/fichas#elementalistas'} />
       <Reveal trigger="mount">
         <h1 className="font-title font-bold text-3xl">{mode === 'self' ? 'Minha ficha' : mode === 'npc' ? 'Criar NPC' : 'Criar Ficha'}</h1>
         <p className="mt-2 font-body text-sm text-neutral-500">

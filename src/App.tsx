@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react'
 import { useLocation, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from '@/lib/AuthContext'
 import Navbar from '@/components/Navbar'
@@ -9,6 +9,7 @@ import { DiceFeedHost } from '@/components/DiceOverlay'
 import { IconGradientDefs } from '@/lib/iconGradients'
 import { RouteMeta } from '@/lib/seo'
 import MenuLiberado from '@/components/MenuLiberado'
+import ChegadaDestinos from '@/components/destinos/Chegada'
 import type { ChaveMenu } from '@/lib/menus'
 // Home fica no bundle inicial (primeira dobra); o resto entra por rota.
 import Home from '@/pages/Home'
@@ -23,6 +24,9 @@ const loadLogin = () => import('@/pages/Login')
 const loadPlayerHome = () => import('@/pages/player/PlayerHome')
 const loadMinhaFicha = () => import('@/pages/player/MinhaFicha')
 const loadVtt = () => import('@/pages/player/Vtt')
+// Destinos: guardada ao chegar, para abrir direto (sem nem um quadro de espera).
+let destinosPronto: ComponentType | null = null
+const loadDestinos = () => import('@/pages/player/Destinos').then((m) => { destinosPronto = m.default; return m })
 
 const Codex = lazy(loadCodex)
 const Livro = lazy(loadLivro)
@@ -33,15 +37,18 @@ const CriarFicha = lazy(() => import('@/pages/player/CriarFicha'))
 const PainelMestre = lazy(() => import('@/pages/player/PainelMestre'))
 const PainelJogador = lazy(() => import('@/pages/player/PainelJogador'))
 const LoresDoVerso = lazy(() => import('@/pages/player/LoresDoVerso'))
-const PainelElementalistas = lazy(() => import('@/pages/player/PainelElementalistas'))
-const PainelInimigos = lazy(() => import('@/pages/player/PainelInimigos'))
+const Fichas = lazy(() => import('@/pages/player/Fichas'))
 const FichaInimigo = lazy(() => import('@/pages/player/FichaInimigo'))
 const Vtt = lazy(loadVtt)
 const Metricas = lazy(() => import('@/pages/player/Metricas'))
-const CentralDados = lazy(() => import('@/pages/player/CentralDados'))
 const Cinematicas = lazy(() => import('@/pages/player/Cinematicas'))
 const MiniJogos = lazy(() => import('@/pages/player/MiniJogos'))
-const Destinos = lazy(() => import('@/pages/player/Destinos'))
+const DestinosLazy = lazy(loadDestinos)
+/** Já baixada: abre na hora. Ainda a caminho: a entrada "Carregando destinos". */
+function Destinos() {
+  const Pronta = destinosPronto
+  return Pronta ? <Pronta /> : <Suspense fallback={<ChegadaDestinos />}><DestinosLazy /></Suspense>
+}
 const Natal = lazy(() => import('@/pages/player/Natal'))
 const CinemaHost = lazy(() => import('@/components/cinema/CinemaHost'))
 const CombatEndHost = lazy(() => import('@/components/vtt/CombatEndHost'))
@@ -63,7 +70,8 @@ function RoutePrefetch() {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     if (conn?.saveData) return
     // Visitante: só o Login (Codex e Livro puxam o motion, que a Home evita de propósito).
-    const loaders = loggedIn ? [loadPlayerHome, loadMinhaFicha, loadVtt] : [loadLogin]
+    // 5.9: Destinos entra junto, para abrir sem "Carregando".
+    const loaders = loggedIn ? [loadPlayerHome, loadMinhaFicha, loadVtt, loadDestinos] : [loadLogin]
     const run = () => { for (const load of loaders) void load().catch(() => {}) }
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
     if (w.requestIdleCallback) {
@@ -107,25 +115,26 @@ export default function App() {
             <Route path="/player" element={guard(<PlayerHome />)} />
             <Route path="/player/painel" element={guard(<PainelJogador />)} />
             <Route path="/player/lores" element={menu('lores', <LoresDoVerso />)} />
-            <Route path="/player/cinematicas" element={guard(<Cinematicas />)} />
+            <Route path="/player/cinematicas" element={menu('cinematicas', <Cinematicas />)} />
             <Route path="/player/ficha" element={menu('ficha', <MinhaFicha />)} />
             <Route path="/player/ficha/criar" element={guard(<CriarFicha />)} />
             <Route path="/player/ficha/:id" element={guard(<MinhaFicha />)} />
             <Route path="/player/minha-ficha/criar" element={guard(<CriarFicha key="self" mode="self" />)} />
             <Route path="/player/mestre" element={guard(<PainelMestre />)} />
-            <Route path="/player/mestre/elementalistas" element={guard(<PainelElementalistas />)} />
-            <Route path="/player/mestre/npcs" element={guard(<PainelElementalistas key="npcs" npc />)} />
+            <Route path="/player/mestre/fichas" element={guard(<Fichas />)} />
+            <Route path="/player/mestre/elementalistas" element={<Navigate to="/player/mestre/fichas#elementalistas" replace />} />
+            <Route path="/player/mestre/npcs" element={<Navigate to="/player/mestre/fichas#npcs" replace />} />
             <Route path="/player/mestre/npcs/criar" element={guard(<CriarFicha key="npc" mode="npc" />)} />
-            <Route path="/player/mestre/inimigos" element={guard(<PainelInimigos />)} />
+            <Route path="/player/mestre/inimigos" element={<Navigate to="/player/mestre/fichas#inimigos" replace />} />
             <Route path="/player/mestre/inimigos/:id" element={guard(<FichaInimigo />)} />
-            <Route path="/player/mestre/dados" element={guard(<CentralDados />)} />
+            <Route path="/player/mestre/dados" element={<Navigate to="/player/mestre" replace />} />
             <Route path="/player/mestre/mapa" element={guard(<Destinos />)} />
             <Route path="/player/mestre/destinos-2" element={<Navigate to="/player/mestre/mapa" replace />} />
             <Route path="/player/navegador" element={menu('destinos', <Destinos />)} />
             <Route path="/player/mini-jogos" element={menu('mini-jogos', <MiniJogos />)} />
             <Route path="/player/metricas" element={menu('metricas', <Metricas />)} />
             <Route path="/player/natal" element={menu('natal', <Natal />)} />
-            <Route path="/player/vtt" element={menu('vtt', <Vtt />)} />
+            <Route path="/player/vtt" element={guard(<Vtt />)} />
             <Route path="/player/combate" element={<Navigate to="/player/vtt" replace />} />
           </Routes>
         </Suspense>

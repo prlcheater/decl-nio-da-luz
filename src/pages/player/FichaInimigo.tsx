@@ -133,7 +133,7 @@ export default function FichaInimigo() {
           {loadError ? 'Não deu pra carregar esse inimigo.' : 'Inimigo não encontrado.'}
         </p>
         {loadError && <p className="mt-2 font-body text-sm text-red-400">{loadError}</p>}
-        <Voltar to="/player/mestre/inimigos" className="mt-4">Inimigos</Voltar>
+        <Voltar to="/player/mestre/fichas#inimigos" className="mt-4">Inimigos</Voltar>
       </div>
     )
   }
@@ -174,7 +174,7 @@ export default function FichaInimigo() {
 
   async function handleDelete() {
     await supabase.from('enemies').delete().eq('id', enemy!.id)
-    navigate('/player/mestre/inimigos')
+    navigate('/player/mestre/fichas#inimigos')
   }
 
   async function instantiate() {
@@ -213,7 +213,7 @@ export default function FichaInimigo() {
       </svg>
 
       <Reveal className="flex items-center justify-between gap-4">
-        <Voltar to="/player/mestre/inimigos">Inimigos</Voltar>
+        <Voltar to="/player/mestre/fichas#inimigos">Inimigos</Voltar>
         {confirmingDelete ? (
           <div className="flex items-center gap-2">
             <span className="font-body text-xs text-neutral-400">Excluir de vez?</span>

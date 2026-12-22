@@ -67,29 +67,15 @@ export function subscribeLocalRolls(cb: Listener): () => void {
   return () => { local.delete(cb) }
 }
 
-/** Salva no banco, avisa a aba atual e transmite para os demais (o mestre confere). */
+/**
+ * Avisa a aba atual e transmite para quem está logado. 5.9: nada fica gravado
+ * (a Central de Dados saiu); a rolagem só passa pela tela de todos.
+ */
 export async function publishRoll(input: NewRoll): Promise<void> {
-  const { data } = await supabase.from('dice_rolls').insert({
-    user_id: input.user_id,
-    username: input.username,
-    character_id: input.character_id,
-    character_name: input.character_name,
-    enemy_id: input.enemy_id,
-    source: input.source,
-    kind: input.kind,
-    label: input.label,
-    difficulty: input.difficulty,
-    rolls: input.rolls,
-    kept: input.kept,
-    modifier: input.modifier,
-    total: input.total,
-    critico: input.critico,
-    falha_critica: input.falha_critica,
-  }).select().single()
-  const record: RollRecord = (data as RollRecord | null) ?? { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+  const record: RollRecord = { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }
   for (const cb of local) cb(record)
   // 3.1: teste de inimigo fica só com o mestre (não vai para a mesa).
-  if (record.source !== 'enemy') void broadcast(record)
+  if (record.source !== 'enemy') await broadcast(record)
 }
 
 async function broadcast(record: RollRecord) {
@@ -107,9 +93,4 @@ export function subscribeRemoteRolls(cb: Listener): () => void {
     remote.delete(cb)
     releaseIfIdle()
   }
-}
-
-/** Pede ao banco para remover o que passou de 2 dias (best-effort). */
-export async function purgeOldRolls(): Promise<void> {
-  await supabase.rpc('purge_old_dice_rolls')
 }

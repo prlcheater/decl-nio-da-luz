@@ -5,6 +5,9 @@ import { FADE_MUSICA, volumeNoFade } from '@/components/vtt/VttMusic'
 describe('menus visíveis', () => {
   it('o padrão é o site até a 5.7: só Destinos escondido', () => {
     expect(Object.entries(PADRAO).filter(([, v]) => !v).map(([k]) => k)).toEqual(['destinos'])
+    // 5.9: Cinemáticas tem chave e começa à mostra; a mesa de combate não tem chave.
+    expect(PADRAO.cinematicas).toBe(true)
+    expect('vtt' in PADRAO).toBe(false)
   })
   it('submenu some junto com o menu de cima', () => {
     expect(visivelPara({ ...PADRAO }, 'natal')).toBe(true)

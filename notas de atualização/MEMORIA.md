@@ -720,3 +720,12 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Combate, mestre: botões maiores e com fundo próprio, no computador e em tela cheia. "Assumir turno" e "Soltar controle" viraram botões cheios, assim como "Desistir" da reação; textos da barra de vez, da fila de reação e dos avisos subiram de tamanho. Em telas baixas (celular deitado) continuam compactos.
 - Música do combate: não toca mais sozinha. O mestre aperta "Iniciar música" no botão de música; todos recebem o aviso "A música vai começar" com acesso ao volume e ao mudo, e ela entra com fade de 4,5 s. "Parar música" ou encerrar o combate cortam na hora. Cada combate começa em silêncio (battle_sessions.music_started_at).
 - Sem o patch 46: menus como antes (Destinos escondido), chaves desativadas com aviso, e a música não inicia (o botão avisa).
+
+## Beta 5.9.0 (sem patch novo; usa o 46)
+
+- Menu do mestre reorganizado: Fichas, Destinos, Lores do Verso, Estatísticas, Cinemáticas e Mini Jogos (por último). Jogador: Minha ficha, Destinos, Lores, Estatísticas, Cinemáticas e Mini Jogos.
+- Fichas (/player/mestre/fichas): Minha ficha, Elementalistas, Personagens do Mundo e Inimigos numa página só, tudo aberto, com atalhos no topo. A ficha do mestre sai da lista de elementalistas e não tem botão de excluir. As rotas antigas (/player/mestre/elementalistas, /npcs, /inimigos) levam à seção certa; o Voltar das fichas também. A chave do bloco Fichas vale para a "Minha ficha" dos jogadores.
+- Cinemáticas ganhou chave (começa ligada) e entrou no menu dos jogadores. A mesa de combate perdeu a chave: sempre à mostra. A linha 'vtt' que ficou em menus_visiveis é ignorada.
+- Central de Dados removida (página, rota e menu). As rolagens da ficha seguem aparecendo na tela de todos os logados, mas nada é gravado: publishRoll só transmite. A tabela dice_rolls ficou no banco com as rolagens antigas (o site não lê nem grava mais nela).
+- Destinos baixa junto com as telas prováveis (ocioso, depois do login) e abre direto quando já está baixado. Com a rede lenta, entra "Carregando destinos" (planeta e órbita em CSS, aparece só depois de 250 ms).
+- Menu do mestre não vaza mais em celular de 320 px (bloco com chave não encolhia).

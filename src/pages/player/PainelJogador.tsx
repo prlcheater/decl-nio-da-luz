@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, BookOpenText, ChevronRight, Map as MapIcon, Gamepad2, Swords, UserRound } from 'lucide-react'
+import { BarChart3, BookOpenText, ChevronRight, Clapperboard, Map as MapIcon, Gamepad2, Swords, UserRound } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
@@ -7,12 +7,14 @@ import MenuTile, { type MenuItem } from '@/components/MenuTile'
 import { useMenus } from '@/lib/menus'
 import { Sair } from '@/components/Voltar'
 
+// 5.9: mesma ordem do menu do mestre; Mini Jogos por último.
 const ITEMS: MenuItem[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8', chave: 'ficha' },
-  { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas da mesa.', icon: BookOpenText, code: '02', color: '#fbbf24', chave: 'lores' },
-  { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '03', color: '#86efac', chave: 'metricas' },
-  { to: '/player/mini-jogos', label: 'Mini Jogos', desc: 'Partidas rápidas com a mesa.', icon: Gamepad2, code: '04', color: '#f87171', chave: 'mini-jogos' },
-  { to: '/player/navegador', label: 'Destinos', desc: 'Os mundos da jornada do Expresso.', icon: MapIcon, code: '05', color: '#67e8f9', chave: 'destinos' },
+  { to: '/player/navegador', label: 'Destinos', desc: 'Os mundos da jornada do Expresso.', icon: MapIcon, code: '02', color: '#67e8f9', chave: 'destinos' },
+  { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas da mesa.', icon: BookOpenText, code: '03', color: '#fbbf24', chave: 'lores' },
+  { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '04', color: '#86efac', chave: 'metricas' },
+  { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'As cenas que o mestre já revelou.', icon: Clapperboard, code: '05', color: '#c4b5fd', chave: 'cinematicas' },
+  { to: '/player/mini-jogos', label: 'Mini Jogos', desc: 'Partidas rápidas com a mesa.', icon: Gamepad2, code: '06', color: '#f87171', chave: 'mini-jogos' },
 ]
 
 // 3.3: menu do jogador (no estilo do console do mestre).
@@ -33,7 +35,7 @@ export default function PainelJogador() {
         <Sair onClick={signOut} />
       </Reveal>
 
-      {menus.visivel('vtt') && <Reveal trigger="mount" delay={60} className="mt-8">
+      <Reveal trigger="mount" delay={60} className="mt-8">
         <Link to="/player/vtt" className="vtt-launch group relative block overflow-hidden border border-violet-500/50 bg-neutral-950 px-6 py-7">
           <HudCorners color="#c4b5fd" />
           <span className="vtt-launch-scan" aria-hidden />
@@ -51,7 +53,7 @@ export default function PainelJogador() {
             </span>
           </div>
         </Link>
-      </Reveal>}
+      </Reveal>
 
       <Reveal trigger="mount" delay={120} className="mt-6 grid gap-3 sm:grid-cols-2">
         {ITEMS.filter((i) => !i.chave || menus.visivel(i.chave)).map((item, n) => <MenuTile key={item.to} item={{ ...item, code: String(n + 1).padStart(2, '0') }} />)}

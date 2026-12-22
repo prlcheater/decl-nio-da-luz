@@ -34,10 +34,12 @@ async function main() {
           if(method==='PATCH')Object.assign(state.characters.find(c=>'eq.'+c.id===url.searchParams.get('id')),body);
           result=method==='POST'?state.characters.slice(-1):state.characters.filter(c=>{
             for(const field of ['id','user_id','status']){
-              const filter=url.searchParams.get(field);
-              if(filter==='is.null' && c[field]!==null)return false;
-              if(filter==='not.is.null' && c[field]===null)return false;
-              if(filter?.startsWith('eq.') && 'eq.'+c[field]!==filter)return false;
+              for(const filter of url.searchParams.getAll(field)){
+                if(filter==='is.null' && c[field]!==null)return false;
+                if(filter==='not.is.null' && c[field]===null)return false;
+                if(filter.startsWith('eq.') && 'eq.'+c[field]!==filter)return false;
+                if(filter.startsWith('neq.') && 'neq.'+c[field]===filter)return false;
+              }
             }
             return true;
           });
@@ -52,14 +54,15 @@ async function main() {
       const page=await context.newPage(),errors=[];
       page.on('pageerror',error=>errors.push(error.message));
       await page.goto(base+'/player/mestre');
-      await page.getByRole('link',{name:/Minha ficha/}).waitFor();
+      await page.getByRole('link',{name:/Fichas/}).waitFor();
       for(const width of [320,390,768,1280]){
         await page.setViewportSize({width,height:844});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'master panel fits '+width);
       }
       await page.setViewportSize({width:390,height:844});
-      await page.getByRole('link',{name:/Minha ficha/}).click();
-      await page.getByRole('link',{name:'Criar minha ficha →'}).click();
+      // 5.9: Minha ficha, Elementalistas, NPCs e Inimigos ficam juntos em Fichas.
+      await page.getByRole('link',{name:/Fichas/}).click();
+      await page.getByRole('link',{name:/Criar minha ficha/}).click();
       assert.equal(await page.locator('#pin').count(),0);
       await page.locator('#name').fill(username+' viajante');
       await page.getByRole('button',{name:'Criar Ficha',exact:true}).click();
@@ -80,21 +83,24 @@ async function main() {
       await page.getByRole('heading',{name:'Mercadora orbital',exact:true}).waitFor();
       assert.equal(state.characters[1].user_id,null);
       assert.equal(state.characters[1].class_id,null);
-      await page.getByRole('link',{name:/← Personagens do Mundo/}).click();
-      await page.getByRole('link',{name:/Mercadora orbital/}).waitFor();
-      assert.equal(await page.getByRole('link',{name:username+' viajante',exact:true}).count(),0);
-      await page.goto(base+'/player/mestre/elementalistas');
-      await page.getByRole('link',{name:new RegExp(username+' viajante')}).waitFor();
-      assert.equal(await page.getByRole('link',{name:/Mercadora orbital/}).count(),0);
-      await page.goto(base+'/player/mestre/npcs');
-      await page.getByRole('button',{name:'Excluir ficha',exact:true}).click();
+      await page.getByRole('link',{name:'Voltar'}).click();
+      await page.waitForURL(/fichas#npcs/);
+      const npcs=page.locator('#npcs'),minha=page.locator('#minha-ficha'),elem=page.locator('#elementalistas');
+      await npcs.getByRole('link',{name:/Mercadora orbital/}).waitFor();
+      assert.equal(await npcs.getByRole('link',{name:new RegExp(username+' viajante')}).count(),0);
+      // A ficha do mestre fica na seção dela, não entre os elementalistas, e sem botão de excluir.
+      await minha.getByRole('link',{name:new RegExp(username+' viajante')}).waitFor();
+      assert.equal(await minha.getByRole('button',{name:'Excluir ficha'}).count(),0);
+      await elem.getByText('Nenhuma ficha cadastrada ainda.').waitFor();
+      assert.equal(await elem.getByRole('link',{name:/Mercadora orbital/}).count(),0);
+      await npcs.getByRole('button',{name:'Excluir ficha',exact:true}).click();
       state.failDelete=true;
       await page.getByRole('button',{name:'Sim',exact:true}).click();
       await page.getByRole('alert').waitFor();
       assert.equal(state.characters.length,2);
       state.failDelete=false;
       await page.getByRole('button',{name:'Sim',exact:true}).click();
-      await page.getByText('Nenhuma ficha cadastrada ainda.').waitFor();
+      await npcs.getByText('Nenhuma ficha cadastrada ainda.').waitFor();
       assert.equal(state.characters.length,1);
       // Existing accounts must not trigger signup or the former account-removal RPC.
       await page.goto(base+'/player/ficha/criar');
@@ -105,7 +111,7 @@ async function main() {
       assert.ok(state.writes.every(w=>!['signup','profiles','free_up_username_if_orphaned'].includes(w.table)));
       state.failList=true;
       await page.goto(base+'/player/mestre/npcs');
-      await page.getByRole('alert').waitFor();
+      await page.getByRole('alert').first().waitFor();
       state.failList=false;
       state.role='player';
       await page.goto(base+'/player/mestre/npcs/criar');
