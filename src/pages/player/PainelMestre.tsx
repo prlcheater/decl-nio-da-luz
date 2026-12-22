@@ -1,11 +1,12 @@
+import { useState, type CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { BarChart3, BookOpenText, ChevronRight, Clapperboard, Map as MapIcon, Gamepad2, Swords, Target, UserRound } from 'lucide-react'
+import { ArrowLeftRight, BarChart3, BookOpenText, Check, ChevronRight, Clapperboard, Map as MapIcon, Gamepad2, GripVertical, Swords, Target, UserRound } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import MenuTile, { type MenuItem } from '@/components/MenuTile'
 import { Sair } from '@/components/Voltar'
-import { useMenus } from '@/lib/menus'
+import { ordenar, trocar, useMenus, type ChaveMenu } from '@/lib/menus'
 
 // 5.9: Fichas junta Minha ficha, Elementalistas, NPCs e Inimigos. A chave dela mostra
 // "Minha ficha" aos jogadores. Mini Jogos fica por último.
@@ -22,6 +23,18 @@ const ROSTER: MenuItem[] = [
 export default function PainelMestre() {
   const { isMestre, profile, signOut } = useAuth()
   const menus = useMenus()
+  // 5.12: reorganizar. Toque num bloco e depois noutro para trocar os dois de lugar (ou arraste no computador).
+  const [arrumando, setArrumando] = useState(false)
+  const [escolhido, setEscolhido] = useState<ChaveMenu | null>(null)
+  const [arrastando, setArrastando] = useState<ChaveMenu | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const itens = ordenar(ROSTER, menus.ordem).map((item, n) => ({ ...item, code: String(n + 1).padStart(2, '0') }))
+  const trocarCom = async (a: ChaveMenu, b: ChaveMenu) => {
+    setEscolhido(null)
+    if (a === b) return
+    setErro(await menus.reordenar(trocar(menus.ordem, a, b)))
+  }
+  const tocar = (c: ChaveMenu) => { if (!escolhido) setEscolhido(c); else void trocarCom(escolhido, c) }
 
   if (!isMestre) return <Navigate to="/player" replace />
 
@@ -58,10 +71,38 @@ export default function PainelMestre() {
       </Reveal>
 
       <Reveal trigger="mount" delay={140} className="mt-8">
-        <p className="mb-3 font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Gestão</p>
-        <p className="mb-3 font-body text-xs text-neutral-500">{menus.online || !menus.carregado ? 'A chave no canto de cada bloco mostra ou esconde a área para os jogadores. Na de Fichas, vale para a "Minha ficha" deles.' : 'Para escolher o que os jogadores veem, rode o patch 46 no Supabase.'}</p>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-neutral-500">Gestão</p>
+          {menus.ordemOnline && (
+            <button type="button" onClick={() => { setArrumando((v) => !v); setEscolhido(null); setErro(null) }} aria-pressed={arrumando}
+              className={'flex min-h-9 items-center gap-1.5 border px-3 font-body text-xs transition-colors ' + (arrumando ? 'border-violet-400 bg-violet-500/20 text-white' : 'border-neutral-800 text-neutral-400 hover:text-white')}>
+              {arrumando ? <><Check size={14} /> Pronto</> : <><ArrowLeftRight size={14} /> Reorganizar</>}
+            </button>
+          )}
+        </div>
+        <p className="mb-3 font-body text-xs text-neutral-500" role="status">
+          {erro ? 'Não salvou a ordem: ' + erro
+            : arrumando ? (escolhido ? 'Agora toque no bloco que vai trocar de lugar com ' + itens.find((i) => i.chave === escolhido)?.label + '.' : 'Toque num bloco e depois noutro para trocar os dois de lugar (no computador, pode arrastar). Os jogadores veem na mesma ordem.')
+            : menus.online || !menus.carregado ? 'A chave no canto de cada bloco mostra ou esconde a área para os jogadores. Na de Fichas, vale para a "Minha ficha" deles.' : 'Para escolher o que os jogadores veem, rode o patch 46 no Supabase.'}
+        </p>
         <div className="grid gap-3 sm:grid-cols-2">
-          {ROSTER.map((item) => <MenuTile key={item.to} item={item} mestre />)}
+          {itens.map((item) => !arrumando || !item.chave ? <MenuTile key={item.to} item={item} mestre /> : (
+            <button key={item.to} type="button" draggable onClick={() => tocar(item.chave!)} aria-pressed={escolhido === item.chave}
+              onDragStart={(e) => { setArrastando(item.chave!); e.dataTransfer.effectAllowed = 'move' }}
+              onDragEnd={() => setArrastando(null)} onDragOver={(e) => { if (arrastando) e.preventDefault() }}
+              onDrop={(e) => { e.preventDefault(); if (arrastando) void trocarCom(arrastando, item.chave!); setArrastando(null) }}
+              className={'hud-tile relative flex min-w-0 cursor-grab items-center gap-4 border bg-neutral-900/90 px-4 py-4 text-left transition-[opacity,border-color] duration-200 active:cursor-grabbing ' +
+                (escolhido === item.chave ? 'border-violet-400' : 'border-dashed border-neutral-700') + (arrastando === item.chave ? ' opacity-40' : '')}
+              style={{ '--glow': item.color } as CSSProperties}>
+              <span className="font-mono text-[12px] tracking-widest text-neutral-400">{item.code}</span>
+              <item.icon size={22} strokeWidth={1.5} style={{ color: item.color }} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-title font-semibold text-neutral-100">{item.label}</span>
+                <span className="block truncate font-body text-xs text-neutral-500">{escolhido === item.chave ? 'Escolhido: toque em outro' : item.desc}</span>
+              </span>
+              <GripVertical size={18} className="shrink-0 text-neutral-500" aria-hidden />
+            </button>
+          ))}
         </div>
       </Reveal>
     </div>

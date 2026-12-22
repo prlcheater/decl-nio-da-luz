@@ -54,6 +54,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 46 | `46_beta-5.8-menus-e-musica.sql` | Menus que os jogadores veem (`menus_visiveis`) e música do combate iniciada pelo mestre (`battle_sessions.music_started_at`) — Beta 5.8 | Reaplicável. Não desfaz a escolha do mestre |
 | 47 | `47_beta-5.10-reacoes-curas-e-objetivos.sql` | Conserta a fila de reação (`combat_reaction_head`), cura pelo tier e nível da habilidade, buff e debuff de habilidade que somam e Objetivos (`objetivos`) — Beta 5.10 | Reaplicável. Não apaga objetivos |
 | 48 | `48_beta-5.11-escudos-e-reacao-da-equipe.sql` | Escudo de inimigo elemental ou de energia (`enemies.shield_*`, `enemy_instances.shield_current`) e reação por equipe (metade do lado por rodada, descanso de uma rodada, 5% da energia) — Beta 5.11 | Reaplicável. Não mexe no escudo já configurado |
+| 49 | `49_beta-5.12-ordem-dos-menus.sql` | Ordem dos blocos do menu escolhida pelo mestre (`menus_visiveis.ordem`), a mesma para os jogadores — Beta 5.12 | Reaplicável. Não mexe na ordem já escolhida |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

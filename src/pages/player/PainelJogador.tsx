@@ -4,10 +4,10 @@ import { useAuth } from '@/lib/AuthContext'
 import Reveal from '@/components/Reveal'
 import HudCorners from '@/components/HudCorners'
 import MenuTile, { type MenuItem } from '@/components/MenuTile'
-import { useMenus } from '@/lib/menus'
+import { ordenar, useMenus } from '@/lib/menus'
 import { Sair } from '@/components/Voltar'
 
-// 5.9: mesma ordem do menu do mestre; Mini Jogos por último.
+// 5.12: na ordem que o mestre escolheu (esta é a padrão).
 const ITEMS: MenuItem[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8', chave: 'ficha' },
   { to: '/player/navegador', label: 'Destinos', desc: 'Os mundos da jornada do Expresso.', icon: MapIcon, code: '02', color: '#67e8f9', chave: 'destinos' },
@@ -57,7 +57,7 @@ export default function PainelJogador() {
       </Reveal>
 
       <Reveal trigger="mount" delay={120} className="mt-6 grid gap-3 sm:grid-cols-2">
-        {ITEMS.filter((i) => !i.chave || menus.visivel(i.chave)).map((item, n) => <MenuTile key={item.to} item={{ ...item, code: String(n + 1).padStart(2, '0') }} />)}
+        {ordenar(ITEMS, menus.ordem).filter((i) => !i.chave || menus.visivel(i.chave)).map((item, n) => <MenuTile key={item.to} item={{ ...item, code: String(n + 1).padStart(2, '0') }} />)}
       </Reveal>
     </div>
   )

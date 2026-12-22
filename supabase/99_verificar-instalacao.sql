@@ -204,6 +204,9 @@ with checks (ord, item, ok) as (
          and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'battle_reactions' and column_name = 'bonus')
          and exists (select 1 from pg_proc where proname = 'combat_use_ability' and prosrc like '%combat.elemento%')
          and exists (select 1 from pg_proc where proname = 'combat_damage_core' and prosrc like '%shield_current%')
+  union all
+  select 49, '5.12 · Ordem dos menus',
+         exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'menus_visiveis' and column_name = 'ordem')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

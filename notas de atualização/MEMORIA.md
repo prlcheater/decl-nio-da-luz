@@ -730,6 +730,12 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Destinos baixa junto com as telas prováveis (ocioso, depois do login) e abre direto quando já está baixado. Com a rede lenta, entra "Carregando destinos" (planeta e órbita em CSS, aparece só depois de 250 ms).
 - Menu do mestre não vaza mais em celular de 320 px (bloco com chave não encolhia).
 
+## Beta 5.12.0 (rodar supabase/49_beta-5.12-ordem-dos-menus.sql)
+
+- Área do Mestre: botão "Reorganizar" na Gestão. Toque num bloco e depois noutro para trocar os dois de lugar (no computador também dá para arrastar). A numeração (01, 02…) segue a posição e a ordem fica gravada em menus_visiveis.ordem.
+- Área do Player: os blocos aparecem na mesma ordem que o mestre escolheu (renumerados entre os que estão à mostra). Muda na hora, pelo Realtime.
+- Sem o patch 49, o botão não aparece e vale a ordem padrão de antes.
+
 ## Beta 5.11.0 (rodar supabase/48_beta-5.11-escudos-e-reacao-da-equipe.sql; antes o 47, se ainda não rodou)
 
 - Escudo de inimigo (como a Resistência do Star Rail), definido na ficha do inimigo: Nenhum, Elemental ou Energia, com o valor (sugestão: 30% da vida; de 1 a 3x a vida).
