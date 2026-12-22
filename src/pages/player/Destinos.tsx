@@ -1,8 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Navigate } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { useAuth } from '@/lib/AuthContext'
-import { NAVEGADOR_ABERTO } from '@/lib/setores'
 import { abrirCeu, type Astro, type Ceu, type Lugar } from '@/components/destinos/ceu'
 import Voltar from '@/components/Voltar'
 
@@ -200,6 +198,5 @@ export default function Destinos() {
   const abrir = useCallback(() => setTerra(true), [])
   const voltar = useCallback(() => setTerra(false), [])
   if (loading) return null
-  if (!isMestre && !NAVEGADOR_ABERTO) return <Navigate to="/player/painel" replace />
   return terra ? <Suspense fallback={<div className="d2-fundo fixed inset-0 z-[90]" />}><TerraMap onBack={voltar} isMestre={isMestre} /></Suspense> : <Ceus aoAbrir={abrir} sair={isMestre ? '/player/mestre' : '/player/painel'} />
 }

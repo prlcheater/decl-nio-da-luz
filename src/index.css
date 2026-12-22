@@ -359,3 +359,11 @@ h6 {
 .natal-sino { animation: natal-sino .6s ease-in-out infinite alternate; }
 @keyframes natal-sino { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
 @media (prefers-reduced-motion: reduce) { .natal-sino { animation: none; } }
+
+/* 5.8: chave dos menus do mestre, com um pulo de mola. */
+.menu-chave-bola { transition: transform 420ms cubic-bezier(0.34, 1.8, 0.5, 1); }
+@media (prefers-reduced-motion: reduce) { .menu-chave-bola { transition: none; } }
+
+/* 5.8: aviso de que a música vai começar. */
+.vtt-musica-aviso { animation: vtt-musica-aviso 7s ease-out both; }
+@keyframes vtt-musica-aviso { 0% { opacity: 0; transform: translateY(-6px); } 6%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }

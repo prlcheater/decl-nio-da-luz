@@ -1206,9 +1206,9 @@ export default function Vtt() {
               const mine = turnOwner ? ownsTurn : id === headId && (masterView ? id === masterHead : mySharing && id === myParticipant?.id)
               const on = mine && id === actingId
               return (
-                <li key={id} className={'flex min-w-0 items-center rounded-[3px] border font-body text-xs ' + (on ? 'border-amber-300 bg-amber-300 text-neutral-950' : (turnOwner ? 'border-violet-400/60 text-violet-100 ' : 'border-amber-400/40 text-amber-100 ') + hud)}>
+                <li key={id} className={'flex min-w-0 items-center rounded-[3px] border font-body text-sm short:text-xs ' + (on ? 'border-amber-300 bg-amber-300 text-neutral-950' : (turnOwner ? 'border-violet-400/60 text-violet-100 ' : 'border-amber-400/40 text-amber-100 ') + hud)}>
                   <button onClick={() => pickActor(id)} disabled={!masterView || !mine} aria-pressed={on} title={turnOwner ? 'Dono da vez' : id === headId ? 'Reagindo agora' : 'Na fila de reação'}
-                    className={'flex min-h-7 min-w-0 items-center gap-1.5 px-2 ' + (masterView && mine ? 'pointer-events-auto' : '')}>
+                    className={'flex min-h-9 min-w-0 items-center gap-1.5 px-2.5 short:min-h-7 short:px-2 ' + (masterView && mine ? 'pointer-events-auto' : '')}>
                     {!turnOwner && (id === headId ? <BoltIcon size={13} className="shrink-0" /> : <span className="tabular-nums">{i}º</span>)}
                     <span className="max-w-32 truncate">{nameOfP(id)}</span>
                   </button>
@@ -1218,7 +1218,7 @@ export default function Vtt() {
           </ol>
         )}
         {notice && (
-          <p role="status" className={'pointer-events-none absolute left-1/2 z-30 max-w-[60%] -translate-x-1/2 rounded-full px-3 py-1 text-center font-body text-xs text-amber-200 ' + (reactions.queue.length ? 'top-24 short:top-20 ' : 'top-14 short:top-11 ') + hud}>{notice}</p>
+          <p role="status" className={'pointer-events-none absolute left-1/2 z-30 max-w-[60%] -translate-x-1/2 rounded-full px-4 py-1.5 text-center font-body text-sm text-amber-200 short:px-3 short:py-1 short:text-xs ' + (reactions.queue.length ? 'top-24 short:top-20 ' : 'top-14 short:top-11 ') + hud}>{notice}</p>
         )}
 
         {/* Direita do topo: controles e inimigos. */}
@@ -1226,19 +1226,19 @@ export default function Vtt() {
           <div className="mb-1 flex flex-wrap items-center justify-end gap-1.5">
           {isMestre && myParticipant && (
             <button onClick={switchMode} title={masterView ? 'Ver a mesa como jogador' : 'Voltar aos controles de mestre'}
-              className={'pointer-events-auto h-9 max-w-56 truncate rounded-full border border-violet-400/60 px-3 font-body text-xs text-violet-100 transition-colors hover:text-white short:h-8 short:max-w-44 ' + hud}>
+              className={'pointer-events-auto h-10 max-w-60 truncate rounded-full border border-violet-400/70 px-4 font-body text-sm font-semibold text-violet-100 transition-colors hover:text-white short:h-8 short:max-w-44 short:px-3 short:text-xs ' + hud}>
               Jogar como {masterView ? charactersById[myParticipant.character_id ?? '']?.name ?? myParticipant.name : 'Mestre'}
             </button>
           )}
           {masterView && (
-            <button onClick={endBattle} disabled={busy} className={'pointer-events-auto h-9 whitespace-nowrap rounded-full border border-red-500/60 px-3 font-body text-xs text-red-300 transition-colors hover:text-white disabled:opacity-50 short:h-8 ' + hud}>Encerrar combate</button>
+            <button onClick={endBattle} disabled={busy} className={'pointer-events-auto h-10 whitespace-nowrap rounded-full border border-red-500/70 px-4 font-body text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15 hover:text-white disabled:opacity-50 short:h-8 short:px-3 short:text-xs ' + hud}>Encerrar combate</button>
           )}
           <div className={'pointer-events-auto flex items-center rounded-full border border-neutral-800 ' + hud}>
-            <VttMusic isMaster={masterView} hud={hud} />
-            <button onClick={toggleFullscreen} title="Tela cheia (F11)" aria-label="Tela cheia" className="rounded-full p-2 text-neutral-300 transition-colors hover:text-white short:p-1.5">
-              {isFull ? <Minimize size={15} /> : <Maximize size={15} />}
+            <VttMusic isMaster={masterView} hud={hud} battleId={battle.id} startedAt={battle.music_started_at ?? null} onChange={(v) => patchBattle({ music_started_at: v })} />
+            <button onClick={toggleFullscreen} title={isFull ? 'Sair da tela cheia' : 'Tela cheia (F11)'} aria-label={isFull ? 'Sair da tela cheia' : 'Tela cheia'} className="rounded-full p-2.5 text-neutral-300 transition-colors hover:text-white short:p-1.5">
+              {isFull ? <Minimize size={17} /> : <Maximize size={17} />}
             </button>
-            <Link to={masterView ? '/player/mestre' : '/player/painel'} aria-label="Sair da mesa" title="Sair da mesa" className="rounded-full p-2 text-neutral-400 transition-colors hover:text-white short:p-1.5"><ArrowLeft size={15} /></Link>
+            <Link to={masterView ? '/player/mestre' : '/player/painel'} aria-label="Sair da mesa" title="Sair da mesa" className="rounded-full p-2.5 text-neutral-400 transition-colors hover:text-white short:p-1.5"><ArrowLeft size={17} /></Link>
           </div>
           </div>
           {/* Cards dos inimigos: vida, partículas, marcas e (para quem pode ver) efeitos. Rola se forem muitos. */}
@@ -1368,7 +1368,7 @@ export default function Vtt() {
               <div className={'pointer-events-auto flex max-h-56 flex-col items-stretch gap-1 overflow-y-auto rounded-xl border border-amber-400/40 p-1.5 ' + hud}>
                 {reactableEnemies.length
                   ? reactableEnemies.map((p) => (
-                    <button key={p.id} onClick={() => void doReact(p.id)} className="rounded-lg px-3 py-1.5 text-left font-body text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white short:py-1">{p.name}{reactions.total(p.id) > 1 && ` ${reactions.left(p.id)}/${reactions.total(p.id)}`}</button>
+                    <button key={p.id} onClick={() => void doReact(p.id)} className="min-h-9 rounded-lg px-3 py-1.5 text-left font-body text-sm text-neutral-300 short:min-h-0 short:text-xs transition-colors hover:bg-neutral-800 hover:text-white short:py-1">{p.name}{reactions.total(p.id) > 1 && ` ${reactions.left(p.id)}/${reactions.total(p.id)}`}</button>
                   ))
                   : <p className="px-3 py-1.5 font-body text-xs text-neutral-500">Todos já reagiram nesta rodada</p>}
               </div>
@@ -1413,30 +1413,30 @@ export default function Vtt() {
               )}
             </div>
             {reactorId
-              ? <p className={'flex items-center gap-2 rounded-full border border-amber-400/50 px-3 py-1 font-body text-[11px] text-amber-200 ' + hud}>
+              ? <p className={'flex items-center gap-3 rounded-full border border-amber-400/50 py-1 pl-4 pr-1 font-body text-sm text-amber-200 short:gap-2 short:pl-3 short:text-xs ' + hud}>
                   {myQueuePos > 0
                     ? `Você é o ${myQueuePos + 1}º na fila · ${nameOfP(headId ?? '')} age primeiro${actorStuck ? '' : ' · já pode mover'}`
                     : (masterView ? actingParticipant?.name + ' reagindo' : 'Reagindo') + ': ' + (actorLock === 'acao' ? 'incapacitado' : '1 ação (básico ou habilidade)' + (actorStuck ? '' : ' · pode mover'))}
-                  <button onClick={() => void endReaction(reactorId)} className="pointer-events-auto min-h-7 text-white underline underline-offset-2">Desistir</button>
+                  <button onClick={() => void endReaction(reactorId)} className="pointer-events-auto h-9 rounded-full border border-amber-300/70 px-4 font-semibold text-white transition-colors hover:bg-amber-400/20 short:h-7 short:px-3">Desistir</button>
                 </p>
               : currentIsPlayers
-              ? <p className={'flex items-center gap-2 rounded-full border px-3 py-1 font-body text-[11px] ' + hud + ' ' + (assumed ? 'border-violet-400/60 text-violet-200' : 'border-neutral-800 text-neutral-300')}>
+              ? <p className={'flex items-center gap-3 rounded-full border py-1 pl-4 pr-1 font-body text-sm short:gap-2 short:pl-3 short:text-xs ' + hud + ' ' + (assumed ? 'border-violet-400/60 text-violet-200' : 'border-neutral-800 text-neutral-300')}>
                   {assumed ? 'Controlando ' : 'Assistindo · ' + (summonPhase ? 'invocações de ' : 'vez de ')}{currentParticipant?.name}{currentId && isOffline(currentId) ? ' (fora da mesa)' : ''}
                   {assumed && actorLock ? (actorLock === 'acao' ? ' · incapacitado' : ' · silenciado') : ''}
                   {currentId === myParticipant?.id
-                    ? <button onClick={switchMode} className="pointer-events-auto min-h-7 text-white underline underline-offset-2">Jogar como {currentParticipant?.name}</button>
-                    : <button onClick={toggleAssume} className="pointer-events-auto min-h-7 text-white underline underline-offset-2">{assumed ? 'Soltar' : 'Assumir turno'}</button>}
+                    ? <button onClick={switchMode} className="pointer-events-auto h-9 rounded-full bg-violet-500 px-4 font-semibold text-white transition-colors hover:bg-violet-400 short:h-7 short:px-3">Jogar como {currentParticipant?.name}</button>
+                    : <button onClick={toggleAssume} className={'pointer-events-auto h-9 rounded-full px-4 font-semibold transition-colors short:h-7 short:px-3 ' + (assumed ? 'border border-violet-300/70 text-white hover:bg-violet-500/20' : 'bg-violet-500 text-white hover:bg-violet-400')}>{assumed ? 'Soltar controle' : 'Assumir turno'}</button>}
                 </p>
               : summonPhase
-              ? <p className="rounded-full border border-violet-400/50 bg-neutral-950/80 px-3 py-1 font-body text-[11px] text-violet-200">Turno das invocações de {nameOfP(summonPhase)}{canAct ? ' · toque num alvo para atacar' : ''}</p>
+              ? <p className="rounded-full border border-violet-400/50 bg-neutral-950/80 px-4 py-1.5 font-body text-sm text-violet-200 short:px-3 short:py-1 short:text-xs">Turno das invocações de {nameOfP(summonPhase)}{canAct ? ' · toque num alvo para atacar' : ''}</p>
               : !canAct
-              ? <p className={'rounded-full border border-neutral-800 px-3 py-1.5 font-body text-xs text-neutral-400 ' + hud}>
+              ? <p className={'rounded-full border border-neutral-800 px-4 py-1.5 font-body text-sm text-neutral-400 short:px-3 short:text-xs ' + hud}>
                   Vez de <span className="text-neutral-200">{currentParticipant?.name ?? '-'}</span>{currentId && isOffline(currentId) ? ' (fora da mesa)' : ''}
                 </p>
               : masterView && currentId && isOffline(currentId)
-              ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-amber-300">{currentParticipant?.name} está fora da mesa: passe o turno</p>
+              ? <p className="rounded-full border border-amber-400/50 bg-neutral-950/80 px-4 py-1.5 font-body text-sm text-amber-300 short:px-3 short:py-1 short:text-xs">{currentParticipant?.name} está fora da mesa: passe o turno</p>
               : actorLock || actorStuck
-              ? <p className="rounded-full bg-neutral-950/80 px-2 py-0.5 font-body text-[11px] text-pink-300">{actorLock === 'acao' ? 'Incapacitado: não age nem se move' : actorLock === 'habilidade' ? 'Silenciado: só ataque básico' : 'Preso: age, mas não se move'}</p>
+              ? <p className="rounded-full border border-pink-400/50 bg-neutral-950/80 px-4 py-1.5 font-body text-sm text-pink-300 short:px-3 short:py-1 short:text-xs">{actorLock === 'acao' ? 'Incapacitado: não age nem se move' : actorLock === 'habilidade' ? 'Silenciado: só ataque básico' : 'Preso: age, mas não se move'}</p>
               : !masterView && <p className="rounded-full bg-neutral-950/70 px-2 py-0.5 font-body text-[11px] text-neutral-400 short:hidden">Toque num alvo para agir · até 5 ações</p>}
           </div>
         )}

@@ -8,6 +8,8 @@ import ErrorBoundary from '@/components/ErrorBoundary'
 import { DiceFeedHost } from '@/components/DiceOverlay'
 import { IconGradientDefs } from '@/lib/iconGradients'
 import { RouteMeta } from '@/lib/seo'
+import MenuLiberado from '@/components/MenuLiberado'
+import type { ChaveMenu } from '@/lib/menus'
 // Home fica no bundle inicial (primeira dobra); o resto entra por rota.
 import Home from '@/pages/Home'
 
@@ -45,6 +47,8 @@ const CinemaHost = lazy(() => import('@/components/cinema/CinemaHost'))
 const CombatEndHost = lazy(() => import('@/components/vtt/CombatEndHost'))
 
 const guard = (node: ReactNode) => <ProtectedRoute>{node}</ProtectedRoute>
+/** Página que o mestre pode esconder dos jogadores (5.8). */
+const menu = (chave: ChaveMenu, node: ReactNode) => guard(<MenuLiberado chave={chave}>{node}</MenuLiberado>)
 
 /**
  * Navegação sem "Carregando…": com o navegador ocioso, baixa as telas mais
@@ -102,9 +106,9 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/player" element={guard(<PlayerHome />)} />
             <Route path="/player/painel" element={guard(<PainelJogador />)} />
-            <Route path="/player/lores" element={guard(<LoresDoVerso />)} />
+            <Route path="/player/lores" element={menu('lores', <LoresDoVerso />)} />
             <Route path="/player/cinematicas" element={guard(<Cinematicas />)} />
-            <Route path="/player/ficha" element={guard(<MinhaFicha />)} />
+            <Route path="/player/ficha" element={menu('ficha', <MinhaFicha />)} />
             <Route path="/player/ficha/criar" element={guard(<CriarFicha />)} />
             <Route path="/player/ficha/:id" element={guard(<MinhaFicha />)} />
             <Route path="/player/minha-ficha/criar" element={guard(<CriarFicha key="self" mode="self" />)} />
@@ -117,11 +121,11 @@ export default function App() {
             <Route path="/player/mestre/dados" element={guard(<CentralDados />)} />
             <Route path="/player/mestre/mapa" element={guard(<Destinos />)} />
             <Route path="/player/mestre/destinos-2" element={<Navigate to="/player/mestre/mapa" replace />} />
-            <Route path="/player/navegador" element={guard(<Destinos />)} />
-            <Route path="/player/mini-jogos" element={guard(<MiniJogos />)} />
-            <Route path="/player/metricas" element={guard(<Metricas />)} />
-            <Route path="/player/natal" element={guard(<Natal />)} />
-            <Route path="/player/vtt" element={guard(<Vtt />)} />
+            <Route path="/player/navegador" element={menu('destinos', <Destinos />)} />
+            <Route path="/player/mini-jogos" element={menu('mini-jogos', <MiniJogos />)} />
+            <Route path="/player/metricas" element={menu('metricas', <Metricas />)} />
+            <Route path="/player/natal" element={menu('natal', <Natal />)} />
+            <Route path="/player/vtt" element={menu('vtt', <Vtt />)} />
             <Route path="/player/combate" element={<Navigate to="/player/vtt" replace />} />
           </Routes>
         </Suspense>

@@ -189,6 +189,10 @@ with checks (ord, item, ok) as (
          to_regclass('public.natal_jogos') is not null and to_regclass('public.natal_estados') is not null
          and exists (select 1 from pg_proc where proname = 'natal_comecar')
          and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'natal_jogos')
+  union all
+  select 46, '5.8 · Menus visíveis e música iniciada pelo mestre',
+         to_regclass('public.menus_visiveis') is not null
+         and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'battle_sessions' and column_name = 'music_started_at')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

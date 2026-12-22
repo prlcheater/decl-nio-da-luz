@@ -712,3 +712,11 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 5.7.1 (sem SQL novo)
 
 - Ficha com cor própria (hoje só o Veigas, em src/lib/sheetColors.ts): os ícones das habilidades usam o gradiente dela, e não o do elemento. GameIcon ganhou a opção `cores`.
+
+## Beta 5.8.0 (rodar supabase/46_beta-5.8-menus-e-musica.sql)
+
+- Chave no canto de cima à direita dos blocos do mestre: ligada, os jogadores veem; desligada, o bloco some do menu deles e a página não abre nem pelo link. Vale para Mesa de combate, Minha ficha, Lores do Verso, Destinos, Estatísticas, Mini Jogos e, dentro de Mini Jogos, o Declínio do Natal (submenu some junto com o menu de cima). Blocos sem chave são só do mestre. Fica gravado em menus_visiveis; o menu dos jogadores muda na hora.
+- Menu novo para os jogadores: acrescentar a chave em PADRAO (src/lib/menus.ts), no patch e na rota (menu(...) em App.tsx). Sai a constante NAVEGADOR_ABERTO: Destinos agora é ligado pela chave.
+- Combate, mestre: botões maiores e com fundo próprio, no computador e em tela cheia. "Assumir turno" e "Soltar controle" viraram botões cheios, assim como "Desistir" da reação; textos da barra de vez, da fila de reação e dos avisos subiram de tamanho. Em telas baixas (celular deitado) continuam compactos.
+- Música do combate: não toca mais sozinha. O mestre aperta "Iniciar música" no botão de música; todos recebem o aviso "A música vai começar" com acesso ao volume e ao mudo, e ela entra com fade de 4,5 s. "Parar música" ou encerrar o combate cortam na hora. Cada combate começa em silêncio (battle_sessions.music_started_at).
+- Sem o patch 46: menus como antes (Destinos escondido), chaves desativadas com aviso, e a música não inicia (o botão avisa).

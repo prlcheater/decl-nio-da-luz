@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Music, Trash2, Upload, Volume2, VolumeX } from 'lucide-react'
+import { Music, Play, Square, Trash2, Upload, Volume2, VolumeX } from 'lucide-react'
 import HudCorners from '@/components/HudCorners'
 import { supabase } from '@/lib/supabase'
 
 // 3.1: trilha do combate. Toca só no VTT, em ordem aleatória e igual para todos
 // sem servidor de áudio: cada aparelho calcula pela hora qual faixa e qual ponto
 // tocar (embaralhada a cada volta completa da lista). Volume e mudo são de cada um.
+// 5.8: só toca depois que o mestre inicia (a conta começa ali), sempre entrando com
+// fade de 4,5 s; para na hora quando o mestre para ou o combate acaba.
 
 type Track = { id: string; name: string; path: string; url: string; duration_s: number }
 
 const VOL_KEY = 'dl-musica-volume'
 const MUTE_KEY = 'dl-musica-mudo'
 const BUCKET = 'trilhas'
+/** Entrada suave da música, em ms. */
+export const FADE_MUSICA = 4500
+/** Volume do fade: 0 no início, o volume escolhido depois de FADE_MUSICA. */
+export const volumeNoFade = (volume: number, ms: number) => volume * Math.max(0, Math.min(1, ms / FADE_MUSICA))
 
 /** Gerador pseudoaleatório com semente (mesmo resultado em todos os aparelhos). */
 function seeded(seed: number) {
@@ -57,7 +63,13 @@ function audioDuration(file: File): Promise<number> {
   })
 }
 
-export default function VttMusic({ isMaster, hud }: { isMaster: boolean; hud: string }) {
+export default function VttMusic({ isMaster, battleId, startedAt, onChange }: {
+  isMaster: boolean; hud: string; battleId: string
+  /** Hora em que o mestre iniciou; null = ainda não. */
+  startedAt: string | null
+  /** Mudança feita aqui pelo mestre, para a tela dele não esperar o Realtime. */
+  onChange: (startedAt: string | null) => void
+}) {
   const [tracks, setTracks] = useState<Track[]>([])
   const [open, setOpen] = useState(false)
   const [volume, setVolume] = useState(() => Number(localStorage.getItem(VOL_KEY) ?? '0.4'))
@@ -66,6 +78,13 @@ export default function VttMusic({ isMaster, hud }: { isMaster: boolean; hud: st
   const [current, setCurrent] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const audio = useRef<HTMLAudioElement | null>(null)
+  /** Quando este aparelho começou a tocar, para o fade. */
+  const fadeFrom = useRef<number | null>(null)
+  const vol = useRef({ volume, muted })
+  vol.current = { volume, muted }
+  const [aviso, setAviso] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const inicio = startedAt ? Date.parse(startedAt) : null
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('battle_music_tracks').select('id, name, path, url, duration_s')
@@ -76,15 +95,36 @@ export default function VttMusic({ isMaster, hud }: { isMaster: boolean; hud: st
   useEffect(() => {
     localStorage.setItem(VOL_KEY, String(volume))
     localStorage.setItem(MUTE_KEY, muted ? '1' : '0')
-    if (audio.current) { audio.current.volume = volume; audio.current.muted = muted }
+    if (audio.current) { audio.current.muted = muted; if (fadeFrom.current === null || performance.now() - fadeFrom.current >= FADE_MUSICA) audio.current.volume = volume }
   }, [volume, muted])
+
+  // Mestre iniciou: avisa todo mundo onde fica o volume.
+  useEffect(() => {
+    if (!inicio || Date.now() - inicio > 20000) return
+    setAviso(true)
+    const t = setTimeout(() => setAviso(false), 7000)
+    return () => clearTimeout(t)
+  }, [inicio])
+
+  /** Sobe o volume de 0 até o escolhido em FADE_MUSICA (no iPhone o volume é do sistema). */
+  const fade = useCallback(() => {
+    fadeFrom.current = performance.now()
+    const passo = () => {
+      const el = audio.current, de = fadeFrom.current
+      if (!el || de === null) return
+      const ms = performance.now() - de
+      el.volume = volumeNoFade(vol.current.volume, ms)
+      if (ms < FADE_MUSICA) requestAnimationFrame(passo)
+    }
+    passo()
+  }, [])
 
   // A cada segundo: confere a faixa certa e corrige se escorregou mais de 2,5 s.
   const sync = useCallback(() => {
     const el = audio.current
-    const now = musicNow(tracks, Date.now())
+    const now = inicio === null ? null : musicNow(tracks, Math.max(0, Date.now() - inicio))
     if (!el) return
-    if (!now) { el.pause(); setCurrent(null); return }
+    if (!now) { el.pause(); el.removeAttribute('data-track-id'); fadeFrom.current = null; setCurrent(null); return }
     if (el.dataset.trackId !== now.track.id) {
       el.dataset.trackId = now.track.id
       el.src = now.track.url
@@ -93,15 +133,17 @@ export default function VttMusic({ isMaster, hud }: { isMaster: boolean; hud: st
     } else if (Math.abs(el.currentTime - now.offset) > 2.5) {
       el.currentTime = now.offset
     }
-    if (el.paused) el.play().then(() => setBlocked(false), () => setBlocked(true))
-  }, [tracks])
+    if (el.paused) {
+      if (fadeFrom.current === null) el.volume = 0
+      el.play().then(() => { setBlocked(false); if (fadeFrom.current === null) fade() }, () => setBlocked(true))
+    }
+  }, [tracks, inicio, fade])
 
   useEffect(() => {
     if (!audio.current) {
       audio.current = new Audio()
       audio.current.preload = 'auto'
     }
-    audio.current.volume = volume
     audio.current.muted = muted
     sync()
     const t = setInterval(sync, 1000)
@@ -142,20 +184,40 @@ export default function VttMusic({ isMaster, hud }: { isMaster: boolean; hud: st
     void load()
   }
 
+  async function mandar(tocar: boolean) {
+    setErro(null)
+    const valor = tocar ? new Date().toISOString() : null
+    const { error } = await supabase.from('battle_sessions').update({ music_started_at: valor }).eq('id', battleId)
+    if (error) { setErro(error.message.includes('music_started_at') ? 'Rode o patch 46 no Supabase.' : error.message); return }
+    onChange(valor)
+  }
+
   if (!tracks.length && !isMaster) return null
   return (
     <div className="relative">
       <button onClick={() => { setOpen((v) => !v); if (blocked) sync() }} title="Música" aria-label="Música" aria-expanded={open}
-        className={'relative rounded-full p-2 transition-colors hover:text-white short:p-1.5 ' + (blocked || muted ? 'text-neutral-500' : 'text-neutral-300')}>
-        {muted ? <VolumeX size={15} /> : <Music size={15} />}
-        {blocked && !muted && tracks.length > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-violet-400" />}
+        className={'relative rounded-full p-2.5 transition-colors hover:text-white short:p-1.5 ' + (blocked || muted ? 'text-neutral-500' : 'text-neutral-300')}>
+        {muted ? <VolumeX size={17} /> : <Music size={17} />}
+        {blocked && !muted && inicio !== null && tracks.length > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-violet-400" />}
       </button>
+      {aviso && !open && (
+        <button onClick={() => { setOpen(true); setAviso(false) }} className={'vtt-musica-aviso absolute right-0 top-full z-40 mt-2 w-60 rounded-lg border border-violet-400/60 bg-neutral-950 px-3 py-2 text-left font-body text-xs text-violet-100 shadow-xl'}>
+          <span className="block font-semibold text-white">A música vai começar</span>
+          Toque aqui para o volume ou o mudo.
+        </button>
+      )}
       {open && (
-        <div className={'absolute right-0 top-full z-40 mt-2 w-64 border border-white/10 p-3 ' + hud}>
+        <div className={'absolute right-0 top-full z-40 mt-2 w-64 border border-white/10 bg-neutral-950 p-3 shadow-xl'}>
           <HudCorners color="rgba(255,255,255,0.45)" />
           <p className="font-body text-[11px] uppercase tracking-[0.2em] text-neutral-500">Trilha do combate</p>
-          <p className="mt-1 truncate font-body text-xs text-neutral-200">{current ?? (tracks.length ? '…' : 'Sem faixas ainda')}</p>
-          {blocked && tracks.length > 0 && (
+          <p className="mt-1 truncate font-body text-xs text-neutral-200">{!tracks.length ? 'Sem faixas ainda' : inicio === null ? (isMaster ? 'Em silêncio. Inicie quando quiser.' : 'O mestre ainda não iniciou a música.') : current ?? '…'}</p>
+          {isMaster && tracks.length > 0 && (
+            <button onClick={() => void mandar(inicio === null)} className={'mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-[3px] px-3 font-body text-sm font-semibold ' + (inicio === null ? 'bg-violet-500 text-white hover:bg-violet-400' : 'border border-neutral-600 text-neutral-200 hover:text-white')}>
+              {inicio === null ? <><Play size={15} /> Iniciar música</> : <><Square size={13} /> Parar música</>}
+            </button>
+          )}
+          {erro && <p className="mt-1 font-body text-[11px] text-amber-300">{erro}</p>}
+          {blocked && inicio !== null && tracks.length > 0 && (
             <button onClick={sync} className="mt-2 w-full rounded-[3px] bg-white px-3 py-1.5 font-body text-xs font-semibold text-neutral-950">Ativar som</button>
           )}
           <div className="mt-3 flex items-center gap-2">
