@@ -33,24 +33,35 @@ const Livro = lazy(loadLivro)
 const Login = lazy(loadLogin)
 const PlayerHome = lazy(loadPlayerHome)
 const MinhaFicha = lazy(loadMinhaFicha)
-const CriarFicha = lazy(() => import('@/pages/player/CriarFicha'))
-const PainelMestre = lazy(() => import('@/pages/player/PainelMestre'))
-const PainelJogador = lazy(() => import('@/pages/player/PainelJogador'))
-const LoresDoVerso = lazy(() => import('@/pages/player/LoresDoVerso'))
-const Fichas = lazy(() => import('@/pages/player/Fichas'))
-const FichaInimigo = lazy(() => import('@/pages/player/FichaInimigo'))
+const loadCriarFicha = () => import('@/pages/player/CriarFicha')
+const CriarFicha = lazy(loadCriarFicha)
+const loadPainelMestre = () => import('@/pages/player/PainelMestre')
+const PainelMestre = lazy(loadPainelMestre)
+const loadPainelJogador = () => import('@/pages/player/PainelJogador')
+const PainelJogador = lazy(loadPainelJogador)
+const loadLoresDoVerso = () => import('@/pages/player/LoresDoVerso')
+const LoresDoVerso = lazy(loadLoresDoVerso)
+const loadFichas = () => import('@/pages/player/Fichas')
+const Fichas = lazy(loadFichas)
+const loadFichaInimigo = () => import('@/pages/player/FichaInimigo')
+const FichaInimigo = lazy(loadFichaInimigo)
 const Vtt = lazy(loadVtt)
-const Metricas = lazy(() => import('@/pages/player/Metricas'))
-const Cinematicas = lazy(() => import('@/pages/player/Cinematicas'))
-const Objetivos = lazy(() => import('@/pages/player/Objetivos'))
-const MiniJogos = lazy(() => import('@/pages/player/MiniJogos'))
+const loadMetricas = () => import('@/pages/player/Metricas')
+const Metricas = lazy(loadMetricas)
+const loadCinematicas = () => import('@/pages/player/Cinematicas')
+const Cinematicas = lazy(loadCinematicas)
+const loadObjetivos = () => import('@/pages/player/Objetivos')
+const Objetivos = lazy(loadObjetivos)
+const loadMiniJogos = () => import('@/pages/player/MiniJogos')
+const MiniJogos = lazy(loadMiniJogos)
 const DestinosLazy = lazy(loadDestinos)
 /** Já baixada: abre na hora. Ainda a caminho: a entrada "Carregando destinos". */
 function Destinos() {
   const Pronta = destinosPronto
   return Pronta ? <Pronta /> : <Suspense fallback={<ChegadaDestinos />}><DestinosLazy /></Suspense>
 }
-const Natal = lazy(() => import('@/pages/player/Natal'))
+const loadNatal = () => import('@/pages/player/Natal')
+const Natal = lazy(loadNatal)
 const CinemaHost = lazy(() => import('@/components/cinema/CinemaHost'))
 const CombatEndHost = lazy(() => import('@/components/vtt/CombatEndHost'))
 
@@ -58,9 +69,17 @@ const guard = (node: ReactNode) => <ProtectedRoute>{node}</ProtectedRoute>
 /** Página que o mestre pode esconder dos jogadores (5.8). */
 const menu = (chave: ChaveMenu, node: ReactNode) => guard(<MenuLiberado chave={chave}>{node}</MenuLiberado>)
 
+/** 6.0: telas de dentro, na ordem em que costumam ser abertas. O mapa da Terra e o de setor entram também. */
+const TELAS_DE_DENTRO = [
+  loadPlayerHome, loadPainelJogador, loadPainelMestre, loadMinhaFicha, loadDestinos,
+  () => import('@/pages/player/MapaPlanetas'), loadVtt, loadFichas, loadLoresDoVerso, loadMetricas,
+  loadCinematicas, loadObjetivos, loadMiniJogos, loadFichaInimigo, loadCriarFicha,
+  () => import('@/pages/player/SetorMapa'), loadNatal, loadCodex, loadLivro,
+]
+
 /**
- * Navegação sem "Carregando…": com o navegador ocioso, baixa as telas mais
- * prováveis (visitante: Login; logado: painel, ficha e mesa).
+ * Navegação sem "Carregando…": com o navegador ocioso, baixa as telas em segundo plano
+ * (visitante: Login; logado: 6.0, todos os menus de dentro, um por vez, sem disputar com a tela aberta).
  * Respeita a economia de dados do celular.
  */
 function RoutePrefetch() {
@@ -72,15 +91,18 @@ function RoutePrefetch() {
     if (conn?.saveData) return
     // Visitante: só o Login (Codex e Livro puxam o motion, que a Home evita de propósito).
     // 5.9: Destinos entra junto, para abrir sem "Carregando".
-    const loaders = loggedIn ? [loadPlayerHome, loadMinhaFicha, loadVtt, loadDestinos] : [loadLogin]
-    const run = () => { for (const load of loaders) void load().catch(() => {}) }
+    const loaders = loggedIn ? TELAS_DE_DENTRO : [loadLogin]
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
-    if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(run, { timeout: 4000 })
-      return () => w.cancelIdleCallback?.(id)
+    let vivo = true, i = 0, id = 0
+    // Uma tela por folga do navegador: baixa e prepara a seguinte só depois que esta terminar.
+    const agendar = (cb: () => void) => { id = w.requestIdleCallback ? w.requestIdleCallback(cb, { timeout: 3000 }) : window.setTimeout(cb, 300) }
+    const proxima = () => {
+      if (!vivo || i >= loaders.length) return
+      const load = loaders[i++]
+      void load().catch(() => {}).finally(() => { if (vivo) agendar(proxima) })
     }
-    const t = setTimeout(run, 2500)
-    return () => clearTimeout(t)
+    agendar(proxima)
+    return () => { vivo = false; if (w.cancelIdleCallback) w.cancelIdleCallback(id); else clearTimeout(id) }
   }, [loggedIn, loading])
   return null
 }

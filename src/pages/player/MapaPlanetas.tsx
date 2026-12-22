@@ -109,11 +109,21 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
   const [picks, setPicks] = useState(0)
   const [inside, setInside] = useState<string | null>(null)
   const leave = useCallback(() => setInside(null), [])
+  // 6.0: ao abrir um setor, o mapa mergulha no ponto tocado e o setor nasce dali.
+  const [mergulho, setMergulho] = useState<{ x: number; y: number } | null>(null)
   const [lore, setLore] = useState<Record<string, Frase>>(DEFAULT_LORE)
   // Setor com mapa liberado abre direto; nos outros aparece o card com o aviso.
-  const pick = (id: string) => {
+  const pick = (id: string, ponto?: { x: number; y: number }) => {
     const setor = SETORES[id]
-    if (setor && (setor.liberado || isMestre)) { setSelected(null); setInside(id); return }
+    if (setor && (setor.liberado || isMestre)) {
+      setSelected(null)
+      if (mergulho) return
+      const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (calmo) { setInside(id); return }
+      setMergulho(ponto ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 })
+      void Promise.all([new Promise((r) => window.setTimeout(r, 380)), loadSetor().catch(() => {})]).then(() => { setInside(id); setMergulho(null) })
+      return
+    }
     setSelected(id); setPicks((n) => n + 1)
   }
   useEffect(() => { void loadSetor() }, [])
@@ -148,11 +158,11 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
   }, [])
 
   return (
-    <div className="mapa-screen lore-open fixed inset-0 z-[100] overflow-hidden" role="dialog" aria-modal="true" aria-label="Mapa planetário da Terra">
+    <div className="mapa-screen mapa-chega fixed inset-0 z-[100] overflow-hidden" role="dialog" aria-modal="true" aria-label="Mapa planetário da Terra">
       {/* Área do mapa. O SVG é estático (nada anima dentro dele), então é
           pintado uma vez só; o sonar pulsa em camadas HTML próprias, só com
           transform/opacity, que a GPU compõe sem repintar o resto. */}
-      <div className="absolute inset-0">
+      <div className={'absolute inset-0' + (mergulho ? ' mapa-mergulho' : '')} style={mergulho ? { transformOrigin: `${mergulho.x}px ${mergulho.y}px` } : undefined}>
         <span className="mapa-ping" aria-hidden />
         <span className="mapa-ping mapa-ping-2" aria-hidden />
         <svg viewBox="230 60 1200 840" className="absolute inset-0 h-full w-full" overflow="visible">
@@ -186,7 +196,7 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
             return (
               <g key={r.id} className="mapa-region" opacity={dim ? 0.45 : 1}
                 onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}
-                onClick={() => pick(r.id)} role="button" tabIndex={0} aria-label={r.name}
+                onClick={(e) => pick(r.id, { x: e.clientX, y: e.clientY })} role="button" tabIndex={0} aria-label={r.name}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id) } }}>
                 <g transform={`translate(${r.x} ${r.y})`} fill="none" stroke={r.color}>
                   <g key={selected === r.id ? 'pick' + picks : 'idle'} className={selected === r.id ? 'setor-pick' : undefined}>
@@ -236,7 +246,7 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
             const on = focus === r.id
             return (
               <li key={r.id}>
-                <button onClick={() => pick(r.id)} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}
+                <button onClick={(e) => pick(r.id, e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined)} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}
                   className={'flex w-full items-center gap-2.5 py-1 text-left font-mono text-[12px] uppercase tracking-widest transition-colors ' + (on ? 'text-white' : 'text-neutral-400 hover:text-white')}>
                   <span className="block h-2.5 w-2.5 shrink-0 rotate-45 border" style={{ borderColor: r.color, background: on ? r.color : 'transparent' }} />
                   <span className="text-neutral-600">{String(i + 1).padStart(2, '0')}</span>

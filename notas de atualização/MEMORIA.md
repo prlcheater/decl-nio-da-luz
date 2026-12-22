@@ -730,6 +730,14 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 - Destinos baixa junto com as telas prováveis (ocioso, depois do login) e abre direto quando já está baixado. Com a rede lenta, entra "Carregando destinos" (planeta e órbita em CSS, aparece só depois de 250 ms).
 - Menu do mestre não vaza mais em celular de 320 px (bloco com chave não encolhia).
 
+## Beta 6.0.0 (sem patch novo)
+
+- Marco da Beta 6: revisão do front-end, sem mudança de regra.
+- Pré-carregamento: logo depois de entrar, o site baixa em segundo plano todas as telas de dentro (painéis, ficha, Destinos, mapa da Terra, mapa de setor, mesa, Fichas, Lores, Estatísticas, Cinemáticas, Objetivos, Mini Jogos, Natal, Códice e Livro), uma por vez e só com o navegador folgado. Respeita a economia de dados do celular.
+- Destinos: o mergulho na Terra acelera suave e só apaga no fim; o mapa da Terra nasce de perto (zoom de chegada) e a troca espera o mapa estar baixado, sem o quadro preto que podia aparecer. O mapa começa a baixar ao passar o dedo/mouse na Terra.
+- Setores: tocar num setor liberado faz o mapa avançar até o ponto tocado; o setor chega continuando o zoom. Tudo só com transform e opacity; desligado para quem pede menos movimento.
+- Correção: no celular, os blocos do menu do jogador (e de Mini Jogos) vazavam da tela com texto longo.
+
 ## Beta 5.12.0 (rodar supabase/49_beta-5.12-ordem-dos-menus.sql)
 
 - Área do Mestre: botão "Reorganizar" na Gestão. Toque num bloco e depois noutro para trocar os dois de lugar (no computador também dá para arrastar). A numeração (01, 02…) segue a posição e a ordem fica gravada em menus_visiveis.ordem.

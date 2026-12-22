@@ -5,7 +5,10 @@ import { abrirCeu, type Astro, type Ceu, type Lugar } from '@/components/destino
 import Voltar from '@/components/Voltar'
 
 // O mapa da Terra é pesado (contornos dos países): só baixa depois que o céu já está na tela.
-const baixarTerra = () => import('@/pages/player/MapaPlanetas')
+let terraPedido: ReturnType<typeof importarTerra> | null = null
+const importarTerra = () => import('@/pages/player/MapaPlanetas')
+/** Um pedido só, reaproveitado: pré-carga, toque e o lazy usam o mesmo. */
+const baixarTerra = () => (terraPedido ??= importarTerra().catch((e) => { terraPedido = null; throw e }))
 const TerraMap = lazy(() => baixarTerra().then((m) => ({ default: m.TerraMap })))
 
 // 5.6: Destinos (substituiu o carrossel). O sistema solar numa tela só: a Terra no centro, a
@@ -120,8 +123,9 @@ function Ceus({ aoAbrir, sair }: { aoAbrir: () => void; sair: string }) {
     return () => { ceu.current?.fechar(); ceu.current = null }
   }, [])
   useEffect(() => { ceu.current?.posicionar(p.w, p.altura, p.lugares, p.fenda) }, [p])
+  // 6.0: o mapa já vem baixado do pré-carregamento do site; se não, baixa assim que o céu acabar de chegar.
   useEffect(() => {
-    const espera = window.setTimeout(() => void baixarTerra().catch(() => {}), 2500)
+    const espera = window.setTimeout(() => void baixarTerra().catch(() => {}), 800)
     return () => window.clearTimeout(espera)
   }, [])
   // Em pé, a tela já abre com a Terra no meio.
@@ -135,7 +139,8 @@ function Ceus({ aoAbrir, sair }: { aoAbrir: () => void; sair: string }) {
     if (m.bloqueado) { setNegado((a) => ({ id: m.id, n: a.n + 1 })); return }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { aoAbrir(); return }
     setEntrando(true)
-    window.setTimeout(aoAbrir, 620)
+    // Troca quando o mergulho acaba e o mapa já está baixado: sem quadro preto no meio.
+    void Promise.all([new Promise((r) => window.setTimeout(r, 600)), baixarTerra().catch(() => {})]).then(aoAbrir)
   }
 
   return (
@@ -164,7 +169,7 @@ function Ceus({ aoAbrir, sair }: { aoAbrir: () => void; sair: string }) {
           return (
             <button key={m.id} type="button" onClick={() => tocar(m)} aria-disabled={m.bloqueado || undefined}
               aria-label={m.bloqueado ? `${m.nome}, destino bloqueado` : `Abrir o mapa da ${m.nome}`}
-              onPointerEnter={() => ceu.current?.focar(m.id)} onPointerLeave={() => ceu.current?.focar(null)}
+              onPointerEnter={() => { ceu.current?.focar(m.id); if (!m.bloqueado) void baixarTerra().catch(() => {}) }} onPointerLeave={() => ceu.current?.focar(null)}
               onFocus={() => ceu.current?.focar(m.id)} onBlur={() => ceu.current?.focar(null)}
               className={'d2-mundo absolute rounded-full outline-none ' + (m.bloqueado ? 'cursor-not-allowed' : 'cursor-pointer')}
               style={{ left: l.x - alvo, top: l.y - alvo, width: alvo * 2, height: alvo * 2, '--d2-cor': m.cores[0] } as CSSProperties}>

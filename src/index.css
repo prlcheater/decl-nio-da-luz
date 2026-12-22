@@ -289,6 +289,12 @@ h6 {
   background: radial-gradient(ellipse 70% 60% at 55% 50%, #141517 0%, #0b0c0d 70%);
 }
 .mapa-region { cursor: pointer; outline: none; }
+/* 6.0: o mapa da Terra chega como fim do mergulho do céu (de perto para o lugar). */
+.mapa-chega { animation: mapa-chega 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes mapa-chega { from { opacity: 0; transform: scale(1.22); } to { opacity: 1; transform: none; } }
+/* Entrando num setor: o mapa avança até o ponto tocado e some. */
+.mapa-mergulho { animation: mapa-mergulho 380ms cubic-bezier(0.5, 0, 0.75, 0) both; will-change: transform, opacity; }
+@keyframes mapa-mergulho { 50% { opacity: 1; } to { opacity: 0; transform: scale(2.4); } }
 /* Um pulso a cada 4,5 s (eram 3 s): dois anéis de 9 s, defasados pela metade. */
 @keyframes mapa-ping { from { transform: translate(-50%, -50%) scale(0.02); opacity: 0.55; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
 .mapa-ping { position: absolute; left: 50%; top: 50%; width: min(110vh, 90vw); aspect-ratio: 1; border: 1px solid rgba(212, 212, 216, 0.22); border-radius: 9999px; pointer-events: none; transform: translate(-50%, -50%) scale(0.02); opacity: 0; will-change: transform, opacity; animation: mapa-ping 9s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
@@ -312,8 +318,9 @@ h6 {
 @property --fog-3 { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --fog-4 { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --fog-5 { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@keyframes setor-entra { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
-.setor-mapa { background: #0b0c0d; animation: setor-entra 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* 6.0: o setor chega continuando o mergulho do mapa (vem de perto e assenta). */
+@keyframes setor-entra { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+.setor-mapa { background: #0b0c0d; animation: setor-entra 520ms cubic-bezier(0.16, 1, 0.3, 1); }
 .setor-titulo { background: radial-gradient(ellipse 100% 100% at 0% 0%, rgba(8, 9, 10, 0.92) 40%, transparent 74%); }
 .setor-local { cursor: pointer; outline: none; pointer-events: auto; }
 .nevoa { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: rgba(30, 32, 34, 0.97); -webkit-mask-composite: source-in; mask-composite: intersect; transition: --fog-0 2.4s ease-out, --fog-1 2.4s ease-out, --fog-2 2.4s ease-out, --fog-3 2.4s ease-out, --fog-4 2.4s ease-out, --fog-5 2.4s ease-out; }
@@ -328,7 +335,7 @@ h6 {
 @keyframes bussola-agulha { 0%, 100% { transform: rotate(-5deg); } 30% { transform: rotate(4deg); } 55% { transform: rotate(-2deg); } 78% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .bussola-aro, .bussola-agulha { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .setor-mapa, .nevoa-nuvem { animation: none; } .nevoa, .setor-foto { transition: none; } }
-@media (prefers-reduced-motion: reduce) { .mapa-ping, .mapa-orbit, .mapa-orrery-spin, .setor-spin, .setor-pick { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mapa-chega, .mapa-mergulho, .mapa-ping, .mapa-orbit, .mapa-orrery-spin, .setor-spin, .setor-pick { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .lore-slot { transition: none; } .lore-new, .lore-open { animation: none; } }
 /* Carrosséis (Navegador, Lores): somem em degradê nas laterais em vez de corte seco. */
 .carousel-fade { overflow-x: clip; mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%); }
@@ -352,8 +359,9 @@ h6 {
 @keyframes d2-negado { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 .d2-chegando { animation: d2-chegando 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes d2-chegando { from { opacity: 0; transform: scale(1.12); } }
-.d2-entrando { animation: d2-entrando 640ms cubic-bezier(0.6, 0, 0.8, 0.3) both; }
-@keyframes d2-entrando { to { opacity: 0; transform: scale(3); } }
+/* 6.0: mergulho na Terra: acelera suave e só apaga no fim, para o mapa nascer do mesmo ponto. */
+.d2-entrando { animation: d2-entrando 620ms cubic-bezier(0.5, 0, 0.75, 0) both; will-change: transform, opacity; }
+@keyframes d2-entrando { 55% { opacity: 1; } to { opacity: 0; transform: scale(3.2); } }
 /* 5.9: entrada de Destinos com a rede lenta. Espera 250 ms para não piscar. */
 .d2-chegada { animation: d2-chegada 900ms cubic-bezier(0.22, 1, 0.36, 1) 250ms both; }
 @keyframes d2-chegada { from { opacity: 0; transform: scale(0.94); } }
