@@ -10,7 +10,7 @@ Responda só com JSON: {"nome": "...", "descricao": "..."}.
 - descricao: 2 a 4 frases curtas e narrativas que contam o que a habilidade faz em combate (alvo, alcance, efeitos e duração).
 - Use os trechos da lista "fatos" exatamente como vierem, com os ** do negrito, sem mudar números nem palavras.
 - Escreva os nomes de elementos, atributos e estados exatamente como vierem nos dados.
-- Não invente efeitos, números ou regras que não estejam nos dados. Não fale de dados, fórmulas nem porcentagens.
+- Descreva só o que está nos dados. Não invente efeitos, comportamentos, números ou regras (nada de proteger, interceptar, drenar etc. se não estiver lá). Não fale de dados, fórmulas nem porcentagens.
 - Se vier "nome" preenchido, use-o como inspiração.`
 
 const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } })

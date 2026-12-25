@@ -18,7 +18,8 @@ export function fatosDaHabilidade(d: AbilityDefinition): string[] {
     if ((e.kind === 'buff' || e.kind === 'debuff') && e.attribute && e.amount) fatos.push(`**${e.kind === 'buff' ? '+' : '-'}${e.amount} de ${ATTRIBUTES[e.attribute]}**`)
     if (e.kind === 'controle' && e.state) fatos.push(`**${ESTADO[e.state] ?? e.state}**`)
     if (e.kind === 'reacoes' && e.amount) fatos.push(`**+${e.amount} ${e.amount === 1 ? 'reação' : 'reações'}**`)
-    if (e.duration && (e.appliesElement || ['buff', 'debuff', 'controle', 'invocacao', 'reacoes', 'preparacao'].includes(e.kind))) fatos.push(turnos(e.duration))
+    if (e.duration && ['buff', 'debuff', 'controle', 'invocacao', 'reacoes', 'preparacao'].includes(e.kind)) fatos.push(turnos(e.duration))
+    else if (e.duration && e.appliesElement && e.element) fatos.push(`**marca de ${e.element} por ${e.duration} ${e.duration === 1 ? 'turno' : 'turnos'}**`)
   }
   for (const id of d.condicoes ?? []) { const c = CONDITIONS[id]; if (c) fatos.push(`**${c.name}**`) }
   return [...new Set(fatos)]
@@ -30,7 +31,7 @@ export function resumoDaHabilidade(d: AbilityDefinition, tier: AbilityTier, leve
     tier, nivel: level,
     alcance: d.area ? AREAS[d.area].label : 'Alvo único',
     efeitos: d.effects.map((e) => ({
-      tipo: EFFECTS[e.kind], alvo: ALVO[e.target], escala_com: ATTRIBUTES[e.scaler],
+      tipo: EFFECTS[e.kind], alvo: e.kind === 'invocacao' ? 'surge ao lado do usuário e luta junto' : d.area && e.target !== 'self' ? (e.target === 'enemy' ? 'todos os adversários na área' : 'todos os aliados na área') : ALVO[e.target], escala_com: ATTRIBUTES[e.scaler],
       ...(e.element ? { elemento: e.element, marca_elemental: e.appliesElement } : {}),
       ...(e.attribute ? { atributo: ATTRIBUTES[e.attribute] } : {}),
       ...(e.amount ? { valor: e.amount } : {}),
