@@ -383,20 +383,3 @@ h6 {
 .vtt-musica-aviso { animation: vtt-musica-aviso 7s ease-out both; }
 @keyframes vtt-musica-aviso { 0% { opacity: 0; transform: translateY(-6px); } 6%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
-/* 6.1: Destinos v3 (teste). Só transform e opacity. */
-@keyframes dv3-entra { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
-.dv3-entra { animation: dv3-entra 420ms cubic-bezier(0.22, 1, 0.36, 1); }
-.dv3-marca { transition: opacity 300ms ease; }
-.dv3-painel { animation: lore-open 240ms cubic-bezier(0.22, 1, 0.36, 1); }
-.dv3-nuvens { background: rgba(9, 11, 18, 0.84); overflow: hidden; }
-.dv3-nuvens::before {
-  content: ''; position: absolute; inset: -20%;
-  background:
-    radial-gradient(ellipse 30% 22% at 20% 30%, rgba(190, 200, 220, 0.16), transparent 70%),
-    radial-gradient(ellipse 26% 18% at 70% 25%, rgba(190, 200, 220, 0.12), transparent 70%),
-    radial-gradient(ellipse 34% 24% at 45% 70%, rgba(190, 200, 220, 0.14), transparent 70%),
-    radial-gradient(ellipse 24% 20% at 85% 75%, rgba(190, 200, 220, 0.1), transparent 70%);
-  animation: dv3-deriva 40s ease-in-out infinite alternate; will-change: transform;
-}
-@keyframes dv3-deriva { from { transform: translate3d(-4%, -2%, 0); } to { transform: translate3d(4%, 2%, 0); } }
-@media (prefers-reduced-motion: reduce) { .dv3-entra, .dv3-painel { animation: none; } .dv3-nuvens::before { animation: none; } }

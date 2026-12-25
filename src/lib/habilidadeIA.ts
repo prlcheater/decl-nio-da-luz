@@ -31,7 +31,7 @@ export function resumoDaHabilidade(d: AbilityDefinition, tier: AbilityTier, leve
     tier, nivel: level,
     alcance: d.area ? AREAS[d.area].label : 'Alvo único',
     efeitos: d.effects.map((e) => ({
-      tipo: EFFECTS[e.kind], alvo: e.kind === 'invocacao' ? 'surge ao lado do usuário e luta junto' : d.area && e.target !== 'self' ? (e.target === 'enemy' ? 'todos os adversários na área' : 'todos os aliados na área') : ALVO[e.target], escala_com: ATTRIBUTES[e.scaler],
+      tipo: EFFECTS[e.kind], alvo: e.kind === 'invocacao' ? 'surge ao lado do usuário e luta junto' : d.area && e.target !== 'self' ? (e.target === 'enemy' ? 'todos os adversários na área' : 'todos os aliados na área') : ALVO[e.target],
       ...(e.element ? { elemento: e.element, marca_elemental: e.appliesElement } : {}),
       ...(e.attribute ? { atributo: ATTRIBUTES[e.attribute] } : {}),
       ...(e.amount ? { valor: e.amount } : {}),

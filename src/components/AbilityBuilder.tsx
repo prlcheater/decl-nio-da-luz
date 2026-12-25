@@ -135,13 +135,6 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
         </div>
       </div>
       <label><span className={rotulo}>Nome</span><input required maxLength={100} value={name} onChange={e => setName(e.target.value)} className={input} /></label>
-      <div>
-        <button type="button" onClick={() => void gerar()} disabled={gerando || saving} className="flex min-h-11 items-center gap-2 rounded border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm text-cyan-100 disabled:opacity-50">
-          <Sparkles size={16} aria-hidden />{gerando ? 'Gerando...' : 'Gerar nome e descrição com IA'}
-        </button>
-        <p className="mt-1 text-xs text-neutral-500">Monte os efeitos primeiro. Dá para editar o nome e a descrição depois.</p>
-        {erroIA && <p role="alert" className="mt-1 text-sm text-red-300">{erroIA}</p>}
-      </div>
       <div><p className={rotulo}>Ícone</p><IconPicker value={icon} element={element} onChange={setIcon} /></div>
       <label title="Só narrativa: não altera as regras."><span className={rotulo}>Descrição</span><textarea maxLength={2000} rows={description.length > 140 ? 5 : 2} value={description} onChange={e => setDescription(e.target.value)} className={input} /></label>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -208,6 +201,13 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
         )}
         </div>
       </section>
+      <div>
+        <button type="button" onClick={() => void gerar()} disabled={gerando || saving} className="flex min-h-11 items-center gap-2 rounded border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm text-cyan-100 disabled:opacity-50">
+          <Sparkles size={16} aria-hidden />{gerando ? 'Gerando...' : 'Gerar nome e descrição com IA'}
+        </button>
+        <p className="mt-1 text-xs text-neutral-500">Preenche o nome e a descrição a partir dos efeitos acima. Dá para editar depois.</p>
+        {erroIA && <p role="alert" className="mt-1 text-sm text-red-300">{erroIA}</p>}
+      </div>
       {!ready && <p className="text-sm text-amber-200">Rascunho: algum efeito ainda não funciona no combate.</p>}
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
       <div className="flex flex-wrap gap-3">

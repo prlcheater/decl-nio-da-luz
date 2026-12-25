@@ -804,3 +804,8 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 6.1.1 (sem patch novo)
 
 - IA das habilidades testada com a chave real (modelo openai/gpt-oss-120b): a marca elemental vira um trecho só em negrito ("marca de Glácis por 1 turno"), habilidade em área fala de todos os alvos da área, invocação "surge ao lado do usuário e luta junto", e a IA foi proibida de inventar comportamentos que não estão nas regras.
+
+## Beta 6.2.0 (rodar supabase/52_beta-6.2-remove-destinos-v3-e-base-da-ia.sql)
+
+- Destinos v3 removido (tela, menu, chave e, no banco, tabela, função e regras do patch 51; o arquivo 51 saiu do repositório). O bucket destinos-v3 fica vazio e pode ser apagado no painel do Supabase. Novos destinos voltam a ser feitos em código, como a Terra.
+- IA das habilidades: botão no fim do formulário, antes de Salvar. Base de conhecimento em Markdown na tabela ia_conhecimento (chave habilidades): mundo, elementos, classes, moldes de nome em PT-BR no estilo de Star Rail/Destiny 2 (sem copiar nomes deles) e exemplos por elemento. O mestre edita o texto no Table Editor do Supabase; rodar o patch de novo não sobrescreve. A função lê a base (guarda 5 min), pede uma primeira frase narrativa curta e, se o nome sair igual a um exemplo do guia, pede outro. O atributo que escala não vai mais para a IA.

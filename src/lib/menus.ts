@@ -5,14 +5,14 @@ import { supabase } from '@/lib/supabase'
 // e fica gravado em `menus_visiveis` (patch 46). Menu novo: entre em PADRAO.
 
 // 5.9: a mesa de combate não tem mais chave (sempre à mostra); Cinemáticas ganhou.
-export type ChaveMenu = 'ficha' | 'lores' | 'metricas' | 'mini-jogos' | 'natal' | 'destinos' | 'cinematicas' | 'objetivos' | 'destinos3'
+export type ChaveMenu = 'ficha' | 'lores' | 'metricas' | 'mini-jogos' | 'natal' | 'destinos' | 'cinematicas' | 'objetivos'
 
 /** Sem o patch 46, ou sem linha no banco, vale isto (o site até a 5.7). */
 export const PADRAO: Record<ChaveMenu, boolean> = {
-  ficha: true, lores: true, metricas: true, 'mini-jogos': true, natal: true, destinos: false, cinematicas: true, objetivos: false, destinos3: false,
+  ficha: true, lores: true, metricas: true, 'mini-jogos': true, natal: true, destinos: false, cinematicas: true, objetivos: false,
 }
 /** 5.12: ordem padrão dos blocos (a de antes). O mestre reordena e grava em `menus_visiveis.ordem` (patch 49). */
-export const ORDEM_PADRAO: ChaveMenu[] = ['ficha', 'destinos', 'lores', 'metricas', 'cinematicas', 'objetivos', 'mini-jogos', 'natal', 'destinos3']
+export const ORDEM_PADRAO: ChaveMenu[] = ['ficha', 'destinos', 'lores', 'metricas', 'cinematicas', 'objetivos', 'mini-jogos', 'natal']
 
 /** Junta a ordem gravada com a padrão: chave nova ou sem número entra no lugar padrão, depois das gravadas. */
 export function ordemDe(gravada: Partial<Record<ChaveMenu, number | null>>): ChaveMenu[] {
