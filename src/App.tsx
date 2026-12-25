@@ -52,6 +52,7 @@ const loadCinematicas = () => import('@/pages/player/Cinematicas')
 const Cinematicas = lazy(loadCinematicas)
 const loadObjetivos = () => import('@/pages/player/Objetivos')
 const Objetivos = lazy(loadObjetivos)
+const DestinosV3 = lazy(() => import('@/pages/player/DestinosV3'))
 const loadMiniJogos = () => import('@/pages/player/MiniJogos')
 const MiniJogos = lazy(loadMiniJogos)
 const DestinosLazy = lazy(loadDestinos)
@@ -110,7 +111,7 @@ function RoutePrefetch() {
 export default function App() {
   const { pathname } = useLocation()
   // Telas cheias: sem menu nem fundo do site.
-  const inVtt = ['/player/vtt', '/player/natal', '/player/mestre/mapa', '/player/navegador'].some((r) => pathname.startsWith(r))
+  const inVtt = ['/player/vtt', '/player/natal', '/player/mestre/mapa', '/player/navegador', '/player/destinos-v3'].some((r) => pathname.startsWith(r))
   return (
     <AuthProvider>
       <RoutePrefetch />
@@ -154,6 +155,7 @@ export default function App() {
             <Route path="/player/mestre/mapa" element={menu('destinos', <Destinos />)} />
             <Route path="/player/mestre/destinos-2" element={<Navigate to="/player/mestre/mapa" replace />} />
             <Route path="/player/navegador" element={menu('destinos', <Destinos />)} />
+            <Route path="/player/destinos-v3" element={menu('destinos3', <DestinosV3 />)} />
             <Route path="/player/objetivos" element={menu('objetivos', <Objetivos />)} />
             <Route path="/player/mini-jogos" element={menu('mini-jogos', <MiniJogos />)} />
             <Route path="/player/metricas" element={menu('metricas', <Metricas />)} />

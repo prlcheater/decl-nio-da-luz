@@ -794,3 +794,9 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 ## Beta 6.0.6 (sem patch novo)
 
 - Declínio do Natal: saíram os tomates e repolhos soltos da mesa da cozinha; a comida fica só no prato do peru.
+
+## Beta 6.1.0 (rodar supabase/51_beta-6.1-destinos-v3.sql; configurar GROQ_API_KEY na Vercel)
+
+- Menu novo **Destinos v3** (teste, começa desligado para os jogadores; chave destinos3). Destino > setor > subsetor, cada destino e setor com imagem de fundo própria cobrindo a tela (recortada em 16:9, bucket privado destinos-v3). O mestre cria destinos, toca no mapa para criar setores e subsetores, arrasta, escolhe ícone (20 opções) e cor (o subsetor herda a do setor), escreve a descrição do subsetor, sobe a imagem e revela. No setor, nuvens cobrem tudo menos os subsetores revelados. Jogador só recebe lugares revelados (com toda a cadeia acima revelada) e só consegue o link das imagens desses (função dv3_visivel, RLS na tabela dv3_locais e no Storage). No celular em pé a tela abre centrada nos marcadores e dá para arrastar.
+- Formulário de habilidade: botão **Gerar nome e descrição com IA**. O site monta o que a habilidade faz e chama /api/habilidade (função da Vercel, chave GROQ_API_KEY só no servidor, modelo openai/gpt-oss-120b, só para quem está logado). Os números em negrito (turnos, buffs, debuffs, estados, danos contínuos) saem do formulário; se a IA mudar ou esquecer algum, ele entra no fim da descrição. Nome e descrição continuam editáveis. As fichas mostram os trechos **assim** em negrito.
+- vercel.json: as rotas /api/ não vão mais para o index.html.

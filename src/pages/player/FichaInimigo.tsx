@@ -1,3 +1,4 @@
+import TextoNegrito from '@/components/TextoNegrito'
 import Voltar from '@/components/Voltar'
 import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
 import { saveAbility, updateAbility } from '@/lib/saveAbility'
@@ -441,7 +442,7 @@ export default function FichaInimigo() {
                 <div className="mt-2.5"><EffectChips definition={a.abilities.definition} fallbackKind={a.abilities.tipo_efeito} /></div>
                 <AbilityCombatStatus abilityId={a.ability_id} ability={a.abilities} canEdit onChanged={load} />
                 {a.abilities.description && (
-                  <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">{a.abilities.description}</p>
+                  <p className="mt-2 whitespace-pre-line font-body text-sm text-neutral-500 leading-relaxed"><TextoNegrito texto={a.abilities.description ?? ''} /></p>
                 )}
                 <div className="mt-3 flex items-center gap-4">
                   <button onClick={() => setEditingAbility(a.ability_id)} className="font-body text-[12px] text-neutral-500 transition-colors duration-300 hover:text-white">Editar</button>

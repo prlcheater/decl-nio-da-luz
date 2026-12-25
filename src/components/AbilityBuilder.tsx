@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Sparkles } from 'lucide-react'
+import { gerarNomeEDescricao } from '@/lib/habilidadeIA'
 import GlowCard from './GlowCard'
 import { AREAS, ATTRIBUTES, EFFECTS, ABILITY_ELEMENTS, RETIRED_KINDS, defaultEffect, SUMMON_ATTACK_MULT, SUMMON_MAX, SUMMON_PCT, summonCount, validateDefinition, isCombatSupported, type AbilityArea, type AbilityDefinition, type Effect, type EffectKind } from '@/lib/abilityDefinition'
 import { GameIcon, SUMMON_ICON } from '@/lib/abilityIcons'
@@ -75,6 +76,8 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
   const hasSummon = effects.some(e => e.kind === 'invocacao')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [gerando, setGerando] = useState(false)
+  const [erroIA, setErroIA] = useState<string | null>(null)
   const element = effects[0]?.element ?? null
   const particle = particleForElement(element)
   const dotBonus = dotBonusForTier(tier)
@@ -91,6 +94,17 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
       if (index !== 0 && previous[0].kind === 'movimento') next.target = 'self'
       return next
     }))
+  }
+  async function gerar() {
+    const problem = validateDefinition(definition)
+    if (problem) { setErroIA(problem); return }
+    setGerando(true); setErroIA(null)
+    try {
+      const r = await gerarNomeEDescricao(definition, tier, level, name)
+      setName(r.nome); setDescription(r.descricao)
+    } catch (cause) {
+      setErroIA((cause as Error).message)
+    } finally { setGerando(false) }
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -121,8 +135,15 @@ export default function AbilityBuilder({ onAdd, initial, onCancel }: {
         </div>
       </div>
       <label><span className={rotulo}>Nome</span><input required maxLength={100} value={name} onChange={e => setName(e.target.value)} className={input} /></label>
+      <div>
+        <button type="button" onClick={() => void gerar()} disabled={gerando || saving} className="flex min-h-11 items-center gap-2 rounded border border-cyan-300/40 bg-cyan-300/10 px-4 text-sm text-cyan-100 disabled:opacity-50">
+          <Sparkles size={16} aria-hidden />{gerando ? 'Gerando...' : 'Gerar nome e descrição com IA'}
+        </button>
+        <p className="mt-1 text-xs text-neutral-500">Monte os efeitos primeiro. Dá para editar o nome e a descrição depois.</p>
+        {erroIA && <p role="alert" className="mt-1 text-sm text-red-300">{erroIA}</p>}
+      </div>
       <div><p className={rotulo}>Ícone</p><IconPicker value={icon} element={element} onChange={setIcon} /></div>
-      <label title="Só narrativa: não altera as regras."><span className={rotulo}>Descrição</span><textarea maxLength={2000} rows={2} value={description} onChange={e => setDescription(e.target.value)} className={input} /></label>
+      <label title="Só narrativa: não altera as regras."><span className={rotulo}>Descrição</span><textarea maxLength={2000} rows={description.length > 140 ? 5 : 2} value={description} onChange={e => setDescription(e.target.value)} className={input} /></label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label><span className={rotulo}>Tier</span><select aria-label="Tier" value={tier} onChange={e => setTier(e.target.value as AbilityTier)} className={input}><option value="comum">Comum</option><option value="especial">Especial</option><option value="suprema">Suprema</option></select></label>
         <label><span className={rotulo}>Nível</span><input type="number" min={1} max={10} step={1} value={level} onChange={e => setLevel(Number(e.target.value))} className={input} /></label>

@@ -1,3 +1,4 @@
+import TextoNegrito from '@/components/TextoNegrito'
 import Voltar, { Sair } from '@/components/Voltar'
 import AbilityBuilder, { type AbilityInput } from '@/components/AbilityBuilder'
 import { saveAbility, updateAbility } from '@/lib/saveAbility'
@@ -814,7 +815,7 @@ function AbilityCard({
       </div>
       <div className="mt-2.5"><EffectChips definition={row.abilities.definition} fallbackKind={tipoEfeito} /></div>
       <AbilityCombatStatus abilityId={row.ability_id} ability={row.abilities} canEdit={canEdit} onChanged={onChanged} />
-      <p className="mt-2 font-body text-sm text-neutral-500 leading-relaxed">{row.abilities.description}</p>
+      <p className="mt-2 whitespace-pre-line font-body text-sm text-neutral-500 leading-relaxed"><TextoNegrito texto={row.abilities.description ?? ''} /></p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-800 pt-3 font-body text-[12px]">
         <span className="text-neutral-500">Custo: {cost} PE</span>

@@ -16,6 +16,7 @@ const ITEMS: MenuItem[] = [
   { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'As cenas que o mestre já revelou.', icon: Clapperboard, code: '05', color: '#c4b5fd', chave: 'cinematicas' },
   { to: '/player/objetivos', label: 'Objetivos', desc: 'O que a jornada pede de você.', icon: Target, code: '06', color: '#fbbf24', chave: 'objetivos' },
   { to: '/player/mini-jogos', label: 'Mini Jogos', desc: 'Partidas rápidas com a mesa.', icon: Gamepad2, code: '07', color: '#f87171', chave: 'mini-jogos' },
+  { to: '/player/destinos-v3', label: 'Destinos v3', desc: 'Os mundos da jornada (teste).', icon: MapIcon, code: '08', color: '#67e8f9', chave: 'destinos3' },
 ]
 
 // 3.3: menu do jogador (no estilo do console do mestre).

@@ -6,7 +6,7 @@ const MAX_W = 3840
 const RATIO = 16 / 9
 
 // Recorta a imagem para 16:9 (corte central) e devolve um Blob JPEG pronto para upload.
-function fileTo16x9Jpeg(file: File): Promise<Blob> {
+export function fileTo16x9Jpeg(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const img = new Image()
