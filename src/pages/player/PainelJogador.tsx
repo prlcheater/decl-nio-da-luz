@@ -11,7 +11,7 @@ import { Sair } from '@/components/Voltar'
 const ITEMS: MenuItem[] = [
   { to: '/player/ficha', label: 'Minha ficha', desc: 'Atributos, habilidades, itens e lore.', icon: UserRound, code: '01', color: '#d4d4d8', chave: 'ficha' },
   { to: '/player/navegador', label: 'Destinos', desc: 'Os mundos da jornada do Expresso.', icon: MapIcon, code: '02', color: '#67e8f9', chave: 'destinos' },
-  { to: '/player/lores', label: 'Lores do Verso', desc: 'As histórias dos elementalistas da mesa.', icon: BookOpenText, code: '03', color: '#fbbf24', chave: 'lores' },
+  { to: '/player/codice', label: 'Códice', desc: 'Histórias, personagens, inimigos e locais do universo.', icon: BookOpenText, code: '03', color: '#fbbf24', chave: 'lores' },
   { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '04', color: '#86efac', chave: 'metricas' },
   { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'As cenas que o mestre já revelou.', icon: Clapperboard, code: '05', color: '#c4b5fd', chave: 'cinematicas' },
   { to: '/player/objetivos', label: 'Objetivos', desc: 'O que a jornada pede de você.', icon: Target, code: '06', color: '#fbbf24', chave: 'objetivos' },

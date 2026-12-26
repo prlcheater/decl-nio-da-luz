@@ -55,6 +55,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 47 | `47_beta-5.10-reacoes-curas-e-objetivos.sql` | Conserta a fila de reação (`combat_reaction_head`), cura pelo tier e nível da habilidade, buff e debuff de habilidade que somam e Objetivos (`objetivos`) — Beta 5.10 | Reaplicável. Não apaga objetivos |
 | 48 | `48_beta-5.11-escudos-e-reacao-da-equipe.sql` | Escudo de inimigo elemental ou de energia (`enemies.shield_*`, `enemy_instances.shield_current`) e reação por equipe (metade do lado por rodada, descanso de uma rodada, 5% da energia) — Beta 5.11 | Reaplicável. Não mexe no escudo já configurado |
 | 49 | `49_beta-5.12-ordem-dos-menus.sql` | Ordem dos blocos do menu escolhida pelo mestre (`menus_visiveis.ordem`), a mesma para os jogadores — Beta 5.12 | Reaplicável. Não mexe na ordem já escolhida |
+| 53 | `53_beta-6.5-codice.sql` | Códice dos jogadores: registros de personagens do mundo, inimigos por raça e locais, revelados pelo mestre; imagens no bucket privado `codice` — Beta 6.5 | Reaplicável. Não mexe em registro nem imagem já criados |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

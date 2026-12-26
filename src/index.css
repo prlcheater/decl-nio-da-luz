@@ -277,7 +277,7 @@ h6 {
   .vtt-root :where(button, a)::after { content: ''; position: absolute; inset: -7px; }
 }
 
-/* 3.3 — Lores do Verso: carrossel só com transform/opacity/filter. */
+/* Carrossel do Códice (e das Crônicas): só com transform/opacity/filter. */
 .lore-slot { transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease, filter 650ms ease; will-change: transform; }
 @keyframes lore-new-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); } 50% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); } }
 .lore-new { animation: lore-new-pulse 1.8s ease-in-out infinite; }

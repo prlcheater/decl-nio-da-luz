@@ -207,6 +207,11 @@ with checks (ord, item, ok) as (
   union all
   select 49, '5.12 · Ordem dos menus',
          exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'menus_visiveis' and column_name = 'ordem')
+  union all
+  select 53, '6.5 · Códice dos jogadores',
+         exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'codice_registros')
+         and exists (select 1 from pg_proc where proname = 'codice_lista')
+         and exists (select 1 from storage.buckets where id = 'codice')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

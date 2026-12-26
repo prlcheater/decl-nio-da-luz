@@ -805,6 +805,14 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 - IA das habilidades testada com a chave real (modelo openai/gpt-oss-120b): a marca elemental vira um trecho só em negrito ("marca de Glácis por 1 turno"), habilidade em área fala de todos os alvos da área, invocação "surge ao lado do usuário e luta junto", e a IA foi proibida de inventar comportamentos que não estão nas regras.
 
+## Beta 6.5.0 (rodar supabase/53_beta-6.5-codice.sql)
+
+- Menu **Códice** no lugar de Lores do Verso (mesma chave "lores", então a visibilidade e a ordem que o mestre escolheu continuam). Rota /player/codice; /player/lores redireciona. O Códice da home continua igual, é outra página.
+- Mesmo visual de carrossel das lores, passando para o lado entre as categorias: **Crônicas** (as antigas Lores do Verso), **Personagens do mundo**, **Inimigos** (divididos por raça) e **Locais**. Em Inimigos, primeiro as raças (com "X de Y unidades descobertas"), depois as unidades da raça.
+- O mestre cria, edita, apaga e revela registros na própria tela (título, subtítulo, raça, texto, imagem, ordem, "Revelado para os jogadores"). A imagem é reduzida para WebP (até 1600 px) e vai para o bucket privado codice.
+- Jogador vê o que não foi descoberto como card trancado ("???"), sem conteúdo: a função codice_lista só manda título, texto e imagem dos revelados, e o nome da raça só depois que alguma unidade dela foi revelada (antes aparece "Raça não identificada"). A imagem só abre se o registro estiver revelado (regra do Storage com codice_imagem_visivel). Revelado há menos de 2 dias leva o selo "Novo" (também contado na raça e na categoria).
+- Carrossel virou componente (src/components/Carrossel.tsx), usado pelas Crônicas e pelo Códice. Teste do banco: tests/codice-sql-6.5.mjs.
+
 ## Beta 6.4.0 (sem patch novo)
 
 - Ícones fora das habilidades passaram para o Lucide, a mesma biblioteca dos elementos e menus: regiões do mapa da Terra (prédios, frasco, ruínas, muro, âncora), locais dos setores (trem, hospital, comércio, foguete para o estaleiro orbital, olho riscado para oculto) e o raio de "Reagir" no VTT. Os desenhos à mão no estilo Tabler saíram.

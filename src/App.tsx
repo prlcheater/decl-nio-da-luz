@@ -39,8 +39,8 @@ const loadPainelMestre = () => import('@/pages/player/PainelMestre')
 const PainelMestre = lazy(loadPainelMestre)
 const loadPainelJogador = () => import('@/pages/player/PainelJogador')
 const PainelJogador = lazy(loadPainelJogador)
-const loadLoresDoVerso = () => import('@/pages/player/LoresDoVerso')
-const LoresDoVerso = lazy(loadLoresDoVerso)
+const loadCodice = () => import('@/pages/player/Codice')
+const CodicePlayer = lazy(loadCodice)
 const loadFichas = () => import('@/pages/player/Fichas')
 const Fichas = lazy(loadFichas)
 const loadFichaInimigo = () => import('@/pages/player/FichaInimigo')
@@ -72,7 +72,7 @@ const menu = (chave: ChaveMenu, node: ReactNode) => guard(<MenuLiberado chave={c
 /** 6.0: telas de dentro, na ordem em que costumam ser abertas. O mapa da Terra e o de setor entram também. */
 const TELAS_DE_DENTRO = [
   loadPlayerHome, loadPainelJogador, loadPainelMestre, loadMinhaFicha, loadDestinos,
-  () => import('@/pages/player/MapaPlanetas'), loadVtt, loadFichas, loadLoresDoVerso, loadMetricas,
+  () => import('@/pages/player/MapaPlanetas'), loadVtt, loadFichas, loadCodice, loadMetricas,
   loadCinematicas, loadObjetivos, loadMiniJogos, loadFichaInimigo, loadCriarFicha,
   () => import('@/pages/player/SetorMapa'), loadNatal, loadCodex, loadLivro,
 ]
@@ -137,7 +137,8 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/player" element={guard(<PlayerHome />)} />
             <Route path="/player/painel" element={guard(<PainelJogador />)} />
-            <Route path="/player/lores" element={menu('lores', <LoresDoVerso />)} />
+            <Route path="/player/codice" element={menu('lores', <CodicePlayer />)} />
+            <Route path="/player/lores" element={<Navigate to="/player/codice" replace />} />
             <Route path="/player/cinematicas" element={menu('cinematicas', <Cinematicas />)} />
             <Route path="/player/ficha" element={menu('ficha', <MinhaFicha />)} />
             <Route path="/player/ficha/criar" element={guard(<CriarFicha />)} />
