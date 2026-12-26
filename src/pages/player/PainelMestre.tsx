@@ -13,7 +13,7 @@ import { ordenar, trocar, useMenus, type ChaveMenu } from '@/lib/menus'
 const ROSTER: MenuItem[] = [
   { to: '/player/mestre/fichas', label: 'Fichas', desc: 'Todas as fichas da mesa.', icon: UserRound, code: '01', color: '#a78bfa', chave: 'ficha' },
   { to: '/player/mestre/mapa', label: 'Destinos', desc: 'Planetas e setores da jornada.', icon: MapIcon, code: '02', color: '#67e8f9', chave: 'destinos' },
-  { to: '/player/codice', label: 'Códice', desc: 'Escreva e revele histórias, personagens, inimigos e locais.', icon: BookOpenText, code: '03', color: '#f59e0b', chave: 'lores' },
+  { to: '/player/codice', label: 'Códice', desc: 'Escreva e revele indivíduos, inimigos, locais, descobertas e eventos.', icon: BookOpenText, code: '03', color: '#f59e0b', chave: 'lores' },
   { to: '/player/metricas', label: 'Estatísticas', desc: 'Histórico dos combates.', icon: BarChart3, code: '04', color: '#86efac', chave: 'metricas' },
   { to: '/player/cinematicas', label: 'Cinemáticas', desc: 'Cadastrar e revelar ao vivo.', icon: Clapperboard, code: '05', color: '#c4b5fd', chave: 'cinematicas' },
   { to: '/player/objetivos', label: 'Objetivos', desc: 'Missão principal, secundárias e particulares.', icon: Target, code: '06', color: '#fbbf24', chave: 'objetivos' },

@@ -805,6 +805,14 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 - IA das habilidades testada com a chave real (modelo openai/gpt-oss-120b): a marca elemental vira um trecho só em negrito ("marca de Glácis por 1 turno"), habilidade em área fala de todos os alvos da área, invocação "surge ao lado do usuário e luta junto", e a IA foi proibida de inventar comportamentos que não estão nas regras.
 
+## Beta 6.6.0 (rodar supabase/54_beta-6.6-codice-descobertas-e-eventos.sql)
+
+- Fundo quadriculado da área do jogador: sem o pulso no clique, só o brilho por onde o mouse passa (igual ao da home). No toque não há efeito.
+- Códice com 6 arquivos, cada um com código, ícone e cor próprios: **Relatos** (ARQ-01, as antigas Crônicas), **Indivíduos** (ARQ-02, antigo Personagens do mundo), **Inimigos** (ARQ-03, por raça), **Locais** (ARQ-04), **Descobertas** (ARQ-05, por tipo: Anomalias, Fenômenos, Ciência, Tecnologia, Mistérios) e **Eventos** (ARQ-06, por era). Patch 54 libera as categorias descobertas e eventos no banco (o id de Indivíduos continua personagens).
+- Entrada do Códice: os ícones giram devagar num anel. Mouse em cima (ou foco pelo teclado) para o giro e mostra o arquivo no centro; clique ou toque abre. Contador de novos em cada ícone.
+- Grupos genéricos: raça, tipo e era usam a mesma tela (nome desconhecido até algo do grupo ser revelado). Grupos em ordem do menor "ordem" dos registros, então as eras saem em ordem cronológica. No editor, o campo do grupo sugere os já usados e, em Descobertas, os 5 tipos.
+- Cada card traz o código do arquivo (ex.: ARQ-03·002); cards trancados com texto próprio por arquivo ("Sinal não decifrado", "Registro corrompido"...). Componente Cronicas virou Relatos.
+
 ## Beta 6.5.0 (rodar supabase/53_beta-6.5-codice.sql)
 
 - Menu **Códice** no lugar de Lores do Verso (mesma chave "lores", então a visibilidade e a ordem que o mestre escolheu continuam). Rota /player/codice; /player/lores redireciona. O Códice da home continua igual, é outra página.

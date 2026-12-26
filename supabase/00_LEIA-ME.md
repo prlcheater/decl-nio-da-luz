@@ -56,6 +56,7 @@ rodar mais de uma vez (idempotentes). Só o `01_schema.sql` exige banco vazio.
 | 48 | `48_beta-5.11-escudos-e-reacao-da-equipe.sql` | Escudo de inimigo elemental ou de energia (`enemies.shield_*`, `enemy_instances.shield_current`) e reação por equipe (metade do lado por rodada, descanso de uma rodada, 5% da energia) — Beta 5.11 | Reaplicável. Não mexe no escudo já configurado |
 | 49 | `49_beta-5.12-ordem-dos-menus.sql` | Ordem dos blocos do menu escolhida pelo mestre (`menus_visiveis.ordem`), a mesma para os jogadores — Beta 5.12 | Reaplicável. Não mexe na ordem já escolhida |
 | 53 | `53_beta-6.5-codice.sql` | Códice dos jogadores: registros de personagens do mundo, inimigos por raça e locais, revelados pelo mestre; imagens no bucket privado `codice` — Beta 6.5 | Reaplicável. Não mexe em registro nem imagem já criados |
+| 54 | `54_beta-6.6-codice-descobertas-e-eventos.sql` | Códice: categorias Descobertas e Eventos (o grupo guarda o tipo e a era) — Beta 6.6 | Reaplicável. Não mexe em registro já criado |
 | — | `99_verificar-instalacao.sql` | Conferência da instalação (só leitura): devolve OK/FALTA por beta | — |
 
 ## Banco novo

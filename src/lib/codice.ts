@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 // Códice dos jogadores (patch 53). Registros do universo que o mestre escreve e revela.
 // Do que não foi revelado, o jogador só recebe que existe (conteúdo vem nulo do banco).
 
-export type Categoria = 'personagens' | 'inimigos' | 'locais'
+export type Categoria = 'personagens' | 'inimigos' | 'locais' | 'descobertas' | 'eventos'
 export type Registro = {
   id: string
   categoria: Categoria

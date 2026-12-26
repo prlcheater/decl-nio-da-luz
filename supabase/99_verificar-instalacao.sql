@@ -212,6 +212,9 @@ with checks (ord, item, ok) as (
          exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'codice_registros')
          and exists (select 1 from pg_proc where proname = 'codice_lista')
          and exists (select 1 from storage.buckets where id = 'codice')
+  union all
+  select 54, '6.6 · Códice: Descobertas e Eventos',
+         exists (select 1 from pg_constraint where conname = 'codice_registros_categoria_check' and pg_get_constraintdef(oid) like '%eventos%')
 )
 select lpad(ord::text, 2, '0') as "#",
        item,

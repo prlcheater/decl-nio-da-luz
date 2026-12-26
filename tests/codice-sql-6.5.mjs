@@ -52,7 +52,12 @@ assert.equal((await lista(M)).filter((r) => r.revelado).length, 1)
 assert.ok(JSON.stringify(await lista(M)).includes('segredo Z'))
 await web(M, `update codice_registros set revelado = false where titulo = 'Unidade X'`)
 assert.equal((await lista(M)).find((r) => r.titulo === 'Unidade X').revelado_em, null)
+// 6.6: Descobertas e Eventos entram; categoria inventada não.
+await db.exec(sql('54_beta-6.6-codice-descobertas-e-eventos.sql'))
+await web(M, `insert into codice_registros (categoria, grupo, titulo) values ('eventos', 'Era Dourada', 'A Queda'), ('descobertas', 'Anomalia', 'Matéria Negra')`)
+await assert.rejects(web(M, `insert into codice_registros (categoria) values ('outra')`), /check/)
 // Reaplicar não apaga nada.
 await db.exec(sql(PATCH))
-assert.equal((await lista(M)).length, 3)
+await db.exec(sql('54_beta-6.6-codice-descobertas-e-eventos.sql'))
+assert.equal((await lista(M)).length, 5)
 console.log('codice-sql-6.5 OK')

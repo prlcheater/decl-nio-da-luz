@@ -3,7 +3,7 @@ import Topography from '@/components/Topography'
 import ShapeGrid from '@/components/ShapeGrid'
 
 // 4.1: site público = Topography (relevo, React Bits); área do player = ShapeGrid.
-// Topography reage ao mouse passando (sem clique); ShapeGrid só ao clique (sem hover).
+// Os dois reagem só ao mouse passando (sem pulso no clique). No toque não há hover.
 const IS_TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
 const REDUCED = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -14,7 +14,7 @@ export default function SiteBackground() {
       <div className="site-bg" aria-hidden>
         <ShapeGrid shape="square" direction="diagonal" lineColor="#2a2734" hoverColor="#ffffff" hoverFillColor="#ffffff"
           fillOpacity={0.15} cellSize={40} speed={0.5} tiltX={0} tiltY={0} rainbow={false} lineWidth={1} radius={1.5}
-          trail={0.6} glow={0.35} twinkle={0} fade={1} clickCascade intro hoverInteraction={false} />
+          trail={0.6} glow={0.35} twinkle={0} fade={1} clickCascade={false} intro hoverInteraction={!IS_TOUCH} />
       </div>
     )
   }

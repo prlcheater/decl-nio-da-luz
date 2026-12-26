@@ -5,7 +5,7 @@ import HudCorners from '@/components/HudCorners'
 import { elementInfo } from '@/components/vtt/VttFx'
 import { ownColors } from '@/lib/sheetColors'
 
-// Crônicas do Códice (antigas Lores do Verso): as lores das fichas dos jogadores.
+// Relatos do Códice (antigas Lores do Verso): as lores das fichas dos jogadores.
 // Selo dourado "Atualizado" quando um colega mexeu na lore hoje.
 
 export type Lore = {
@@ -112,8 +112,8 @@ function LoreModal({ lore, onClose }: { lore: Lore; onClose: () => void }) {
   )
 }
 
-/** Crônicas: as histórias dos elementalistas da mesa (as lores das fichas). */
-export default function Cronicas({ lores }: { lores: Lore[] }) {
+/** Relatos: as histórias dos elementalistas da mesa (as lores das fichas). */
+export default function Relatos({ lores }: { lores: Lore[] }) {
   const [open, setOpen] = useState<Lore | null>(null)
   if (!lores.length) return <p className="mt-16 text-center font-body text-sm text-neutral-500">Nenhum elementalista ainda.</p>
   return (
