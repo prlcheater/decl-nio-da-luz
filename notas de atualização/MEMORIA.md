@@ -805,6 +805,13 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 - IA das habilidades testada com a chave real (modelo openai/gpt-oss-120b): a marca elemental vira um trecho só em negrito ("marca de Glácis por 1 turno"), habilidade em área fala de todos os alvos da área, invocação "surge ao lado do usuário e luta junto", e a IA foi proibida de inventar comportamentos que não estão nas regras.
 
+## Beta 6.3.0 (sem patch novo)
+
+- Zona Morta Americana com mapa novo: recorte real de Anchorage (Alasca) do OpenStreetMap, no estilo do mapa da Terra (litoral, mar escuro, curvas de nível e ruas em traço fino; parte das ruazinhas some, como cidade engolida pelo mato). Sem prédios, carros ou navios desenhados à mão. Crédito "© colaboradores do OpenStreetMap" no canto do setor.
+- Imagem do setor: 1,1 MB → 285 KB (a pequena 390 → 120 KB). A imagem pequena dos setores liberados já baixa ao abrir o mapa da Terra.
+- Névoa: ao explorar, abre em forma irregular (elipse e dois lóbulos fixos por local) com a borda bem esmaecida, em vez de um círculo perfeito.
+- Método novo para mapas de cidade: scripts/mapas/cidade-osm.cjs (uma caixa de coordenadas por setor). O gerador antigo desenhado à mão (base.cjs e zona.cjs, 309 linhas) saiu. Guia atualizado em COMO-CRIAR-MAPA.md.
+
 ## Beta 6.2.0 (rodar supabase/52_beta-6.2-remove-destinos-v3-e-base-da-ia.sql)
 
 - Destinos v3 removido (tela, menu, chave e, no banco, tabela, função e regras do patch 51; o arquivo 51 saiu do repositório). O bucket destinos-v3 fica vazio e pode ser apagado no painel do Supabase. Novos destinos voltam a ser feitos em código, como a Terra.

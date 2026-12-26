@@ -116,7 +116,11 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
     if (setor && (setor.liberado || isMestre)) { setSelected(null); setInside(id); return }
     setSelected(id); setPicks((n) => n + 1)
   }
-  useEffect(() => { void loadSetor() }, [])
+  // O mapa de setor e a imagem pequena dos setores liberados já ficam prontos para abrir sem espera.
+  useEffect(() => {
+    void loadSetor()
+    for (const s of Object.values(SETORES)) if (s && (s.liberado || isMestre)) { const img = new Image(); img.decoding = 'async'; img.src = s.small }
+  }, [isMestre])
 
   useEffect(() => {
     supabase.from('map_sectors').select('id, description, author').like('id', 'terra:%').then(({ data }) => {

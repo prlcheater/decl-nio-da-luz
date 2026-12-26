@@ -18,7 +18,8 @@ Não invente lore além disso: textos provisórios são curtos e avisados como p
 - Névoa densa: dá para perceber a forma do lugar, não o conteúdo.
 - Nomes em Syne, pequenos e sem contorno. Sem linhas de caminho e sem contador de progresso.
 - Locais bem afastados entre si (na Zona Morta, pelo menos 370 unidades entre vizinhos).
-- O cenário é uma imagem pronta. Nada dentro dele anima.
+- O cenário é uma imagem pronta, de um recorte real de cidade (OpenStreetMap). Nada dentro dele anima.
+- A névoa abre em forma irregular, com a borda esmaecida (uma elipse e dois lóbulos por local).
 
 ## Regras de funcionamento
 
@@ -36,13 +37,12 @@ O `<id>` é o mesmo de `REGIONS` em `MapaPlanetas.tsx`: `cidade`, `artefato`, `z
    - `view`: recorte que sempre cabe na tela (800 x 850). Os locais ficam dentro dele, longe das bordas e do canto superior esquerdo, onde fica a frase.
    - `world`: área da imagem, maior que o recorte (2240 x 1840), para preencher telas largas e celulares.
    - `spots`: posição e `open`, o raio que a névoa abre (150 a 225).
-2. **Cenário:** `scripts/mapas/<id>.cjs`, chamando `gerar('<id>', semente, cena)`.
-   - A base (`scripts/mapas/base.cjs`) já traz: relevo (`level`), traço (`line`, `ink`), `building`, `slab`, `parking`, `car`, `ship`, `ring`, ruído e saída. Se faltar uma peça útil para outros mapas, crie na base.
-   - Ordem: `ground` → construções → locais → árvores → `return output()`.
-   - Lugar simples não precisa de bairros, rio nem via expressa: relevo e as construções dos locais bastam.
-   - A função da cena roda no navegador: não usa `require` nem variáveis de fora.
-   - Gerar: `PLAYWRIGHT_MODULE=<pasta>/node_modules/playwright node scripts/mapas/<id>.cjs`. Olhe a imagem antes de seguir. Alvo: até 1,2 MB a grande.
-   - Mexeu na base? Gere a Zona Morta de novo: ela precisa sair idêntica (`git status` sem mudança nas imagens).
+2. **Cenário (6.3):** recorte real de cidade do OpenStreetMap, no estilo do mapa da Terra (litoral, curvas de nível e ruas em traço fino). Nada desenhado à mão.
+   - Escolha uma cidade real que combine com o setor e anote a caixa (sul, oeste, norte, leste) com a mesma proporção do `world` (~1,2 : 1).
+   - Em `scripts/mapas/cidade-osm.cjs`, acrescente o setor em `CIDADES` com a caixa e uma semente.
+   - Baixe o recorte uma vez com a consulta do fim do script (trocando a caixa) e gere: `MODULOS=<pasta com d3-contour e playwright>/node_modules node scripts/mapas/cidade-osm.cjs <id> osm.json`.
+   - A primeira geração é a que vale; só gere de novo se algo não agradar.
+   - Dados do OpenStreetMap pedem crédito: `credito: '© colaboradores do OpenStreetMap'` no registro do setor.
 3. **Registro:** importar o JSON e as duas imagens em `src/lib/setores.ts` e incluir em `SETORES`. Use `liberado: false` enquanto só o mestre puder entrar.
 4. **Ícones:** em `ICONS` de `src/pages/player/SetorMapa.tsx`, grade 24 x 24, estilo Tabler Icons. Olhe ampliado e no tamanho real.
 5. **Banco:** um patch novo só com o `insert` dos locais em `map_places` (`sector` = `'terra:<id>'`), com `on conflict (sector, id) do nothing`. Tabela e função já existem (patch 34). Atualize `supabase/00_LEIA-ME.md`.

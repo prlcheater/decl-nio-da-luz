@@ -68,9 +68,15 @@ function cloudTexture() {
 function Fog({ places, spots, box }: { places: Place[]; spots: Record<string, Spot>; box: { s: number; ox: number; oy: number } }) {
   const texture = useMemo(cloudTexture, [])
   const holes = places.filter((p) => spots[p.id])
-  const mask = holes.map((p, i) => {
-    const s = spots[p.id]
-    return `radial-gradient(circle at ${box.ox + s.x * box.s}px ${box.oy + s.y * box.s}px, transparent calc(var(--fog-${i}) * 0.5), #000 var(--fog-${i}))`
+  // 6.3: abertura irregular: uma elipse e dois lóbulos deslocados (fixos por local), com a borda bem esmaecida.
+  const mask = holes.flatMap((p, i) => {
+    const s = spots[p.id], x = box.ox + s.x * box.s, y = box.oy + s.y * box.s, f = `var(--fog-${i})`
+    const giro = [...p.id].reduce((n, ch) => n + ch.charCodeAt(0) * 37, 0) % 628 / 100
+    // Lóbulo: centro deslocado e raios proporcionais à abertura (--fog-N anima tudo junto).
+    const lobo = (dx: number, dy: number, kx: number, ky: number) =>
+      `radial-gradient(calc(${f} * ${kx}) calc(${f} * ${ky}) at calc(${x}px + ${f} * ${dx.toFixed(2)}) calc(${y}px + ${f} * ${dy.toFixed(2)}), transparent 25%, #000 100%)`
+    if (p.status !== 'explorado') return [`radial-gradient(circle at ${x}px ${y}px, transparent calc(${f} * 0.5), #000 ${f})`]
+    return [lobo(0, 0, 1.05, 0.85), lobo(Math.cos(giro) * 0.42, Math.sin(giro) * 0.42, 0.62, 0.55), lobo(Math.cos(giro + 2.5) * 0.38, Math.sin(giro + 2.5) * 0.38, 0.5, 0.58)]
   }).join(', ')
   const style: Record<string, string> = { maskImage: mask, WebkitMaskImage: mask }
   holes.forEach((p, i) => { style['--fog-' + i] = (p.status === 'explorado' ? spots[p.id].open * box.s : 0) + 'px' })
@@ -310,6 +316,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
       </div>
       <Voltar sobre onClick={onBack} className="absolute left-5 top-5 z-10 sm:left-7 sm:top-6">Terra</Voltar>
       <div className="pointer-events-none absolute right-5 top-[4.75rem] sm:right-7 sm:top-20"><Bussola color={color} /></div>
+      {setor.credito && <p className="pointer-events-none absolute bottom-1.5 right-3 font-body text-[10px] text-neutral-600">{setor.credito}</p>}
 
       {failed && !places && (
         <div className="absolute left-1/2 top-1/2 w-72 -translate-x-1/2 -translate-y-1/2 border border-neutral-700 bg-neutral-950/95 p-5 text-center font-body text-sm text-neutral-300" role="alert">

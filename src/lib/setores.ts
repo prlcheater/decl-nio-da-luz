@@ -18,8 +18,10 @@ export type Setor = {
   small: string
   /** false: só o mestre entra; o jogador vê "indisponível no momento". */
   liberado: boolean
+  /** Crédito dos dados do cenário (recorte real de cidade: OpenStreetMap, licença ODbL). */
+  credito?: string
 }
 
 export const SETORES: Record<string, Setor | undefined> = {
-  zona: { ...zona, big: zonaBig, small: zonaSmall, liberado: true },
+  zona: { ...zona, big: zonaBig, small: zonaSmall, liberado: true, credito: '© colaboradores do OpenStreetMap' },
 }
