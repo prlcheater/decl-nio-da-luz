@@ -147,7 +147,7 @@ export default function Cinematicas() {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.from('cinematics').select('*')
       .order('revealed_at', { ascending: false, nullsFirst: true }).order('created_at', { ascending: false })
-    if (err) { setError(err.message.includes('cinematics') ? 'Falta aplicar o patch 29 (cinemáticas) no Supabase.' : err.message); setItems([]); return }
+    if (err) { setError('Não foi possível carregar as cinemáticas.'); setItems([]); return }
     setError(null)
     setItems((data ?? []) as Cinematic[])
   }, [])

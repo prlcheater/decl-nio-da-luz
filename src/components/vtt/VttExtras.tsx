@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PenLine } from 'lucide-react'
+import { PenLine, Zap } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { elementInfo } from '@/components/vtt/VttFx'
 import { tocarSomSuprema } from '@/lib/somSuprema'
@@ -129,11 +129,6 @@ export function VttPen({ battleId, isMaster, userId, mapRect, hud }: { battleId:
       </button>
     </>
   )
-}
-
-/** Raio da reação: cheio e de pontas retas. */
-export function BoltIcon({ size = 16, className }: { size?: number; className?: string }) {
-  return <svg viewBox="0 0 24 24" width={size} height={size} className={className} fill="currentColor" aria-hidden><path d="M14.5 1 5 13.6h5.6L8.6 23 19 9.6h-5.9z" /></svg>
 }
 
 /** `seq` e `closed` vêm do patch 38. */
@@ -289,7 +284,7 @@ export function useReactions(battleId: string | null, round: number, turnIndex: 
 export function ReactionFlash({ name }: { name: string }) {
   return (
     <div className="vtt-react-flash pointer-events-none fixed inset-x-0 top-1/3 z-[80] text-center" role="status">
-      <p className="font-body text-4xl text-amber-200 short:text-3xl"><BoltIcon size={32} className="mr-2 inline-block -translate-y-0.5 text-amber-300" />{name} está reagindo!</p>
+      <p className="font-body text-4xl text-amber-200 short:text-3xl"><Zap size={32} fill="currentColor" className="mr-2 inline-block -translate-y-0.5 text-amber-300" />{name} está reagindo!</p>
     </div>
   )
 }

@@ -125,7 +125,7 @@ export default function NatalSetup({ online, aoComecar, aoTestar }: {
       </div>
 
       {erro && <p role="alert" className="mt-6 font-body text-sm text-red-300">{erro}</p>}
-      {!online && <p className="mt-6 font-body text-sm text-amber-200">Para jogar online, rode antes o patch 45 no Supabase. O teste neste aparelho já funciona.</p>}
+      {!online && <p className="mt-6 font-body text-sm text-amber-200">O modo online está indisponível agora. Dá para jogar neste aparelho.</p>}
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <button type="button" disabled={!pronto || !online || ocupado} onClick={comecar} className="min-h-11 rounded bg-white px-5 py-2 font-body text-sm font-semibold text-neutral-950 disabled:opacity-50">

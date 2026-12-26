@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Dices, Lock, Maximize, Minimize, Smartphone, X } from 'lucide-react'
-import { BoltIcon, EMOTES, ReactionFlash, UltCinematic, VttPen, useEmotes, useReactions, type UltShow } from '@/components/vtt/VttExtras'
+import { ArrowLeft, Dices, Lock, Maximize, Minimize, Smartphone, X, Zap } from 'lucide-react'
+import { EMOTES, ReactionFlash, UltCinematic, VttPen, useEmotes, useReactions, type UltShow } from '@/components/vtt/VttExtras'
 import { publishRoll } from '@/lib/diceFeed'
 import { Link } from 'react-router-dom'
 import Konva from 'konva'
@@ -1404,7 +1404,7 @@ export default function Vtt() {
                   disabled={!masterView && !canReactMine}
                   title={masterView ? 'Escolher quem reage' : myLocked ? 'Incapacitado: tente se soltar' : canReactMine ? 'Reagir (custa ' + reactEnergy(myParticipant!.id).cost + ' PE · ' + reactions.teamLeft(myParticipant!.id) + '/' + reactions.teamTotal(myParticipant!.id) + ' da equipe nesta rodada)' : myParticipant && !hasReactEnergy(myParticipant.id) ? 'Energia insuficiente para reagir (' + reactEnergy(myParticipant.id).cost + ' PE)' : (myParticipant && reactions.why(myParticipant.id)) || 'Sem reação agora'} aria-label="Reagir"
                   className={'flex h-11 items-center gap-2 rounded-full border px-3.5 font-body text-sm transition-colors disabled:opacity-40 short:h-9 ' + hud + ' ' + (reactOpen ? 'border-amber-400 text-amber-200' : 'border-amber-500/50 text-amber-300 hover:text-amber-100')}>
-                  {!masterView && myLocked ? <Lock size={16} className="text-red-500" /> : <BoltIcon size={16} />} Reagir
+                  {!masterView && myLocked ? <Lock size={16} className="text-red-500" /> : <Zap size={16} fill="currentColor" />} Reagir
                   {!masterView && myParticipant && <span className="tabular-nums text-amber-200/80" aria-label="Reações da equipe nesta rodada">{reactions.teamLeft(myParticipant.id)}/{reactions.teamTotal(myParticipant.id)}</span>}
                 </button>
               )}

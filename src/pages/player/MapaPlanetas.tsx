@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Lock, Pencil, X } from 'lucide-react'
+import { Anchor, BrickWall, Building2, FlaskConical, Landmark, Lock, Pencil, X, type LucideIcon } from 'lucide-react'
 import HudCorners from '@/components/HudCorners'
 import SignalOrb from '@/components/SignalOrb'
 import { ROADMAP } from '@/lib/gameData'
@@ -45,28 +45,14 @@ function linkPath(a: Region, b: Region) {
   return `M${a.x},${a.y} Q${mx - dy * 0.18},${my + dx * 0.18} ${b.x},${b.y}`
 }
 
-// Ícones em grade 24×24, traço 2 (estilo Tabler Icons, MIT). Frasco e âncora
-// vêm do Tabler; prédio futurista e as duas ruínas foram desenhados no mesmo padrão.
-const ICONS: Record<Region['icon'], string[]> = {
-  // Torre futurista com antena e duas alas.
-  cidade: ['M3 21h18', 'M10 21v-13l2 -4l2 4v13', 'M12 4v-2', 'M6 21v-8l4 -2', 'M18 21v-8l-4 -2', 'M12 11v.01', 'M12 15v.01'],
-  // Tabler flask-2: laboratório.
-  lab: ['M6.1 15h11.8', 'M14 3v7.342a6 6 0 0 1 1.318 10.658h-6.635a6 6 0 0 1 1.317 -10.66v-7.34h4', 'M9 3h6'],
-  // Prédio com o topo partido e um anexo desabado.
-  ruina: ['M3 21h18', 'M5 21v-13l2.5 2l2.5 -4l2 3l2 -2v14', 'M14 21v-6l3 1.5l2 -1.5v6', 'M8 13v.01', 'M11 13v.01', 'M8 17v.01', 'M11 17v.01'],
-  // Muro rachado ao meio com escombros no chão.
-  escombros: ['M3 21h18', 'M4 21v-10h5l-1.5 3.5l2.5 2.5l-1.5 4', 'M20 21v-14h-4.5l-1.5 4l2.5 3l-2 3l1 4', 'M4 15.5h3', 'M17 12h3', 'M17.5 16.5h2.5'],
-  // Tabler anchor: porto.
-  porto: ['M12 9v12m-8 -8a8 8 0 0 0 16 0m1 0h-2m-14 0h-2', 'M9 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'],
-}
+// Ícone de cada região (Lucide).
+const ICONS: Record<Region['icon'], LucideIcon> = { cidade: Building2, lab: FlaskConical, ruina: Landmark, escombros: BrickWall, porto: Anchor }
 
 function RegionIcon({ r, on }: { r: Region; on: boolean }) {
   return (
     <g>
       <circle r={21} fill="#0b0c0d" fillOpacity={0.9} stroke={r.color} strokeOpacity={on ? 0.9 : 0.45} strokeWidth={0.8} />
-      <g transform="scale(1.19) translate(-12 -12)" fill="none" stroke={r.color} strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round">
-        {ICONS[r.icon].map((d) => <path key={d} d={d} />)}
-      </g>
+      {(() => { const Icone = ICONS[r.icon]; return <Icone x={-14.25} y={-14.25} size={28.5} color={r.color} strokeWidth={0.9} /> })()}
     </g>
   )
 }
@@ -130,7 +116,7 @@ export function TerraMap({ onBack, isMestre }: { onBack: () => void; isMestre: b
   }, [])
   const saveLore = async (id: string, l: Frase) => {
     const { error } = await supabase.from('map_sectors').upsert({ id: 'terra:' + id, description: l.description.trim(), author: l.author.trim(), updated_at: new Date().toISOString() })
-    if (error) return 'Não foi possível salvar. O patch 33 já rodou no Supabase?'
+    if (error) return 'Não foi possível salvar. Tente de novo.'
     setLore((prev) => ({ ...prev, [id]: { description: l.description.trim(), author: l.author.trim() } }))
     return null
   }

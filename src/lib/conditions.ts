@@ -3,7 +3,7 @@
 // silêncio): aqui ficam os efeitos ao longo do tempo ligados ao turno do alvo.
 //
 // ATENÇÃO: os números abaixo são PROVISÓRIOS e ainda dependem da calibração do
-// Paulo (ver ROADMAP/MEMORIA). Centralizados aqui para o motor e o Codex lerem a
+// Paulo (ver MEMORIA). Centralizados aqui para o motor e o Codex lerem a
 // mesma fonte quando a Beta 1.3 for ligada ao combate.
 
 // Uma condição é o que fica no alvo por alguns turnos: dano contínuo

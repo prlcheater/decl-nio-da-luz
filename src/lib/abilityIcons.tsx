@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { Suspense, lazy, useId, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
 import {
   GiAura, GiBackpack, GiBattleAxe, GiBigWave, GiBiceps, GiBleedingWound, GiBloodySword, GiBoltShield, GiBroadsword, GiBrokenShield,
@@ -16,44 +16,46 @@ import { gradientColors, gradientId } from '@/lib/iconGradients'
  * Ícones de habilidades e itens (game-icons.net, CC BY 3.0, via react-icons/gi).
  * O id é o que fica salvo no banco (abilities.icon / items.icon). Só os ícones
  * daqui entram no app. Para trocar um ícone, troque o componente, nunca o id.
+ * Os ícones a mais (abilityIconsExtra) só carregam no seletor ou quando aparecem.
  */
-export const ICON_GROUPS: { label: string; icons: [id: string, label: string, Icon: IconType][] }[] = [
+export type IconEntry = [id: string, label: string, Icon: IconType, en: string]
+export const ICON_GROUPS: { label: string; icons: IconEntry[] }[] = [
   { label: 'Armas', icons: [
-    ['espada', 'Espada', GiBroadsword], ['espadas', 'Espadas cruzadas', GiCrossedSwords], ['katana', 'Katana', GiKatana],
-    ['adaga', 'Adaga', GiStiletto], ['facas', 'Facas', GiThrownDaggers], ['machado', 'Machado', GiBattleAxe],
-    ['lanca', 'Lança', GiSpearHook], ['arco', 'Arco', GiPocketBow], ['punho', 'Punho', GiFist], ['soco', 'Golpe', GiPunchBlast],
-    ['corte', 'Corte sangrento', GiBloodySword],
+    ['espada', 'Espada', GiBroadsword, 'broadsword'], ['espadas', 'Espadas cruzadas', GiCrossedSwords, 'crossed swords'], ['katana', 'Katana', GiKatana, 'katana'],
+    ['adaga', 'Adaga', GiStiletto, 'stiletto'], ['facas', 'Facas', GiThrownDaggers, 'thrown daggers'], ['machado', 'Machado', GiBattleAxe, 'battle axe'],
+    ['lanca', 'Lança', GiSpearHook, 'spear hook'], ['arco', 'Arco', GiPocketBow, 'pocket bow'], ['punho', 'Punho', GiFist, 'fist'], ['soco', 'Golpe', GiPunchBlast, 'punch blast'],
+    ['corte', 'Corte sangrento', GiBloodySword, 'bloody sword'],
   ] },
   { label: 'Elementos', icons: [
-    ['chama', 'Chama', GiFlame], ['bola-fogo', 'Bola de fogo', GiFireball], ['anel-fogo', 'Anel de fogo', GiFireRing],
-    ['brasas', 'Brasas', GiBurningEmbers], ['sopro', 'Sopro de dragão', GiDragonBreath], ['gelo', 'Raio de gelo', GiIceBolt],
-    ['orbe-gelo', 'Orbe congelado', GiFrozenOrb], ['nevasca', 'Feitiço de gelo', GiIceSpellCast], ['raio', 'Raio', GiPowerLightning],
-    ['corrente', 'Corrente elétrica', GiChainLightning], ['helice', 'Hélice elétrica', GiLightningHelix], ['tornado', 'Tornado', GiTornado],
-    ['rajada', 'Rajada de vento', GiWindSlap], ['agua', 'Respingo', GiWaterSplash], ['onda', 'Onda', GiBigWave],
-    ['pedras', 'Pedras', GiStonePile], ['lanca-pedra', 'Lança de pedra', GiStoneSpear], ['meteoro', 'Meteoro', GiMeteorImpact],
-    ['vinha', 'Vinha', GiVineWhip], ['folhas', 'Folhas', GiLeafSwirl], ['broto', 'Broto', GiGroundSprout],
-    ['sombra', 'Sombra', GiShadowFollower], ['trevas', 'Trevas', GiDarkSquad], ['luz', 'Raios de luz', GiSunbeams], ['aura', 'Aura', GiAura],
+    ['chama', 'Chama', GiFlame, 'flame'], ['bola-fogo', 'Bola de fogo', GiFireball, 'fireball'], ['anel-fogo', 'Anel de fogo', GiFireRing, 'fire ring'],
+    ['brasas', 'Brasas', GiBurningEmbers, 'burning embers'], ['sopro', 'Sopro de dragão', GiDragonBreath, 'dragon breath'], ['gelo', 'Raio de gelo', GiIceBolt, 'ice bolt'],
+    ['orbe-gelo', 'Orbe congelado', GiFrozenOrb, 'frozen orb'], ['nevasca', 'Feitiço de gelo', GiIceSpellCast, 'ice spell cast'], ['raio', 'Raio', GiPowerLightning, 'power lightning'],
+    ['corrente', 'Corrente elétrica', GiChainLightning, 'chain lightning'], ['helice', 'Hélice elétrica', GiLightningHelix, 'lightning helix'], ['tornado', 'Tornado', GiTornado, 'tornado'],
+    ['rajada', 'Rajada de vento', GiWindSlap, 'wind slap'], ['agua', 'Respingo', GiWaterSplash, 'water splash'], ['onda', 'Onda', GiBigWave, 'big wave'],
+    ['pedras', 'Pedras', GiStonePile, 'stone pile'], ['lanca-pedra', 'Lança de pedra', GiStoneSpear, 'stone spear'], ['meteoro', 'Meteoro', GiMeteorImpact, 'meteor impact'],
+    ['vinha', 'Vinha', GiVineWhip, 'vine whip'], ['folhas', 'Folhas', GiLeafSwirl, 'leaf swirl'], ['broto', 'Broto', GiGroundSprout, 'ground sprout'],
+    ['sombra', 'Sombra', GiShadowFollower, 'shadow follower'], ['trevas', 'Trevas', GiDarkSquad, 'dark squad'], ['luz', 'Raios de luz', GiSunbeams, 'sunbeams'], ['aura', 'Aura', GiAura, 'aura'],
   ] },
   { label: 'Magia e golpes', icons: [
-    ['explosao', 'Explosão', GiMineExplosion], ['espiral', 'Espiral mágica', GiMagicSwirl], ['estrelas', 'Estrelas', GiStarSwirl],
-    ['palma', 'Mão mágica', GiMagicPalm], ['grimorio', 'Grimório', GiSpellBook], ['cristal', 'Bola de cristal', GiCrystalBall],
-    ['grito', 'Grito', GiScreaming], ['nocaute', 'Nocaute', GiKnockout],
+    ['explosao', 'Explosão', GiMineExplosion, 'mine explosion'], ['espiral', 'Espiral mágica', GiMagicSwirl, 'magic swirl'], ['estrelas', 'Estrelas', GiStarSwirl, 'star swirl'],
+    ['palma', 'Mão mágica', GiMagicPalm, 'magic palm'], ['grimorio', 'Grimório', GiSpellBook, 'spell book'], ['cristal', 'Bola de cristal', GiCrystalBall, 'crystal ball'],
+    ['grito', 'Grito', GiScreaming, 'screaming'], ['nocaute', 'Nocaute', GiKnockout, 'knockout'],
   ] },
   { label: 'Suporte e estados', icons: [
-    ['cura', 'Cura', GiHealing], ['coracao', 'Vida', GiHeartPlus], ['pocao', 'Poção', GiHealthPotion],
-    ['escudo', 'Escudo', GiCheckedShield], ['escudo-magico', 'Escudo mágico', GiMagicShield], ['escudo-raio', 'Escudo elétrico', GiBoltShield],
-    ['escudo-espinhos', 'Escudo de espinhos', GiSpikedShield], ['forca', 'Força', GiBiceps], ['fortalecer', 'Fortalecer', GiUpgrade],
-    ['quebra', 'Quebrar defesa', GiBrokenShield], ['queda', 'Derrubar', GiFallDown], ['correntes', 'Correntes', GiCrossedChains],
-    ['algemas', 'Prender', GiManacles], ['veneno', 'Veneno', GiPoisonBottle], ['sangramento', 'Sangramento', GiBleedingWound],
-    ['caveira', 'Caveira', GiSkullCrossedBones], ['morte', 'Morte', GiDeathSkull], ['mira', 'Mira', GiEyeTarget],
-    ['corrida', 'Corrida', GiRun], ['agilidade', 'Agilidade', GiWingfoot],
+    ['cura', 'Cura', GiHealing, 'healing'], ['coracao', 'Vida', GiHeartPlus, 'heart plus'], ['pocao', 'Poção', GiHealthPotion, 'health potion'],
+    ['escudo', 'Escudo', GiCheckedShield, 'checked shield'], ['escudo-magico', 'Escudo mágico', GiMagicShield, 'magic shield'], ['escudo-raio', 'Escudo elétrico', GiBoltShield, 'bolt shield'],
+    ['escudo-espinhos', 'Escudo de espinhos', GiSpikedShield, 'spiked shield'], ['forca', 'Força', GiBiceps, 'biceps'], ['fortalecer', 'Fortalecer', GiUpgrade, 'upgrade'],
+    ['quebra', 'Quebrar defesa', GiBrokenShield, 'broken shield'], ['queda', 'Derrubar', GiFallDown, 'fall down'], ['correntes', 'Correntes', GiCrossedChains, 'crossed chains'],
+    ['algemas', 'Prender', GiManacles, 'manacles'], ['veneno', 'Veneno', GiPoisonBottle, 'poison bottle'], ['sangramento', 'Sangramento', GiBleedingWound, 'bleeding wound'],
+    ['caveira', 'Caveira', GiSkullCrossedBones, 'skull crossed bones'], ['morte', 'Morte', GiDeathSkull, 'death skull'], ['mira', 'Mira', GiEyeTarget, 'eye target'],
+    ['corrida', 'Corrida', GiRun, 'run'], ['agilidade', 'Agilidade', GiWingfoot, 'wingfoot'],
   ] },
   { label: 'Invocações', icons: [
-    ['unidade', 'Unidade', GiMechaHead], ['unidade-tatica', 'Unidade tática', GiRobotHelmet], ['unidade-suprema', 'Unidade suprema', GiMechaMask],
+    ['unidade', 'Unidade', GiMechaHead, 'mecha head'], ['unidade-tatica', 'Unidade tática', GiRobotHelmet, 'robot helmet'], ['unidade-suprema', 'Unidade suprema', GiMechaMask, 'mecha mask'],
   ] },
   { label: 'Equipamento', icons: [
-    ['armadura', 'Armadura', GiChestArmor], ['armadura-espinhos', 'Armadura de espinhos', GiSpikedArmor], ['ombreira', 'Ombreira', GiShoulderArmor],
-    ['escudo-simples', 'Escudo simples', GiShield], ['anel', 'Anel', GiRing], ['amuleto', 'Amuleto', GiGemPendant], ['bolsa', 'Bolsa', GiBackpack],
+    ['armadura', 'Armadura', GiChestArmor, 'chest armor'], ['armadura-espinhos', 'Armadura de espinhos', GiSpikedArmor, 'spiked armor'], ['ombreira', 'Ombreira', GiShoulderArmor, 'shoulder armor'],
+    ['escudo-simples', 'Escudo simples', GiShield, 'shield'], ['anel', 'Anel', GiRing, 'ring'], ['amuleto', 'Amuleto', GiGemPendant, 'gem pendant'], ['bolsa', 'Bolsa', GiBackpack, 'backpack'],
   ] },
 ]
 
@@ -74,6 +76,14 @@ export const SUMMON_ICON: Record<string, { Icon: IconType; color: string; label:
 /** Ícone padrão por espaço de equipamento. */
 const DEFAULT_BY_SLOT: Record<string, string> = { arma: 'espada', armadura: 'armadura', item_classe: 'amuleto', bolsa: 'bolsa' }
 
+/** Ícone do pacote extra: carrega na primeira vez que aparece. Id desconhecido cai no padrão. */
+const ExtraIcon = lazy(() => import('./abilityIconsExtra').then((m) => ({
+  default: ({ id, kind, slot, size, style }: { id: string; kind?: string | null; slot?: string | null; size: number; style: CSSProperties }) => {
+    const { Icon } = m.EXTRA_BY_ID.get(id) ?? iconFor(id, { kind, slot })
+    return <Icon size={size} style={style} aria-hidden />
+  },
+})))
+
 export function iconFor(id: string | null | undefined, fallback: { kind?: string | null; slot?: string | null } = {}) {
   return BY_ID.get(id ?? '') ?? BY_ID.get(DEFAULT_BY_KIND[fallback.kind ?? ''] ?? DEFAULT_BY_SLOT[fallback.slot ?? ''] ?? 'espada')!
 }
@@ -91,19 +101,23 @@ export function GameIcon({ icon, element, kind, slot, size = 'md', className = '
   /** Cor própria da ficha (ex.: Veigas): vale no lugar do gradiente do elemento. */
   cores?: [string, string] | null
 }) {
-  const { Icon, label } = iconFor(icon, { kind, slot })
+  const base = BY_ID.get(icon ?? '')
+  const { Icon, label } = base ?? iconFor(icon, { kind, slot })
+  const extra = !base && !!icon
   const proprio = useId()
   const [a] = cores ?? gradientColors(element)
   const box = size === 'sm' ? 'h-8 w-8 rounded-lg' : size === 'lg' ? 'h-14 w-14 rounded-2xl' : 'h-11 w-11 rounded-xl'
   const px = size === 'sm' ? 18 : size === 'lg' ? 32 : 24
   return (
     <span
-      title={label}
+      title={extra ? icon.replace(/-/g, ' ') : label}
       className={'inline-flex shrink-0 items-center justify-center border bg-neutral-950 ' + box + ' ' + className}
       style={{ borderColor: a + '66', boxShadow: `inset 0 0 12px ${a}22` }}
     >
       {cores && <svg width="0" height="0" className="absolute" aria-hidden><defs><linearGradient id={proprio} x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor={cores[0]} /><stop offset="100%" stopColor={cores[1]} /></linearGradient></defs></svg>}
-      <Icon size={px} style={{ fill: `url(#${cores ? proprio : gradientId(element)})` }} aria-hidden />
+      {extra
+        ? <Suspense fallback={<span style={{ width: px, height: px }} />}><ExtraIcon id={icon} kind={kind} slot={slot} size={px} style={{ fill: `url(#${cores ? proprio : gradientId(element)})` }} /></Suspense>
+        : <Icon size={px} style={{ fill: `url(#${cores ? proprio : gradientId(element)})` }} aria-hidden />}
     </span>
   )
 }

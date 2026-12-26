@@ -83,7 +83,7 @@ export default function PainelMestre() {
         <p className="mb-3 font-body text-xs text-neutral-500" role="status">
           {erro ? 'Não salvou a ordem: ' + erro
             : arrumando ? (escolhido ? 'Agora toque no bloco que vai trocar de lugar com ' + itens.find((i) => i.chave === escolhido)?.label + '.' : 'Toque num bloco e depois noutro para trocar os dois de lugar (no computador, pode arrastar). Os jogadores veem na mesma ordem.')
-            : menus.online || !menus.carregado ? 'A chave no canto de cada bloco mostra ou esconde a área para os jogadores. Na de Fichas, vale para a "Minha ficha" deles.' : 'Para escolher o que os jogadores veem, rode o patch 46 no Supabase.'}
+            : menus.online || !menus.carregado ? 'A chave no canto de cada bloco mostra ou esconde a área para os jogadores. Na de Fichas, vale para a "Minha ficha" deles.' : 'A escolha do que os jogadores veem está indisponível agora. Tente recarregar a página.'}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           {itens.map((item) => !arrumando || !item.chave ? <MenuTile key={item.to} item={item} mestre /> : (

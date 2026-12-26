@@ -245,7 +245,7 @@ export function SecaoInimigos() {
       supabase.from('enemy_instances').select('*').order('created_at', { ascending: false }),
     ])
     // Sem o patch 48 (colunas de escudo) o banco recusa a lista: avisa em vez de mostrar vazia.
-    setErroLista(erroInimigos ? (erroInimigos.code === '42703' ? 'Falta rodar o patch 48 no Supabase (escudos). ' : '') + erroInimigos.message : null)
+    setErroLista(erroInimigos ? 'Não foi possível carregar os inimigos.' : null)
     setEnemies((enemyRows as EnemyRow[]) ?? [])
     setInstances((instanceRows as InstanceRow[]) ?? [])
     setCarregado(true)

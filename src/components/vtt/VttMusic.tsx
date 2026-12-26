@@ -188,7 +188,7 @@ export default function VttMusic({ isMaster, battleId, startedAt, onChange }: {
     setErro(null)
     const valor = tocar ? new Date().toISOString() : null
     const { error } = await supabase.from('battle_sessions').update({ music_started_at: valor }).eq('id', battleId)
-    if (error) { setErro(error.message.includes('music_started_at') ? 'Rode o patch 46 no Supabase.' : error.message); return }
+    if (error) { setErro('Não foi possível tocar a música agora.'); return }
     onChange(valor)
   }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Eye, EyeOff, MapPin, Pencil, X } from 'lucide-react'
+import { CloudOff, Cloudy, Eye, EyeOff, Hospital, MapPin, Pencil, Rocket, Store, TrainFront, X, type LucideIcon } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import HudCorners from '@/components/HudCorners'
 import type { Setor, Spot } from '@/lib/setores'
@@ -23,14 +23,8 @@ const STATUS: { id: Status; label: string; hint: string; icon: typeof Eye }[] = 
 ]
 const UNKNOWN = 'Região não explorada'
 
-// Tabler Icons (MIT), grade 24×24.
-const ICONS: Record<string, string[]> = {
-  trem: ['M21 13c0 -3.87 -3.37 -7 -10 -7h-8', 'M3 15h16a2 2 0 0 0 2 -2', 'M3 6v5h17.5', 'M3 11v4', 'M8 11v-5', 'M13 11v-4.5', 'M3 19h18'],
-  hospital: ['M3 21l18 0', 'M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16', 'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4', 'M10 9l4 0', 'M12 7l0 4'],
-  comercio: ['M3 21l18 0', 'M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4', 'M5 21l0 -10.15', 'M19 21l0 -10.15', 'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4'],
-  estaleiro: ['M12 2.5c2.3 2 3.3 4.6 3.3 7.3v5.2h-6.6v-5.2c0 -2.7 1 -5.3 3.3 -7.3', 'M8.7 11l-2.4 2.8v2.7l2.4 -1.5', 'M15.3 11l2.4 2.8v2.7l-2.4 -1.5', 'M12 8.5v.01', 'M3 17.5c1 2.4 4.6 4 9 4s8 -1.6 9 -4'],
-  oculto: ['M10.585 10.587a2 2 0 0 0 2.829 2.828', 'M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87', 'M3 3l18 18'],
-}
+// Ícone de cada local (Lucide). A chave é o que fica salvo no local.
+const ICONS: Record<string, LucideIcon> = { trem: TrainFront, hospital: Hospital, comercio: Store, estaleiro: Rocket, oculto: EyeOff }
 
 // ---------- Névoa ----------
 
@@ -167,6 +161,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
   const { view, world, spots } = setor
   const viewBox = `${view.x} ${view.y} ${view.w} ${view.h}`
   const [editing, setEditing] = useState(false)
+  const [semNevoa, setSemNevoa] = useState(false)
   const [places, setPlaces] = useState<Place[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [hover, setHover] = useState<string | null>(null)
@@ -253,7 +248,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
           style={{ left: box.ox + world.x * box.s, top: box.oy + world.y * box.s, width: world.w * box.s, height: world.h * box.s }} />
       )}
 
-      {box && <Fog places={list} spots={spots} box={box} />}
+      {box && !semNevoa && <Fog places={list} spots={spots} box={box} />}
 
       {/* Sonar, como no mapa da Terra: anéis fixos e o pulso em camada própria. */}
       <svg viewBox={viewBox} overflow="visible" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
@@ -287,9 +282,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
               {p.status === 'explorado' && <ellipse cy={top - size * 0.35 + (lines.length - 1) * size * 0.55} rx={Math.max(...lines.map((l) => l.length)) * size * 0.42} ry={size * (0.9 + lines.length * 0.6)} fill="url(#setor-sombra)" />}
               <circle r={on || selected === p.id ? 33 : 30} fill="none" stroke={c} strokeOpacity={on ? 0.9 : 0.45} strokeDasharray={p.status === 'explorado' ? undefined : '3 6'} />
               <circle r={24} fill="#0b0c0d" fillOpacity={0.94} stroke={c} strokeOpacity={on ? 1 : 0.7} strokeWidth={1.2} />
-              <g transform="scale(1.25) translate(-12 -12)" fill="none" stroke={c} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
-                {(ICONS[hidden ? 'oculto' : p.icon ?? ''] ?? ICONS.oculto).map((d) => <path key={d} d={d} />)}
-              </g>
+              {(() => { const Icone = ICONS[hidden ? 'oculto' : p.icon ?? ''] ?? ICONS.oculto; return <Icone x={-15} y={-15} size={30} color={c} strokeWidth={1.4} /> })()}
               <g textAnchor="middle" className="font-body">
                 <text fontSize={size} fill={hidden ? '#e4e4e7' : '#fff'} letterSpacing={0.4}>
                   {lines.map((l, i) => <tspan key={i} x={0} y={top + i * size * 1.1}>{l}</tspan>)}
@@ -310,7 +303,11 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
           <>
             {frase.description && <p className="mt-3 max-h-[26dvh] overflow-hidden pr-24 sm:pr-0 whitespace-pre-line font-body text-[13px] leading-relaxed text-neutral-300 sm:text-sm">“{frase.description}”</p>}
             {frase.author && <p className="mt-2 font-body text-[13px] text-neutral-400 sm:text-sm">— {frase.author}</p>}
-            {isMestre && <button onClick={() => setEditing(true)} className="pointer-events-auto mt-2 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-400 hover:text-white"><Pencil size={12} /> Editar frase</button>}
+            {isMestre && <div className="pointer-events-auto mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-400 hover:text-white"><Pencil size={12} /> Editar frase</button>
+              {/* Só na tela do mestre: tira a névoa para avaliar o mapa inteiro. Nada vai para o banco. */}
+              <button onClick={() => setSemNevoa((v) => !v)} aria-pressed={semNevoa} className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-neutral-400 hover:text-white">{semNevoa ? <><Cloudy size={12} /> Mostrar névoa</> : <><CloudOff size={12} /> Ver sem névoa</>}</button>
+            </div>}
           </>
         )}
       </div>
@@ -320,7 +317,7 @@ export default function SetorMapa({ sector, setor, name, color, frase, onSaveFra
 
       {failed && !places && (
         <div className="absolute left-1/2 top-1/2 w-72 -translate-x-1/2 -translate-y-1/2 border border-neutral-700 bg-neutral-950/95 p-5 text-center font-body text-sm text-neutral-300" role="alert">
-          <p>{isMestre ? 'Não foi possível carregar os locais. O patch SQL deste setor já rodou no Supabase?' : 'Não foi possível carregar os locais deste setor.'}</p>
+          <p>Não foi possível carregar os locais deste setor.</p>
           <button onClick={() => void load()} className="mt-3 border border-neutral-600 px-3 py-1.5 text-white hover:bg-white/5">Tentar de novo</button>
         </div>
       )}

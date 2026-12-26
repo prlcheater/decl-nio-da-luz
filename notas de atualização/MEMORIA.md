@@ -805,6 +805,13 @@ Causa da lentidão: o fundo animado (`Topography`, canvas redesenhado a cada qua
 
 - IA das habilidades testada com a chave real (modelo openai/gpt-oss-120b): a marca elemental vira um trecho só em negrito ("marca de Glácis por 1 turno"), habilidade em área fala de todos os alvos da área, invocação "surge ao lado do usuário e luta junto", e a IA foi proibida de inventar comportamentos que não estão nas regras.
 
+## Beta 6.4.0 (sem patch novo)
+
+- Ícones fora das habilidades passaram para o Lucide, a mesma biblioteca dos elementos e menus: regiões do mapa da Terra (prédios, frasco, ruínas, muro, âncora), locais dos setores (trem, hospital, comércio, foguete para o estaleiro orbital, olho riscado para oculto) e o raio de "Reagir" no VTT. Os desenhos à mão no estilo Tabler saíram.
+- Setor: botão "Ver sem névoa" só para o mestre, ao lado de "Editar frase". Tira a névoa só na tela dele para avaliar o mapa; nada vai para o banco e os jogadores continuam com a névoa.
+- Ícones das habilidades continuam do game-icons, com os mesmos ids. A lista foi de 71 para 269 (grupo novo Criaturas; marionete, golem, portais, teleporte, vórtice, laser, feixe, telepatia, garras, asas, armas de fogo e mais) e o seletor ganhou busca em português ou inglês. Os 198 novos ficam num pacote à parte (src/lib/abilityIconsExtra.tsx, desenhos copiados de react-icons/gi) que só baixa ao abrir o seletor ou quando uma habilidade usa um deles; o pacote principal continua com 54 KB.
+- Limpeza: saíram as notas antigas (ROADMAP, NOVIDADES 1.4 a 3.6, pasta natal com geradores e prints), os testes de tela antigos (*-smoke.cjs), o SmoothScroll sem uso e a dependência lenis. Mensagens que pediam para rodar patch no Supabase viraram avisos normais.
+
 ## Beta 6.3.0 (sem patch novo)
 
 - Zona Morta Americana com mapa novo: recorte real de Anchorage (Alasca) do OpenStreetMap, no estilo do mapa da Terra (litoral, mar escuro, curvas de nível e ruas em traço fino; parte das ruazinhas some, como cidade engolida pelo mato). Sem prédios, carros ou navios desenhados à mão. Crédito "© colaboradores do OpenStreetMap" no canto do setor.

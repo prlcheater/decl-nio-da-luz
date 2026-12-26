@@ -12,6 +12,8 @@ Atualizado em 08/12/2026, com a 2.4.0. A referência de combate é **Honkai: Sta
 | **Quebra por fraqueza + escudos elementais** | ✅ Escudo feito na 5.11 (elemental com fraqueza ou de energia; sem volta automática, o mestre recarrega). Falta: efeito da quebra (atraso, dano extra) e escudo em camadas (seção 1) |
 | **Reação com limite (nerf para os dois lados)** | ✅ Feito na 5.11: metade do lado por rodada, descanso de uma rodada, 5% da energia. Socorro com meio dano ficou de fora (seção 4) |
 | Instalar o app no celular (PWA) | ❌ Descartado |
+| **Padronizar todos os ícones (setores, fichas, habilidades)** | ✅ 6.4: mapa, setores e VTT no Lucide. Habilidades seguem no game-icons (decisão do Paulo: o grupo já está acostumado), com 269 ícones e busca (seção 5) |
+| **Botão para tirar toda a névoa dos mapas (avaliação)** | ✅ 6.4: "Ver sem névoa", só na tela do mestre (seção 6) |
 | Peso visual/sonoro em cada ação | ⏸️ Em dúvida: pode incomodar e não serve igual para todos. Se voltar, só como opção por jogador, desligada por padrão |
 
 ---
@@ -95,3 +97,33 @@ Ainda vale:
 **Recomendação:** A com D, e o × do mestre com aviso. São regras simples de explicar, valem igual para jogadores e inimigos e cortam o combate longo. A B e a C ficam de reserva se ainda sobrar reação.
 
 **Onde mexer quando decidir:** `combat_reaction_total` e `combat_open_reaction` (pool por lado), `combat_act_gate` (metade do dano na reação, via `is_reaction`), `combat_reaction_end` (× do mestre), Vtt.tsx (fila só do mestre, contador "Reações da equipe: 1/2", aviso de reação encerrada).
+
+## 5. Padronizar os ícones (em estudo desde 25/12/2026)
+
+**Problema:** o site mistura silhuetas cheias (game-icons, nas habilidades e itens) com contornos finos (Lucide, nos elementos e na interface) e desenhos à mão (estilo Tabler, no mapa e nos setores).
+
+**Pesquisa (48 conceitos de RPG):**
+
+| Biblioteca | Ícones | Cobertura | Estilo |
+|---|---|---|---|
+| game-icons | 4.040 | 48/48 | silhueta cheia, irregular (CC BY, exige crédito) |
+| Tabler | 5.681 | 46/48 | contorno 24px, traço 2 (MIT) |
+| Lucide | 2.212 | 44/48 | contorno 24px, traço 2 (ISC) |
+| Material Symbols | 4.279 | 43/48 | contorno ou cheio, peso ajustável (Apache) |
+| Phosphor | 1.512 | 38/48 | contorno, 6 pesos (MIT) |
+
+- Nenhuma biblioteca de contorno tem: marionete, portal ou teleporte, lança, garra, asas, laser, corrente. Esses teriam de ser desenhados à mão, no mesmo traço.
+- Ícones genéricos servem: hospital ou kit de primeiros socorros para cura de qualquer elemento, cérebro ou mão para manipulação, ímã para atração, ampulheta para tempo, risco biológico para veneno.
+
+**Pontos em aberto (o Paulo está pensando):**
+1. **Lucide + Tabler juntos:** usam a mesma grade e o mesmo traço, então se misturam sem quebrar o visual. Juntos, cobrem mais conceitos que cada um sozinho. Lucide segue na interface; Tabler completa as habilidades.
+2. **Seletor de ícone com busca:** com milhares de ícones, a grade fixa de hoje (`ICON_GROUPS` em `src/lib/abilityIcons.tsx`) não basta. Ideia: um menu aberto na frente do formulário da habilidade ou do item, com campo de busca (por nome em português e por palavra-chave) e categorias. Atenção ao peso: carregar só os ícones da lista escolhida, ou carregar a lista só quando o seletor abrir, sem pôr o pacote inteiro na página.
+3. **Marionetes:** já têm desenho próprio no VTT, em 3 níveis (simples, mediana e top). Elas precisam entrar na padronização sem perder a diferença entre os níveis. Conferir onde esse desenho é feito antes de decidir.
+4. **Banco:** os ids salvos em `abilities.icon` e `items.icon` continuam valendo. Os ids antigos ganham um mapa para o ícone novo e os novos entram com prefixo da biblioteca (ex.: `tb:flame`, `lu:zap`). Sem patch SQL, a não ser que a lista de ícones vá para o banco.
+5. **Antes de executar:** montar uma folha visual com cada ícone atual ao lado do proposto, marcando os que precisam ser desenhados.
+
+## 6. Tirar toda a névoa dos mapas (anotado em 25/12/2026)
+
+**Pedido:** uma opção para desfazer toda a névoa dos mapas gerados, para o Paulo avaliar o mapa inteiro e achar pontos de melhoria para a padronização.
+
+**Ideia:** um botão só do mestre na tela do setor (e no mapa do planeta, se fizer sentido): "Ver sem névoa", que liga e desliga só na tela dele, sem gravar nada no banco e sem mostrar nada aos jogadores. A névoa continua decidida no banco, então os jogadores não recebem nada a mais.

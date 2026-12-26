@@ -6,7 +6,7 @@ export default function Interruptor({ chave, nome }: { chave: ChaveMenu; nome: s
   const menus = useMenus()
   const [erro, setErro] = useState<string | null>(null)
   const ligado = menus.valores[chave]
-  const titulo = !menus.online ? 'Rode o patch 46 no Supabase para escolher o que os jogadores veem'
+  const titulo = !menus.online ? 'Indisponível agora. Tente recarregar a página.'
     : erro ? 'Não salvou: ' + erro : ligado ? 'Os jogadores veem. Toque para esconder.' : 'Escondido dos jogadores. Toque para mostrar.'
   return (
     <button type="button" role="switch" aria-checked={ligado} aria-label={`${nome}: mostrar para os jogadores`} title={titulo}

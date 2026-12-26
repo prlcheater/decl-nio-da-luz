@@ -192,7 +192,7 @@ export default function Objetivos() {
 
   const recarregar = useCallback(async () => {
     const [{ data, error }, el] = await Promise.all([supabase.rpc('objetivos_lista'), supabase.rpc('objetivos_elenco')])
-    if (error) { setErro(/objetivos_lista|function/.test(error.message) ? 'Rode o patch 47 no Supabase.' : error.message); setLista([]); return }
+    if (error) { setErro('Não foi possível carregar os objetivos.'); setLista([]); return }
     setErro(null); setLista((data as Objetivo[]) ?? []); setElenco((el.data as Pessoa[]) ?? [])
   }, [])
   useEffect(() => { void recarregar() }, [recarregar])
